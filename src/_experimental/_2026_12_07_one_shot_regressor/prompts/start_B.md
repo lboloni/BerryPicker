@@ -1,0 +1,1 @@
+Start with `estimate_pose`: give your own estimate of the pose in the image before you see its label. The tool then tells you the true pose of this image. Use it, build W and `submit` it. The bias row of the W you submit is recomputed so that W reproduces the true label on z0 exactly; only the first rows (the slopes) are yours.

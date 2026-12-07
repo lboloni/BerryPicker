@@ -1,0 +1,5 @@
+# Example: the scripted agent in condition A2 on the example task. The flow
+# generates such runs (os_<task run>_<condition>_<agent>_b<budget>_s<index>).
+task_run: example_al5d_from_panda
+condition: A2
+agent: scripted

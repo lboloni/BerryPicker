@@ -1,0 +1,12 @@
+# The latents of a group of demonstrations under a sensor processor, for the
+# one-shot regressor flow (src/_experimental/_2026_12_07_one_shot_regressor/PLAN-OneShotRegressor.md).
+# Writes latents.pt: z (the latents), y (the normalized positions),
+# demo_index, and the images when keep_images is true.
+# The generated runs set sp_experiment, sp_run, robot_exp, robot_run, data
+# ([pack, demonstration, camera] items) and frame_step.
+frame_step: 1
+encode_batch_size: 32
+# keep the uint8 frames (needed only for the group the single image is drawn from)
+keep_images: false
+input-to-notebook:
+  - _experimental/_2026_12_07_one_shot_regressor/Encode_OneShotLatents.ipynb

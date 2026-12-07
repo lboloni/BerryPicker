@@ -1,0 +1,22 @@
+# The baselines without an agent on a task (src/_experimental/_2026_12_07_one_shot_regressor/PLAN-OneShotRegressor.md,
+# step 3): const-mid, rf-mapped and random-W (track A); const-label, ridge-k1
+# and rf-mapped-anchored (track B). Writes results.csv.
+# The generated runs set task_run.
+#
+# rf_mapping: R_F mapped by hand to the fields of the target. Each target field
+# is a signed sum of normalized source joints (sign -1: 1 - joint); an empty
+# list predicts 0.5. A guess, fixed before any result: Franka joint 1 is the
+# base yaw, joint 2 the shoulder pitch, joint 4 the elbow, joint 6 the wrist
+# pitch, joint 7 the flange rotation.
+rf_mapping:
+  heading: [[panda_joint1, 1]]
+  height: [[panda_joint4, 1]]
+  distance: [[panda_joint2, 1]]
+  wrist_angle: [[panda_joint6, -1]]
+  wrist_rotation: [[panda_joint7, 1]]
+  gripper: []
+# random W: the number of draws, and their seed
+random_draws: 10
+seed: 0
+input-to-notebook:
+  - _experimental/_2026_12_07_one_shot_regressor/Run_OneShotBaselines.ipynb

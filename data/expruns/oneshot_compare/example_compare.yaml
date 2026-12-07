@@ -1,0 +1,4 @@
+# Example: the baselines and the scripted session of the example task.
+tocompare:
+  - [oneshot_baselines, example_al5d_from_panda]
+  - [oneshot_session, example_scripted_A2]

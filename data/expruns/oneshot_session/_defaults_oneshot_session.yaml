@@ -1,0 +1,26 @@
+# One weight-space programming session on a task (src/_experimental/_2026_12_07_one_shot_regressor/PLAN-OneShotRegressor.md,
+# steps 4-6): an agent writes the linear regressor W of the target from what
+# the condition gives it, through the tools of wsp_harness.py. Writes
+# session.json (the full log), results.csv and perception.csv. For an LLM
+# session, results.csv also has the separation rows of step 6: the replay of
+# its own labels (+replay), its W with permuted columns (+permuted) and, in
+# track A, the scripted agent started from its pose estimate (+scripted-llmpose).
+# The generated runs set task_run, condition, tool_budget, compute,
+# session_index and agent (and for llm: model, effort).
+#
+# condition: A0-A3 (one unlabeled image), B1-B3 (one labeled image)
+condition: A2
+# scripted (scripted_agent.py, no API) or llm (the Claude Messages API; needs
+# credentials: ant auth login, or ANTHROPIC_API_KEY in the environment)
+agent: scripted
+model: claude-opus-5-5
+effort: high
+max_turns: 60
+max_tokens: 64000
+# the calls of encode, predict and compute together
+tool_budget: 20
+# false: the compute tool is removed (step 6.6)
+compute: true
+session_index: 0
+input-to-notebook:
+  - _experimental/_2026_12_07_one_shot_regressor/Run_OneShotSession.ipynb

@@ -1,0 +1,15 @@
+# The task of the one-shot regressor flow (src/_experimental/_2026_12_07_one_shot_regressor/PLAN-OneShotRegressor.md):
+# the single image drawn from the target's training latents (image_seed), the
+# source regressor R_F fitted on the source latents, the latent statistics of
+# the source, and (with mask) the zero-shot SAM mask of the image. Writes task.pt.
+# The generated runs set encoder, encoder_description, sp_experiment, sp_run,
+# target, source, the robot exp/runs of both, the oneshot_latents runs
+# target_latents, test_latents and source_latents, and image_seed.
+image_seed: 0
+mask: false
+# relative to data_external of the machine settings
+sam_checkpoint: sam3/sam3.1_multiplex.pt
+sam_prompt: robot arm
+ridge_lambda: 1.0
+input-to-notebook:
+  - _experimental/_2026_12_07_one_shot_regressor/Prepare_OneShotTask.ipynb

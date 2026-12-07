@@ -1,0 +1,12 @@
+# Example: the AL5D vp_training frames under the training-free ViT random
+# projection. The flow generates such runs (ol_<sp_run>_<pack>_<group>_fs<frame_step>).
+sp_experiment: sensorprocessing_transfer_randproj_vit
+sp_run: rp_vit_b_16_128_s0
+robot_exp: robot_al5d
+robot_run: position_controller_00
+keep_images: true
+data:
+  - [random-both-cameras-video, vp_training_00000, dev2]
+  - [random-both-cameras-video, vp_training_00001, dev2]
+  - [random-both-cameras-video, vp_training_00002, dev2]
+  - [random-both-cameras-video, vp_training_00003, dev2]

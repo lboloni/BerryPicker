@@ -1,0 +1,20 @@
+# The comparison of the one-shot regressor flow (src/_experimental/_2026_12_07_one_shot_regressor/PLAN-OneShotRegressor.md,
+# step 7): collects the results.csv of the runs in tocompare ([family, run]
+# pairs: oneshot_baselines, oneshot_session and the visual_proprioception_transfer
+# K-shot references) and the perception.csv of the sessions. Writes
+# all_results.csv, summary.csv, comparison_<sp_run>.png and the per-field
+# graphs of oneshot_plots.py (see the notebook).
+tocompare: []
+# a field is learnable when the ridge on all frames beats const-mid by this (normalized RMSE)
+learnable_margin: 0.01
+# the predicted-vs-true scatter and the trajectory: the image seed and session
+# whose written regressors are shown, the methods (null: the ridge on all
+# frames and the best written regressor of each track, at most 3), the number
+# of test frames in the scatter, the test demonstration of the trajectory
+detail_image_seed: 0
+detail_session: 0
+detail_methods: null
+scatter_points: 400
+trajectory_demo: 0
+input-to-notebook:
+  - _experimental/_2026_12_07_one_shot_regressor/Compare_OneShot.ipynb

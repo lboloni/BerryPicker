@@ -26,6 +26,7 @@ FLOW_NOTEBOOKS = (
     SOURCE_ROOT / "visual_proprioception" / "transfer" / "Flow_Transfer_Smoke.ipynb",
     SOURCE_ROOT / "robot_controller" / "Flow_RCCO_BehaviorCloning.ipynb",
     SOURCE_ROOT / "robot_controller" / "Flow_RCCO_Compare.ipynb",
+    SOURCE_ROOT / "_experimental" / "_2026_12_07_one_shot_regressor" / "Flow_OneShotRegressor.ipynb",
 )
 # Runs Flow_VisualProprioception.ipynb once per camera, not exp/run stages
 MULTIFLOW_NOTEBOOK = (

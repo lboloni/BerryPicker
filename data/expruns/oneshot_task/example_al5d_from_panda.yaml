@@ -1,0 +1,15 @@
+# Example: the AL5D as target, the Franka as source, the ViT random projection.
+# The flow generates such runs (ot_<encoder>_<target>-from-<source>_img<seed>).
+encoder: randproj-vit_b_16
+encoder_description: "E is the ImageNet-pretrained ViT-B/16 with a fixed random projection to 128 dimensions."
+sp_experiment: sensorprocessing_transfer_randproj_vit
+sp_run: rp_vit_b_16_128_s0
+target: al5d
+source: panda
+target_robot_exp: robot_al5d
+target_robot_run: position_controller_00
+source_robot_exp: robot_franka
+source_robot_run: panda
+target_latents: example_al5d_vp_training
+test_latents: example_al5d_vp_testing
+source_latents: example_panda_vp_training
