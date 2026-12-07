@@ -10,12 +10,14 @@ from robot.al5d import RobotPosition
 from robot.franka import FrankaPosition
 from robot.g1 import G1ArmPosition
 from robot.inspire_hand import InspireHandPosition
+from robot.level_vector import LevelVector
 
 POSITION_CLASSES = {
     "al5d": RobotPosition,
     "franka": FrankaPosition,
     "g1_arm": G1ArmPosition,
     "inspire_hand": InspireHandPosition,
+    "level_vector": LevelVector,
 }
 
 

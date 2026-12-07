@@ -155,13 +155,17 @@ AL5D_UNITS = {"height": "al5d", "distance": "al5d", "heading": "deg",
 
 
 def physical_errors(exp_robot, rmse_normalized):
-    """The per-joint RMSE in physical units: a list of (value, unit). The joint
-    vectors of the Franka, the G1 and the Inspire hand are in radians and are
-    converted to degrees."""
+    """The per-joint RMSE in physical units: a list of (value, unit). If the
+    exp/run gives UNITS (the robot_levels runs), the RMSE is in those units, as
+    recorded. Otherwise the joint vectors of the Franka, the G1 and the Inspire
+    hand are in radians and are converted to degrees."""
     retval = []
+    units = exp_robot.get("UNITS") if hasattr(exp_robot, "get") else None
     for field, rmse in zip(position_fields(exp_robot), rmse_normalized):
         span = exp_robot["POS_MAX"][field] - exp_robot["POS_MIN"][field]
-        if exp_robot["robot_name"] == "al5d":
+        if units:
+            retval.append((rmse * span, units[field]))
+        elif exp_robot["robot_name"] == "al5d":
             retval.append((rmse * span, AL5D_UNITS[field]))
         else:
             retval.append((math.degrees(rmse * span), "deg"))

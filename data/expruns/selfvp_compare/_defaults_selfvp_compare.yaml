@@ -1,0 +1,8 @@
+# The comparison of the self visual proprioception flow
+# (src/_experimental/_2026_12_07_proprio_transfer/PLAN-SelfVisualProprioception.md):
+# reads the results.csv of the regressor stages listed in tocompare (family
+# visual_proprioception_transfer). The generated runs set tocompare and cells
+# (the configuration and level of each regressor stage).
+source_experiment: visual_proprioception_transfer
+input-to-notebook:
+  - _experimental/_2026_12_07_proprio_transfer/Compare_SelfVP.ipynb

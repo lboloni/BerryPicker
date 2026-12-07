@@ -21,6 +21,19 @@ Experimental code for the paper *Transfer Proprioception Across Embodiments*, wh
 
 - `ranges.py` and `Ranges.ipynb`: for each robot and level, the range in which every position component moves. A component is flagged static or narrow when its 1st–99th percentile span falls below a per-unit tolerance. The module also has the constant baselines (the mean or the median of the regressor training data), with their test RMSE and the fraction of test frames outside the training range. The notebook is organized like the contact sheet: one figure and one table per robot, then a summary. `test_ranges.py` holds the tests.
 
+- **Self visual proprioception** (`PLAN-SelfVisualProprioception.md`): for every robot, camera and representation level, the proprioception-tuned VGG-19 and ViT (latent 128) against the mean and median baselines.
+  - `annotate_levels.py` adds the computed AL5D levels (`al5d-l3-ee-pose`, `al5d-l1-geometric`) to the packs;
+  - `make_level_runs.py` writes the `robot_levels` exp/runs, one per (pack, level);
+  - `selfvp_flow.py` is the generator of the flow, `Flow_SelfVisualProprioception.ipynb` the flow, and `Compare_SelfVP.ipynb` the comparison;
+  - `test_selfvp.py` holds the tests.
+
+  The smoke test passed on szenes (`BerryPicker-Flows/SelfVP_smoke_00`).
+- **Segmentation** (`segmentation_study.py`, `Segmentation_ContactSheets.ipynb`): the segmenters of `_2026_11_robot_segmentation` applied to every configuration. They are the median background, the U-Net and the YOLO26 trained on the AL5D, and SAM 3.1. The notebook shows contact sheets of the original and the segmented frames, the agreement with SAM 3.1, and the usefulness for proprioception (ridge regression on frozen VGG-19 features, on the robot itself and from sim to real). The saved run covers `al5d-real` and `al5d-oct-sim` only.
+- `PLAN-Norris.md`: the plan for the full runs on Norris:
+  - the segmentation of every robot and the segmented packs;
+  - the self study with and without segmentation, with all the baselines;
+  - the five most promising transfers between robots, marked when they beat the generic encoder.
+
 **Status (2026-12-07):**
 - The conversion is implemented, and the tests pass.
 - The constants in `AL5DGeometry` are not yet measured on the arm: the tool length, the height of the shoulder axis, the level `wrist_rotation`, and the sign of the heading.

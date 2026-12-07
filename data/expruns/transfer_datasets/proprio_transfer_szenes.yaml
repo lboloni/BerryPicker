@@ -1,0 +1,58 @@
+# The configurations of the self visual proprioception flow of the ProprioTransfer
+# paper (src/_experimental/_2026_12_07_proprio_transfer/PLAN-SelfVisualProprioception.md)
+# on szenes. A configuration is a pack of <demopacks_path>/ProprioTransfer and a
+# camera; levels maps each representation level to its robot exp/run.
+# On another machine, copy this file as proprio_transfer_<machine>.yaml.
+# The packs list of the transfer flows is empty here.
+packs: {}
+configs:
+  # the real AL5D, March 2025; L0, L1, L2 recorded, L3 computed
+  al5d-real:
+    pack: ProprioTransfer/random-both-cameras-video
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  # the AL5D of October 2025, simulator view dev039; L1 and L3 computed from L2
+  al5d-oct-sim:
+    pack: ProprioTransfer/al5d-simandreal-random-video
+    camera: dev039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  # the same motion, physical camera devR039
+  al5d-oct-real:
+    pack: ProprioTransfer/al5d-simandreal-random-video
+    camera: devR039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  panda:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
+  g1:
+    pack: ProprioTransfer/g1-left-arm-freeform
+    camera: dev000
+    levels:
+      L1: [robot_g1, left_arm]
+  hand:
+    pack: ProprioTransfer/inspire-hand-freeform-6dof
+    camera: dev000
+    levels:
+      L1: [robot_inspire_hand, hand_6dof]
+  so101-side:
+    pack: ProprioTransfer/so101-svla-pickplace
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
+  so101-up:
+    pack: ProprioTransfer/so101-svla-pickplace
+    camera: up
+    levels:
+      L1: [robot_levels, so101_L1]
