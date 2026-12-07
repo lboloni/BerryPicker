@@ -17,6 +17,10 @@ Experimental code for the paper *Transfer Proprioception Across Embodiments*, wh
 - `test_al5d_ee_pose.py`: its tests. Run them from the BerryPicker root with
   `PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 <venv>/bin/python -m pytest src/_experimental/_2026_12_07_proprio_transfer`
 
+- `contact_sheet.py` and `ContactSheet_Robots.ipynb`: one contact sheet per robot. Each sheet shows sample frames in different poses, each with its position at the four levels L0–L3. The notebook reads the packs in `<demopacks_path>/ProprioTransfer` (described in that directory's `README.md`). Set `output_dir` to save the sheets as PDF and PNG.
+
+- `ranges.py` and `Ranges.ipynb`: for each robot and level, the range in which every position component moves. A component is flagged static or narrow when its 1st–99th percentile span falls below a per-unit tolerance. The module also has the constant baselines (the mean or the median of the regressor training data), with their test RMSE and the fraction of test frames outside the training range. The notebook is organized like the contact sheet: one figure and one table per robot, then a summary. `test_ranges.py` holds the tests.
+
 **Status (2026-12-07):**
 - The conversion is implemented, and the tests pass.
 - The constants in `AL5DGeometry` are not yet measured on the arm: the tool length, the height of the shoulder axis, the level `wrist_rotation`, and the sign of the heading.
