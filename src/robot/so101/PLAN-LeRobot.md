@@ -164,7 +164,7 @@ The recorded action is `joint-position` (measured) plus `so101-command`, as for 
 3. **B** once Docker or Colima is installed (Lotzi's approval), first on the Mac with the fake follower, then with the arm (serial over TCP, or a Linux host).
 4. **E**, first the simulated and MuJoCo recipes, then the hardware and the leader.
 
-## Decisions still needed
+## Decisions
 
-- **Docker on this Mac:** Docker Desktop or Colima? Installing either is a system change.
-- **The machine for the arms:** the Mac (serial over TCP, to be measured) or a Linux machine (USB passed into the container)?
+- **2026-12-07 (Lotzi): the container and the arms run on a Linux machine;** the USB serial devices are passed into the container (`--device`). Docker is not installed on the Mac, and it is not needed there. The serial-over-TCP option of Part B stays only as a fallback.
+- **Where the code is written:** the Dockerfile, the bridge server, the BerryPicker client and their tests are written and tested here, against a fake follower that needs neither Docker nor the arm. The Linux machine only builds the image and runs it. The workspace for that machine is `ProprioTransfer-linux.code-workspace` in the paper repository, with the paper, BerryPicker and ExpRunFlow.
