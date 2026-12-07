@@ -14,28 +14,44 @@
 
 **Reader:** the authors, and the Claude session that runs the plan on Norris.
 
-## Before the night, on szenes: push and copy (no runs)
+## Before the night, on szenes: push (no runs, no copies of models)
 
 1. Commit and push BerryPicker, ExpRunFlow and the paper repository (this plan, the code of 2026-12-07).
-2. Copy to Norris the files that exist only on szenes. These are copies, not runs:
-   ```bash
-   # the packs (the zip of 2026-12-07; it predates the annotation of the AL5D packs, which B0 redoes on Norris)
-   scp -P 112 ~/Downloads/ProprioTransfer-demopacks-2026-12-07.zip \
-       norris@193.226.17.131:/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_latent_study/
-   # the SAM 3.1 checkpoint (3.3 GB)
-   scp -P 112 ~/Documents/Develop/Data/BerryPicker-data-external/sam3/sam3.1_multiplex.pt \
-       norris@193.226.17.131:/mnt/vm_external_5TB_2/robi/iros/segmentation_models/
-   # the AL5D segmentation students of the pilot (12 MB)
-   scp -r -P 112 ~/Documents/Develop/Data/BerryPicker-Flows/RobotSegmentation_pilot/models/unet_sam3_dev2 \
-       ~/Documents/Develop/Data/BerryPicker-Flows/RobotSegmentation_pilot/models/yolo26_pre_sam3_dev2 \
-       norris@193.226.17.131:/mnt/vm_external_5TB_2/robi/iros/segmentation_models/
-   ```
-   If the pack zip was already copied with the command of 2026-12-07, the first copy can be skipped.
+2. **The packs are already on Norris:** `ProprioTransfer-demopacks-2026-12-07.zip` was copied to `/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_latent_study/`. It predates the annotation of the AL5D packs, which B0 redoes.
+3. **Nothing else is copied.** Norris obtains the models itself:
+   - **the SAM 3.1 checkpoint** `sam3.1_multiplex.pt` (3.3 GB) is downloaded from Hugging Face, `facebook/sam3.1` (https://huggingface.co/facebook/sam3.1). The repository is gated: the Hugging Face account of the token on Norris must have accepted its license. The access check below tests this;
+   - **the AL5D segmentation students** (U-Net and YOLO26, trained on SAM 3.1 labels of the AL5D camera `dev2`) are retrained on Norris with the pilot's workflow (B4a);
+   - **the pretrained backbones** (VGG-19, ViT-B/16 from torchvision; YOLO26 from Ultralytics) are downloaded on first use.
 
-**Fallbacks on Norris, if a copy is missing:**
-- the packs: there is none, because the AL5D packs exist only on szenes. The night then runs on the robots it can import (Koch, ALOHA, UR5, SO-101), and the report says so first;
-- the SAM 3.1 checkpoint: download it from Hugging Face. The checkpoint is gated, so this needs a token with access; otherwise segment with the AL5D students and the median background only;
-- the AL5D students: retrain them with the pilot's workflow (`_2026_11_robot_segmentation/README.md`, steps 1–5, on `dev2`, SAM 3.1 teacher), about an hour.
+## First on Norris: check the access (about 15 minutes)
+
+Before anything else, the session on Norris checks that it can reach everything the night needs:
+
+```bash
+cd ~/WORK/BerryPicker/src/_experimental/_2026_12_07_proprio_transfer
+python check_access.py --out <flows_path>/ProprioTransfer_norris_00 --repos ~/WORK
+```
+
+`check_access.py` writes a table (and `check_access.json`), with the remedy of each failure. The checks:
+
+| Check | What is tested | Blocking | If it fails |
+|---|---|---|---|
+| GitHub, read | `git ls-remote` of https://github.com/lboloni/BerryPicker, https://github.com/lboloni/ExpRunFlow, https://github.com/lboloni/paper-RAS2027-ProprioTransfer | yes | fix the network or the credentials |
+| GitHub, push | `git push --dry-run` in each clone | no | commit on Norris; push from szenes in the morning |
+| Python packages | `torch`, `torchvision`, `ultralytics`, `av`, `huggingface_hub`, `papermill`, `nbformat`, `pyarrow`, `cv2`, `pandas`, `yaml`, `matplotlib` | yes | install into the BerryPicker environment |
+| GPU | `torch.cuda.is_available()`, the number and type of GPUs | yes | the night needs a GPU |
+| The pack zip | `/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_latent_study/ProprioTransfer-demopacks-2026-12-07.zip` | yes | copy it again from szenes |
+| Free disk | at least 100 GB where the zip is | yes | free space, or another disk for `flows_path` |
+| Hugging Face datasets | `meta/info.json` of `lerobot/koch_pick_place_5_lego`, `lerobot/aloha_static_coffee`, `lerobot/berkeley_autolab_ur5`, `lerobot/svla_so101_pickplace` (all public, all v3.0) | yes | the network to huggingface.co |
+| Hugging Face token | `HfApi().whoami()` | no | `huggingface-cli login` |
+| SAM 3.1 (gated) | `config.json` of https://huggingface.co/facebook/sam3.1 | no | accept the license on the Hugging Face page with the token's account. Until then, the fallback of B4a |
+| PyTorch weights | the URLs of `VGG19_Weights.DEFAULT` and `ViT_B_16_Weights.DEFAULT` on download.pytorch.org | yes | the network |
+| Ultralytics assets | downloads `yolo26n-seg.pt` (GitHub releases of ultralytics/assets) | no | train the YOLO26 students from scratch (`yolo26n-seg.yaml`) |
+| PyPI | https://pypi.org/simple/ultralytics/ | no | use the packages the environment has |
+
+- **The result** goes into the journal as the first line of the night.
+- **A blocking failure** that the remedy cannot fix within 30 minutes stops the night. The report then says why, and what is needed.
+- **A non-blocking failure** switches to its fallback, which the report names.
 
 **Builds on:**
 - `PLAN-SelfVisualProprioception.md`: the self flow, implemented, smoke test passed on szenes;
@@ -58,30 +74,41 @@
 
 ## The new robot types
 
-Checked on Hugging Face on 2026-12-07. All are LeRobot datasets of codebase version v3.0, the format of the SO-101 import, so `_2026_12_07_lerobot_import` reads them.
+Checked on Hugging Face on 2026-12-07, from szenes: the file lists, the sizes, and the labels from `meta/info.json` and the data files. All three are LeRobot datasets of codebase version v3.0, the format of the SO-101 import, so `_2026_12_07_lerobot_import` reads them. The importer was fixed the same day for them:
+- `LeRobotDataset.names` reads joint names given as a dict (`{"motors": [...]}`);
+- `download(repo_id, local_dir, cameras=[...])` downloads only the cameras that are used, with the metadata and the data files.
 
-| Robot | Dataset | Episodes, frames, fps | State (labels) | Cameras |
-|---|---|---|---|---|
-| Koch v1.1 (small Dynamixel arm; the SO-100/101 descends from it) | `lerobot/koch_pick_place_5_lego` | 50, 37,972, 30 | 6 values, `motor_0`…`motor_5` | `laptop`, `phone` (480×640) |
-| ViperX 300 (Trossen; the two arms of ALOHA) | `lerobot/aloha_static_coffee` | 50, 55,000, 50 | 14 joints by name: `left_waist`, `left_shoulder`, `left_elbow`, `left_forearm_roll`, `left_wrist_angle`, `left_wrist_rotate`, `left_gripper`, and the same for `right_` | `cam_high`, `cam_low`, two wrist cameras |
-| UR5 (Universal Robots) | `lerobot/berkeley_autolab_ur5` | 1,000, 97,939, 5 | 8 values, `motor_0`…`motor_7`, meaning to be checked | `image`, `image_with_depth`, `hand_image` |
+| | Koch v1.1 | ViperX 300 (ALOHA, left arm) | UR5 |
+|---|---|---|---|
+| **Dataset** | `lerobot/koch_pick_place_5_lego` | `lerobot/aloha_static_coffee` | `lerobot/berkeley_autolab_ur5` |
+| **URL** | https://huggingface.co/datasets/lerobot/koch_pick_place_5_lego | https://huggingface.co/datasets/lerobot/aloha_static_coffee | https://huggingface.co/datasets/lerobot/berkeley_autolab_ur5 |
+| **Access** | public | public | public |
+| **Episodes, frames, fps** | 50, 37,972, 30 | 50, 55,000 (1,100 per episode), 50 | 1,000, 97,939 (about 98 per episode), 5 |
+| **State** (`observation.state`) | 6 values `motor_0`…`motor_5`: shoulder pan, shoulder lift, elbow, wrist flex, wrist roll, gripper, **in degrees** (wrist roll −265…22) | 14 named joints, **in radians**. The labels are the 7 of the left arm: `left_waist`, `left_shoulder`, `left_elbow`, `left_forearm_roll`, `left_wrist_angle`, `left_wrist_rotate`, `left_gripper` | 8 values `motor_0`…`motor_7`: **the end-effector pose**, x, y, z in metres (0.20…0.66, −0.28…0.39, −0.21…0.21), a unit quaternion (4 values, all in one hemisphere), the gripper (0 or 1). **No joint angles.** |
+| **Level** | L1 | L1 | **L3 only** |
+| **Cameras to download** | `observation.images.laptop`, `observation.images.phone` | `observation.images.cam_high`, `observation.images.cam_low` (not the wrist cameras) | `observation.images.image` (not `image_with_depth`, not `hand_image`) |
+| **Download size** | 2.1 GB (both cameras) | about 0.9 GB (of 1.57 GB) | about 5 GB (of 15.5 GB; the selected camera has 26 video files) |
+| **Import** | 50 episodes at 10 fps, both cameras | 25 episodes at 10 fps (every fifth frame), both cameras | 50 episodes spread over the dataset (every 20th), at the recorded 5 fps |
+| **Pack** | `koch-pickplace-lego` | `aloha-static-coffee-left` | `ur5-berkeley-autolab` |
+| **Level run** | `koch_L1` (unit `deg`) | `aloha_left_L1` (unit `rad`) | `ur5_L3` (`m` for x, y, z; none for the quaternion and the gripper) |
+| **Configurations** | `koch-laptop`, `koch-phone` | `aloha-high`, `aloha-low` | `ur5` |
 
 **The import of each:**
-- **The size** is comparable to the other packs: about 3,000–5,000 frames, whole episodes as demonstrations, the frames at rest dropped (`min_change`), stored as video with BerryPicker's `move_to_video`. The download is deleted after the pack is checked.
-- **Koch:** 50 episodes at 10 fps, both cameras. The unit of the motors must be checked from the value ranges: older LeRobot recordings of the Koch are in degrees.
-- **ALOHA:** 25 episodes at 10 fps; the cameras `cam_high` and `cam_low` (no wrist cameras: they do not see the arm).
-  - The labels are the 7 values of the **left arm**. Both arms are in the image, so the encoder sees the right arm as part of the scene.
-  - If the left arm is hidden in most `cam_high` frames, use `cam_low`.
-- **UR5:** 50 episodes spread over the dataset (one every 20), at the recorded 5 fps; the camera `image`.
-  - The 8 state values must be identified before the labels are used. In Open X-Embodiment the UR5 state holds joint angles, the gripper and an end-effector pose.
-  - If the values are a pose (x, y, z, a quaternion, the gripper), the pack gets L3, not L1. Then the UR5 is the first robot with a *recorded* L3, and it is used in the L3 experiments only.
-  - The decision and its evidence go into the pack README.
+- **Downloads:** into `<flows_path>/downloads/<dataset>` with `download(repo_id, local_dir, cameras=[...])`. They are deleted after the pack has passed its check.
+- **The size** is comparable to the other packs: about 3,000–5,000 frames, whole episodes as demonstrations, the frames at rest dropped (`min_change`), 256 px, stored as video with BerryPicker's `move_to_video`.
+- **The Koch** joint names are written as `shoulder_pan`, `shoulder_lift`, `elbow_flex`, `wrist_flex`, `wrist_roll`, `gripper`, the order of the SO-101 and of LeRobot's Koch configuration. The mapping is recorded in the pack yaml. Check it on the contact sheet: the first joint must turn the arm about the vertical axis.
+- **ALOHA:**
+  - both arms are in the images, so the encoder sees the right arm as part of the scene;
+  - if the left arm is hidden in many `cam_high` frames, `aloha-low` is the configuration used in the transfers.
+- **The UR5:**
+  - it is the first robot with a *recorded* L3. It is used only at L3;
+  - the quaternion is regressed as its four components. The pack yaml records that all quaternions lie in one hemisphere, so there is no sign ambiguity.
 
 **Where they appear:**
-- **packs:** `<demopacks_path>/ProprioTransfer/koch-pickplace-lego`, `aloha-static-coffee-left`, `ur5-berkeley-autolab`, each with its `<pack>.yaml`;
-- **level runs:** `koch_L1`, `aloha_left_L1`, and `ur5_L1` or `ur5_L3`, in `make_level_runs.LEVEL_RUNS`;
-- **contact sheets and ranges:** new entries in `contact_sheet.ROBOTS`. The units go in `ranges.TOLERANCE` if new;
-- **the datasets run:** configurations `koch-laptop`, `koch-phone`, `aloha-high` (or `aloha-low`), `ur5`;
+- **packs:** `<demopacks_path>/ProprioTransfer/<pack>`, each with its `<pack>.yaml`, and a row in the README of the packs;
+- **level runs:** `make_level_runs.LEVEL_RUNS`;
+- **contact sheets and ranges:** entries in `contact_sheet.ROBOTS`, and the units `deg`, `rad`, `m` in `ranges.TOLERANCE` (`m`: 0.002);
+- **the datasets run:** the configurations above;
 - **the self study, the segmentation study and the transfers**, below.
 
 ## Which transfers are most likely to work
@@ -93,6 +120,7 @@ The robots form two families:
 - **Larger arms with 6 or 7 joints:** ViperX 300 (6 joints with a forearm roll, plus gripper), UR5 (6), Franka (7), G1 arm (7, simulated).
   - The ViperX and the UR5 have similar chains: base, shoulder, elbow, then three wrist rotations.
   - The Franka adds a redundant joint.
+  - The UR5 dataset records only the end-effector pose, so it can be a target only at L3.
 
 The transfers, ranked by the reasoning of `DESIGN-GuessingWhichCouldWork.md` (shared appearance, shared labels, varied source data, something ImageNet features lack):
 
@@ -102,14 +130,13 @@ The transfers, ranked by the reasoning of `DESIGN-GuessingWhichCouldWork.md` (sh
 | T2 | SO-101 (`side`) → Koch | L1 | the reverse of T1 |
 | T3 | AL5D (`dev2`) → SO-101 (`side`) | L1 | similar small arms with corresponding joints, different makers and scenes |
 | T4 | SO-101 (`side`) → AL5D (`dev2`) | L1 | the reverse of T3 |
-| T5 | ViperX (ALOHA) → UR5 | L1, if the UR5 has joints | the most similar pair of larger arms |
+| T5 | ViperX (ALOHA) → Franka | L1 | the two real larger arms with joint labels. ViperX → UR5 would be closer, but the UR5 data has no joints |
 
 **Reserve,** run in this order if the night has time left:
+- AL5D (`dev2`, L3) → UR5 (L3): the first transfer at the end-effector level. The AL5D L3 is computed (`al5d_ee_pose`), the UR5 L3 recorded;
 - Koch → AL5D;
 - AL5D simulator (`dev039`) → SO-101;
-- UR5 → Franka;
-- G1 → Franka;
-- ViperX → Franka.
+- G1 → Franka.
 
 **Not run** (rule 1): Koch `laptop` ↔ `phone`, SO-101 `side` ↔ `up`, AL5D `dev2` ↔ `dev3`, AL5D `dev039` ↔ `devR039`.
 
@@ -220,16 +247,22 @@ Every step has an acceptance check (below). When a step or a stage fails:
 3. **The settings.** `settings-norris.yaml` with:
    - `demopacks_path`, e.g. `/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks`;
    - `flows_path`, e.g. `/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_proprio_transfer`;
-   - `segmentation_models_path`, `sam3_checkpoint`;
+   - `segmentation_models_path`: `<flows_path>/segmentation_models`;
+   - `sam3_checkpoint`: `<segmentation_models_path>/sam3.1_multiplex.pt`;
    - the CUDA device.
 
    Point `~/.config/BerryPicker/mainsettings.yaml` at it.
-4. **The data**, copied before the night (see "Before the night"):
-   - Unzip `ProprioTransfer-demopacks-2026-12-07.zip` into `<demopacks_path>/ProprioTransfer/`.
-   - The zip predates the annotation of the AL5D packs. Run `annotate_levels.py` (it adds `al5d-l3-ee-pose` and `al5d-l1-geometric`; about a minute), then check that the level runs in the repository cover the packs (`test_selfvp.py`).
-   - Point `sam3_checkpoint` and `segmentation_models_path` at `/mnt/vm_external_5TB_2/robi/iros/segmentation_models/`.
-   - If a copy is missing, use the fallback of "Before the night", and write it into the journal.
-5. **Acceptance:**
+4. **The packs.**
+   - Unzip `/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_latent_study/ProprioTransfer-demopacks-2026-12-07.zip` into `<demopacks_path>`. The zip contains the directory `ProprioTransfer/` with the six packs. Each pack has its description `<pack>/<pack>.yaml`.
+   - The zip predates the annotation of the AL5D packs. Run `annotate_levels.py`. It adds `al5d-l3-ee-pose` and `al5d-l1-geometric` and takes about a minute.
+   - Then check that the level runs in the repository cover the packs (`test_selfvp.py`).
+5. **The SAM 3.1 checkpoint**, if the access check passed:
+   ```python
+   from huggingface_hub import hf_hub_download
+   hf_hub_download("facebook/sam3.1", "sam3.1_multiplex.pt", local_dir="<segmentation_models_path>")
+   ```
+   It is 3.3 GB. Check the size, and load it once with `SAM3DirectSegmenter` on one AL5D frame.
+6. **Acceptance:**
    - `nvidia-smi`, and `torch.cuda.is_available()`;
    - the pack counts match `ProprioTransfer/README.md`;
    - `pytest src/_experimental/_2026_12_07_proprio_transfer` passes. Its `test_selfvp.py` checks the level runs against the packs;
@@ -243,7 +276,7 @@ Every step has an acceptance check (below). When a step or a stage fails:
    - every pack has 25–50 demonstrations, 3,000–6,000 frames, readable videos of every camera, and labels that move;
    - the ranges notebook flags no label of a new robot as static unless it is static in the source dataset;
    - the standard split keeps whole episodes apart.
-4. **The UR5 decision** (joints or pose) is written into the journal and the pack README.
+4. **The UR5 labels:** check that they are as found on 2026-12-07: x, y, z, a unit quaternion and the gripper. Write this into the pack README. If they differ, stop the UR5 import and write the finding into the journal.
 
 ## B2: contact sheets and ranges (about 15 minutes)
 
@@ -281,6 +314,35 @@ Every step has an acceptance check (below). When a step or a stage fails:
 2. the reserve transfers;
 3. the ViT at levels other than L1.
 
+## B4a: retrain the AL5D segmentation students (about 1 hour, before B4)
+
+The students of the pilot are not copied; they are retrained on Norris with the pilot's workflow (`_2026_11_robot_segmentation/README.md`), on the March AL5D pack, camera `dev2`:
+
+```bash
+cd ~/WORK/BerryPicker
+PACK=<demopacks_path>/ProprioTransfer/random-both-cameras-video
+OUT=<segmentation_models_path>/al5d_dev2
+PY=<python of the BerryPicker environment>
+PYTHONPATH=src $PY -m _experimental._2026_11_robot_segmentation.cli inventory --pack-path "$PACK" --result-dir "$OUT" --cameras dev2 --extract-eval
+PYTHONPATH=src $PY -m _experimental._2026_11_robot_segmentation.cli baseline --pack-path "$PACK" --result-dir "$OUT" --camera dev2 --split "$OUT/split.json"
+PYTHONPATH=src $PY -m _experimental._2026_11_robot_segmentation.cli label --pack-path "$PACK" --result-dir "$OUT" --teacher sam3 \
+    --sam3-ckpt <sam3_checkpoint> --camera dev2 --split "$OUT/split.json"
+PYTHONPATH=src $PY -m _experimental._2026_11_robot_segmentation.cli train --pack-path "$PACK" --result-dir "$OUT" --teacher sam3 \
+    --arch unet --camera dev2 --split "$OUT/split.json"
+PYTHONPATH=src $PY -m _experimental._2026_11_robot_segmentation.cli train --pack-path "$PACK" --result-dir "$OUT" --teacher sam3 \
+    --arch yolo26_semantic --weights yolo26n-seg.pt --camera dev2 --split "$OUT/split.json"
+```
+
+- **The results:** the students are in `$OUT/models/unet_sam3_dev2/best` and `$OUT/models/yolo26_semantic_sam3_dev2/best`. `segmentation_study.py` finds them through the settings key `segmentation_models_path` (as the segmenters `unet_al5d` and `yolo_al5d`), and the checkpoint through `sam3_checkpoint`.
+- **Acceptance:** on the validation frames of the pilot's split, the IoU with the SAM 3.1 labels is at least 0.6. The pilot students reached 0.66–0.68 against SAM 3.1 on szenes.
+- **Fallback without SAM 3.1** (the gated checkpoint is not accessible):
+  - train the students on the motion teacher instead (`--teacher motion`), as the pilot also did;
+  - segment the other robots with the median background only;
+  - drop the real-time students of the other robots (their teacher is SAM 3.1);
+  - for those targets, run only original → original and segmented → original.
+
+  The report says so first.
+
 ## B4: the segmentation study (about 1.5 hours, runs next to B6)
 
 - **Run** `segmentation_study.py` on all configurations: the eight of szenes and the new `koch-laptop`, `koch-phone`, `aloha-high`, `ur5`.
@@ -293,7 +355,7 @@ Every step has an acceptance check (below). When a step or a stage fails:
   - `sam3` for the others. Empty masks are filled with the nearest earlier frame;
 - **real time (targets), for speed:**
   - `yolo_al5d` for the AL5D;
-  - for the SO-101, the Koch, the UR5 and the Franka, a YOLO26 student trained on SAM 3.1 labels of their `sp_training` frames only, with the pilot's workflow (`_2026_11_robot_segmentation/cli.py`, `label --teacher sam3`, `train --arch yolo26_semantic`);
+  - for the SO-101, the Koch, the ViperX, the UR5 and the Franka, a YOLO26 student trained on SAM 3.1 labels of their `sp_training` frames only, with the commands of B4a (`label --teacher sam3`, `train --arch yolo26_semantic`), with the pack and camera of the robot;
 - **when the study contradicts a default,** the study wins, with the reason in the yaml.
 
 ## B5: the segmented datasets (about 1 hour)
@@ -362,9 +424,10 @@ The datasets run `proprio_transfer_norris.yaml` lists every configuration and it
 |---|---|---|
 | this directory | `PLAN-Norris.md` | new |
 | this directory | `selfvp_flow.py` (transfers, R1, B4, segmentation variants, `pending_only`, rule 2), `Flow_SelfVisualProprioception.ipynb`, `Compare_SelfVP.ipynb` | change |
+| this directory | `check_access.py` (the access check; written on 2026-12-07) | new |
 | this directory | `Compare_Transfers.ipynb`, `night_journal.py`, `segmentation_choice.yaml`, `build_segmented_packs.py`, their tests | new |
 | this directory | `segmentation_study.py`, `contact_sheet.py`, `ranges.py`, `make_level_runs.py` (the new robots, the settings paths, the three variants) | change |
-| `_2026_12_07_lerobot_import/` | support for unnamed motors and episode selection, if the new datasets need it | change |
+| `_2026_12_07_lerobot_import/` | joint names given as a dict, downloads of selected cameras (both done on 2026-12-07); episode selection, if needed | change |
 | `src/sensorprocessing/helper_training_data.py` | `training_frames` for B4 | small change |
 | `data/expruns/transfer_datasets/proprio_transfer_norris.yaml`, `data/expruns/robot_levels/` | the configurations and level runs of the new robots | new |
 | `data/expruns/selfvp_transfer_compare/` | the defaults of the transfer comparison | new |
@@ -375,7 +438,7 @@ The datasets run `proprio_transfer_norris.yaml` lists every configuration and it
 
 - **The machine name.** "Morris" in the request is taken to be Norris (`norris@193.226.17.131`).
 - **The success margin** is zero over R1, in every seed, until the authors fix one.
-- **The UR5 state** may be a pose, not joints. Then T5 moves to the reserve, and ViperX → Franka takes its place.
+- **The UR5 state** is a pose, not joints (checked on 2026-12-07). The UR5 is therefore an L3 robot only.
 - **Not in this night:**
   - L3 for the Franka, the G1, the SO-101, the Koch and the ViperX (forward kinematics);
   - the many-source encoder with an L3 head;

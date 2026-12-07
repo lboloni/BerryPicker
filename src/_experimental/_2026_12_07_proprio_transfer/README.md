@@ -29,6 +29,7 @@ Experimental code for the paper *Transfer Proprioception Across Embodiments*, wh
 
   The smoke test passed on szenes (`BerryPicker-Flows/SelfVP_smoke_00`).
 - **Segmentation** (`segmentation_study.py`, `Segmentation_ContactSheets.ipynb`): the segmenters of `_2026_11_robot_segmentation` applied to every configuration. They are the median background, the U-Net and the YOLO26 trained on the AL5D, and SAM 3.1. The notebook shows contact sheets of the original and the segmented frames, the agreement with SAM 3.1, and the usefulness for proprioception (ridge regression on frozen VGG-19 features, on the robot itself and from sim to real). The saved run covers `al5d-real` and `al5d-oct-sim` only.
+- `check_access.py`: the first step on Norris. It checks the repositories, the packages, the GPU, the pack zip, the disk, and the internet locations of the datasets and the models (Hugging Face, PyTorch, Ultralytics, PyPI), and writes `check_access.json`.
 - `PLAN-Norris.md`: the plan for the full runs on Norris:
   - the segmentation of every robot and the segmented packs;
   - the self study with and without segmentation, with all the baselines;

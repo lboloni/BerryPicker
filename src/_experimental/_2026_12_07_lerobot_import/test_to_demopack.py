@@ -29,3 +29,23 @@ class TestKeepMoving(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestNames(unittest.TestCase):
+    """The joint names as a list (SO-101) or as a dict with one list (Koch, UR5)."""
+
+    def make(self, names):
+        from lerobot_dataset import LeRobotDataset
+        dataset = LeRobotDataset.__new__(LeRobotDataset)
+        dataset.info = {"features": {"observation.state": {"names": names}}}
+        return dataset
+
+    def test_list(self):
+        self.assertEqual(self.make(["a.pos", "b.pos"]).names(), ["a.pos", "b.pos"])
+
+    def test_dict_with_one_list(self):
+        self.assertEqual(self.make({"motors": ["motor_0", "motor_1"]}).names(), ["motor_0", "motor_1"])
+
+    def test_dict_with_two_lists_fails(self):
+        with self.assertRaises(ValueError):
+            self.make({"a": ["x"], "b": ["y"]}).names()

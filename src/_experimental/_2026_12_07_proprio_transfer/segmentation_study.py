@@ -34,6 +34,7 @@ import time
 
 import cv2
 import numpy as np
+import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
@@ -42,9 +43,36 @@ sys.path.insert(0, str(HERE.parents[1]))
 from contact_sheet import demopacks_path, load_actions  # noqa: E402
 from ranges import split_of  # noqa: E402
 
+# Where the AL5D students and the SAM 3.1 checkpoint are. On Norris they are given
+# in the settings (segmentation_models_path, sam3_checkpoint; PLAN-Norris.md, B0
+# and B4a); without these keys, the paths of the pilot on szenes are used.
 PILOT = pathlib.Path("/Users/lboloni/Documents/Develop/Data/BerryPicker-Flows/RobotSegmentation_pilot")
-SAM3_CHECKPOINT = pathlib.Path(
+SAM3_SZENES = pathlib.Path(
     "/Users/lboloni/Documents/Develop/Data/BerryPicker-data-external/sam3/sam3.1_multiplex.pt")
+
+
+def _settings():
+    main = yaml.safe_load(open(pathlib.Path.home() / ".config/BerryPicker/mainsettings.yaml"))
+    return yaml.safe_load(open(pathlib.Path(main["configpath"]).expanduser()))
+
+
+def student_dir(arch):
+    """The trained AL5D student of the given architecture ("unet" or "yolo")."""
+    settings = _settings()
+    if "segmentation_models_path" in settings:
+        models = pathlib.Path(settings["segmentation_models_path"]).expanduser() / "al5d_dev2" / "models"
+    else:
+        models = PILOT / "models"
+    names = {"unet": ["unet_sam3_dev2"], "yolo": ["yolo26_semantic_sam3_dev2", "yolo26_pre_sam3_dev2"]}[arch]
+    for name in names:
+        if (models / name / "best").exists():
+            return models / name / "best"
+    raise FileNotFoundError(f"no {arch} student in {models} (retrain it: PLAN-Norris.md, B4a)")
+
+
+def sam3_checkpoint():
+    settings = _settings()
+    return pathlib.Path(settings.get("sam3_checkpoint", SAM3_SZENES)).expanduser()
 
 # (configuration, pack, camera, label key, prompt for SAM 3.1)
 CONFIGS = [
@@ -146,9 +174,9 @@ def segmenters(name, data):
     median = MedianBackgroundModel.fit_from_frames(train, threshold=0.12, dilate=1, camera_id=name)
     return {
         "median_bg": median,
-        "unet_al5d": load_segmenter(PILOT / "models" / "unet_sam3_dev2" / "best"),
-        "yolo_al5d": load_segmenter(PILOT / "models" / "yolo26_pre_sam3_dev2" / "best"),
-        "sam3": SAM3DirectSegmenter(SAM3_CHECKPOINT, prompt=config(name)[4], conf=0.25, imgsz=644),
+        "unet_al5d": load_segmenter(student_dir("unet")),
+        "yolo_al5d": load_segmenter(student_dir("yolo")),
+        "sam3": SAM3DirectSegmenter(sam3_checkpoint(), prompt=config(name)[4], conf=0.25, imgsz=644),
     }, median
 
 

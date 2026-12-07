@@ -21,10 +21,18 @@ import numpy as np
 import pyarrow.parquet as pq
 
 
-def download(repo_id, local_dir):
-    """Download a dataset from the Hugging Face Hub into local_dir; returns the path."""
+def download(repo_id, local_dir, cameras=None):
+    """Download a dataset from the Hugging Face Hub into local_dir; returns the path.
+    cameras: the video keys to download (e.g. ["observation.images.image"]);
+    None downloads every camera. The metadata and the data files are always
+    downloaded. Some datasets are large mostly because of cameras we do not
+    use (lerobot/berkeley_autolab_ur5: 15.5 GB in all)."""
     from huggingface_hub import snapshot_download
-    return pathlib.Path(snapshot_download(repo_id, repo_type="dataset", local_dir=str(local_dir)))
+    patterns = None
+    if cameras is not None:
+        patterns = ["meta/*", "meta/**", "data/**", "README.md"] + [f"videos/{c}/**" for c in cameras]
+    return pathlib.Path(snapshot_download(repo_id, repo_type="dataset", local_dir=str(local_dir),
+                                          allow_patterns=patterns))
 
 
 class LeRobotDataset:
@@ -61,8 +69,15 @@ class LeRobotDataset:
         return [k for k, f in self.info["features"].items() if f.get("dtype") == "video"]
 
     def names(self, key="observation.state"):
-        """The names of the components of a vector feature."""
-        return list(self.info["features"][key]["names"])
+        """The names of the components of a vector feature. Some datasets give
+        them as a list, others as a dict with one list (the Koch and the UR5:
+        {"motors": ["motor_0", ...]})."""
+        names = self.info["features"][key]["names"]
+        if isinstance(names, dict):
+            if len(names) != 1:
+                raise ValueError(f"cannot read the names of {key}: {names}")
+            names = next(iter(names.values()))
+        return list(names)
 
     @property
     def robot_type(self):
