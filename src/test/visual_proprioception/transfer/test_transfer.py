@@ -89,6 +89,11 @@ class TestKShotAndUnits(unittest.TestCase):
         self.assertAlmostEqual(errors[0][0], math.degrees(1.0))
         self.assertAlmostEqual(errors[1][0], 18.0)
         self.assertEqual(errors[0][1], "deg")
+        exp_robot["UNITS"] = {"j1": "rad", "j2": "mm"}
+        errors = physical_errors(exp_robot, [0.5, 0.1])
+        self.assertEqual(errors[0], (math.degrees(1.0), "deg"))
+        self.assertAlmostEqual(errors[1][0], 0.1 * math.pi)
+        self.assertEqual(errors[1][1], "mm")
 
 
 class TestRidge(unittest.TestCase):
