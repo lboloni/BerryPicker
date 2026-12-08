@@ -1,17 +1,16 @@
 """Compare the ways of choosing the N in-context examples of the VLM by their stand-in scores
 (paper repository, design/DESIGN-VLM-ExampleSelection.md), for the configuration, level and
-frame_step of a vlm_proprioception exp/run of a flow: random (20 seeds), kmedoids on all the
+frame_step of a vlm_proprioception run of a flow: random (20 seeds), kmedoids on all the
 training frames, and, for each given seed, the random, kmedoids (on the 80% subsample of the
 seed) and pose_spread sets of the stages.
 
 usage (from src/): python _experimental/_2026_12_08_vlm_proprioception/select_examples.py \
-    <exprun.yaml> <flow expruns> <flow results> [seeds, default 0,1,2]"""
+    <vlm_proprioception run> <flow expruns> <flow results> [seeds, default 0,1,2]"""
 import pathlib
 import sys
 
 import numpy as np
 import pandas as pd
-import yaml
 
 sys.path.insert(0, ".")
 from exp_run_config import Config
@@ -23,7 +22,7 @@ from _experimental._2026_12_08_vlm_proprioception.vlm_context import to_physical
 from _experimental._2026_12_08_vlm_proprioception.vlm_selection import (
     image_features, kmedoids, select_examples, stand_in_scores)
 
-exp = yaml.safe_load(open(sys.argv[1]))
+exp = Config().get_experiment("vlm_proprioception", sys.argv[1], create_data_dir=False)
 seeds = [int(s) for s in (sys.argv[4] if len(sys.argv) > 4 else "0,1,2").split(",")]
 n = exp["n_examples"]
 robot = Config().get_experiment(exp["robot_exp"], exp["robot_run"])
