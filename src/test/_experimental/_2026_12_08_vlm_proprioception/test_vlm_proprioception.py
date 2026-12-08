@@ -250,5 +250,40 @@ class UncertaintyTests(unittest.TestCase):
         self.assertAlmostEqual(mean_predictor_nll(train, truth), expected)
 
 
+class GoNoGoTests(unittest.TestCase):
+    """The user's go/no-go rule on a fake flow: two fields, the training mean at 0.25."""
+
+    def write(self, root, condition, seed, rmse, correlation, copy_rate):
+        stage = root / "vlm_proprioception" / f"vlm_{condition}_s{seed}"
+        stage.mkdir(parents=True)
+        rows = [{"method": condition, "seed": seed, "joint": j, "rmse": rmse, "correlation": c}
+                for j, c in zip(["a", "b", "c"], correlation)]
+        pd.DataFrame(rows).to_csv(stage / "results.csv", index=False)
+        pd.DataFrame(rows).to_csv(stage / "uncertainty.csv", index=False)
+        (stage / "copy_check.json").write_text(json.dumps({"copy_rate": copy_rate}))
+
+    def test_rule(self):
+        import tempfile
+        from _experimental._2026_12_08_vlm_proprioception.go_no_go import evaluate
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for seed in range(3):
+                base = root / "visual_proprioception_transfer" / f"selfvp_vit_s{seed}"
+                base.mkdir(parents=True)
+                pd.DataFrame([{"method": "vit", "regressor": r, "seed": seed, "joint": "a", "rmse": v}
+                              for r, v in [("mean", 0.25), ("mlp", 0.2)]]).to_csv(base / "results.csv", index=False)
+                self.write(root, "good", seed, 0.24, [0.5, 0.4, 0.31], 0.1)
+                self.write(root, "copier", seed, 0.24, [0.5, 0.4, 0.31], 0.6)
+                self.write(root, "blind", seed, 0.24, [0.5, 0.4, 0.1], 0.1)
+                self.write(root, "one_bad_seed", seed, 0.26 if seed == 2 else 0.2, [0.5, 0.4, 0.31], 0.1)
+            self.write(root, "one_seed", 0, 0.1, [0.9, 0.9, 0.9], 0.0)
+            table = evaluate(root).set_index("condition")
+            self.assertEqual(list(table.index[table["passes"]]), ["good"])
+            self.assertFalse(table.loc["one_seed", "(1) beats mean"])
+            self.assertFalse(table.loc["one_bad_seed", "(1) beats mean"])
+            self.assertFalse(table.loc["copier", "(3)"])
+            self.assertFalse(table.loc["blind", "(2)"])
+
+
 if __name__ == "__main__":
     unittest.main()
