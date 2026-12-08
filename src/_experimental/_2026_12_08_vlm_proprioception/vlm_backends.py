@@ -1,0 +1,172 @@
+"""
+vlm_backends.py
+
+The backends of the VLM proprioception (DESIGN-VLMProprioception.md). Each
+answers one query, the fixed context and one image, with the text of the
+answer, and accumulates its usage:
+- ClaudeAPIBackend (backend: claude_api): the Claude Messages API;
+- LocalBackend (backend: local): a VLM behind an OpenAI-compatible chat
+  endpoint, e.g. llama.cpp's llama-server with Qwen3-VL on szenes;
+- MeanBackend (backend: fake_mean): answers the mean of the examples, with
+  their standard deviation as sigma; it must reproduce the mean predictor.
+
+The B2 backend (an unattended `claude -p` session on a task folder) is not
+a query backend; it is not implemented yet.
+"""
+import base64
+import json
+import pathlib
+import subprocess
+import time
+
+import numpy as np
+import requests
+
+from _experimental._2026_12_08_vlm_proprioception.vlm_context import ParseFailure, parse_answer
+
+QUERY_TEXT = "The image to estimate:"
+FINAL_TEXT = "Give the pose of the robot in this image, as the JSON object described in the instructions."
+
+
+def b64(data):
+    return base64.standard_b64encode(data).decode()
+
+
+class ClaudeAPIBackend:
+    """One Messages API call per query. The examples are a cached prefix."""
+
+    def __init__(self, exp):
+        import anthropic
+        self.client = anthropic.Anthropic()
+        self.exp = exp
+        self.usage = {"input_tokens": 0, "output_tokens": 0,
+                      "cache_read_input_tokens": 0, "cache_creation_input_tokens": 0}
+
+    def content(self, context, png):
+        blocks = []
+        for i, (example_png, pose) in enumerate(context["examples"]):
+            blocks.append({"type": "text", "text": f"Example {i + 1}:"})
+            blocks.append({"type": "image", "source": {"type": "base64", "media_type": "image/png",
+                                                       "data": b64(example_png)}})
+            blocks.append({"type": "text", "text": f"pose: {pose}"})
+        if blocks:
+            # everything up to here is identical for every query of the run
+            blocks[-1]["cache_control"] = {"type": "ephemeral"}
+        blocks.append({"type": "text", "text": QUERY_TEXT})
+        blocks.append({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64(png)}})
+        blocks.append({"type": "text", "text": FINAL_TEXT})
+        return blocks
+
+    def ask(self, context, png):
+        response = self.client.beta.messages.create(
+            model=self.exp["model"], max_tokens=self.exp["max_tokens"],
+            betas=["server-side-fallback-2026-07-01"], fallbacks="default",
+            thinking={"type": "adaptive"}, output_config={"effort": self.exp["effort"]},
+            system=context["system"],
+            messages=[{"role": "user", "content": self.content(context, png)}])
+        for key in self.usage:
+            self.usage[key] += getattr(response.usage, key) or 0
+        if response.stop_reason == "refusal":
+            raise ParseFailure(f"refusal: {response.stop_details}")
+        return "".join(block.text for block in response.content if block.type == "text")
+
+
+class LocalBackend:
+    """A VLM behind an OpenAI-compatible /chat/completions endpoint"""
+
+    def __init__(self, exp):
+        self.exp = exp
+        self.usage = {"input_tokens": 0, "output_tokens": 0}
+
+    def ask(self, context, png):
+        parts = []
+        for i, (example_png, pose) in enumerate(context["examples"]):
+            parts.append({"type": "text", "text": f"Example {i + 1}:"})
+            parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(example_png)}})
+            parts.append({"type": "text", "text": f"pose: {pose}"})
+        parts.append({"type": "text", "text": QUERY_TEXT})
+        parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(png)}})
+        parts.append({"type": "text", "text": FINAL_TEXT})
+        response = requests.post(self.exp["base_url"] + "/chat/completions", timeout=self.exp["timeout"], json={
+            "model": self.exp["model"], "max_tokens": self.exp["max_tokens"],
+            "temperature": 0, "seed": self.exp["seed"],
+            "messages": [{"role": "system", "content": context["system"]},
+                         {"role": "user", "content": parts}]})
+        response.raise_for_status()
+        answer = response.json()
+        self.usage["input_tokens"] += answer["usage"]["prompt_tokens"]
+        self.usage["output_tokens"] += answer["usage"]["completion_tokens"]
+        return answer["choices"][0]["message"]["content"]
+
+
+class MeanBackend:
+    """The fake backend: the mean of the examples, sigma their standard deviation"""
+
+    def __init__(self, exp):
+        self.usage = {}
+
+    def ask(self, context, png):
+        answer = {}
+        for field in context["fields"]:
+            values = [example[field] for example in context["example_values"]]
+            answer[field] = {"value": float(np.mean(values)), "sigma": float(np.std(values))}
+        return "Fake answer: " + json.dumps(answer)
+
+
+BACKENDS = {"claude_api": ClaudeAPIBackend, "local": LocalBackend, "fake_mean": MeanBackend}
+
+
+def create_backend(exp):
+    return BACKENDS[exp["backend"]](exp)
+
+
+def estimate(backend, context, png):
+    """Asks the backend, and once more if the answer does not parse.
+    Returns (values, sigmas, texts); values is None after two failures."""
+    texts = []
+    for _ in range(2):
+        try:
+            text = backend.ask(context, png)
+        except ParseFailure as error:     # a refusal
+            texts.append(f"FAILED: {error}")
+            continue
+        texts.append(text)
+        try:
+            values, sigmas = parse_answer(text, context["fields"])
+            return values, sigmas, texts
+        except ParseFailure:
+            continue
+    return None, None, texts
+
+
+class LocalServer:
+    """llama-server started for one stage, stopped by its own PID at the end.
+    exp["local_server"]: command, model, mmproj, port, ctx_size."""
+
+    def __init__(self, exp, log_dir):
+        spec = exp["local_server"]
+        command = [spec["command"], "-m", spec["model"], "--mmproj", spec["mmproj"],
+                   "--port", str(spec["port"]), "-c", str(spec["ctx_size"])]
+        self.log = open(pathlib.Path(log_dir, "llama_server.log"), "w")
+        self.process = subprocess.Popen(command, stdout=self.log, stderr=subprocess.STDOUT)
+        pathlib.Path(log_dir, "llama_server.pid").write_text(str(self.process.pid))
+        print(f"llama-server started, PID {self.process.pid}")
+        deadline = time.time() + spec["startup_timeout"]
+        while True:
+            if self.process.poll() is not None:
+                raise RuntimeError(f"llama-server exited with {self.process.returncode}, see llama_server.log")
+            try:
+                if requests.get(exp["base_url"] + "/models", timeout=5).ok:
+                    return
+            except requests.ConnectionError:
+                pass
+            if time.time() > deadline:
+                self.stop()
+                raise RuntimeError("llama-server did not come up in time")
+            time.sleep(2)
+
+    def stop(self):
+        self.process.terminate()
+        self.process.wait(timeout=60)
+        self.log.close()
+        print(f"llama-server PID {self.process.pid} stopped")

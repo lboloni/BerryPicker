@@ -1,0 +1,98 @@
+"""
+vlm_plots.py
+
+The figures of the VLM proprioception comparison, in the style of the ICRA 2026
+paper (Fig. "Mean squared error of the visual proprioception regression"):
+
+- plot_field_errors: one panel per field, one bar per estimator (normalized RMSE);
+- plot_tracking: one panel per field, the estimates of one or two estimators
+  against the ground truth (black line), over the test frames.
+
+Usage: python vlm_plots.py <flow results dir> <output dir>
+"""
+import pathlib
+import sys
+
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import pandas as pd
+
+matplotlib.rcParams["pdf.fonttype"] = 42
+matplotlib.rcParams["ps.fonttype"] = 42
+
+FIELDS = ["height", "distance", "heading", "wrist_angle", "wrist_rotation", "gripper"]
+
+# (label in the figure, estimator in all_results.csv, k: None means all frames)
+ESTIMATORS = [
+    ("mean (5 examples)", "mean (VLM frames)", 5),
+    ("median (5 examples)", "median (VLM frames)", 5),
+    ("R1-vgg19, K=5", "R1-vgg19", 5),
+    ("R1-vit, K=5", "R1-vit", 5),
+    ("own vgg19, K=5", "vgg19", 5),
+    ("own vgg19, all frames", "vgg19", None),
+    ("Qwen3-VL-8B, 5 examples", "vlm-local-qwen3-vl-8b-q8", 5),
+]
+
+
+def field_errors(all_results):
+    """{label: {field: rmse}} for the ESTIMATORS, averaged over the seeds"""
+    errors = {}
+    for label, estimator, k in ESTIMATORS:
+        rows = all_results[all_results.estimator == estimator]
+        rows = rows[rows.k_all] if k is None else rows[(rows.k == k) & ~rows.k_all]
+        if len(rows):
+            errors[label] = rows.groupby("joint").rmse.mean().to_dict()
+    return errors
+
+
+def plot_field_errors(errors, path, ymax=0.6):
+    fig, axes = plt.subplots(3, 2, figsize=(4.2, 6.2))
+    colors = plt.get_cmap("tab10").colors
+    for ax, field in zip(axes.flat, FIELDS):
+        for i, (label, values) in enumerate(errors.items()):
+            ax.bar(i, values[field], color=colors[i % 10], label=label)
+        ax.set_title(field)
+        ax.set_ylim(0, ymax)
+        ax.set_xticks([])
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5)
+    fig.tight_layout(rect=(0, 0.13, 1, 1))
+    fig.savefig(path, bbox_inches="tight")
+    plt.close(fig)
+
+
+def plot_tracking(predictions, label, path):
+    """predictions: the predictions.csv of a VLM stage (normalized values, with sigma)"""
+    fig, axes = plt.subplots(3, 2, figsize=(4.2, 6.2))
+    x = range(len(predictions))
+    for ax, field in zip(axes.flat, FIELDS):
+        ax.errorbar(x, predictions[field], yerr=predictions[f"{field}_sigma"], fmt="o-",
+                    color="tab:pink", markersize=3, linewidth=1, capsize=2, label=label)
+        ax.plot(x, predictions[f"{field}_true"], color="black", linewidth=2, label="ground truth")
+        ax.set_title(field)
+        ax.set_ylim(-0.1, 1.1)
+        ax.set_xticks(list(x)[::3])
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.savefig(path, bbox_inches="tight")
+    plt.close(fig)
+
+
+def main(results_dir, out_dir):
+    results_dir, out_dir = pathlib.Path(results_dir), pathlib.Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    all_results = pd.read_csv(next(results_dir.glob("vlm_compare/*/all_results.csv")))
+    errors = field_errors(all_results)
+    for suffix in ["pdf", "png"]:
+        plot_field_errors(errors, out_dir / f"vlm_field_errors.{suffix}")
+    pd.DataFrame(errors).loc[FIELDS].to_csv(out_dir / "vlm_field_errors.csv")
+    for run in results_dir.glob("vlm_proprioception/vlm_qwen*"):
+        predictions = pd.read_csv(run / "predictions.csv")
+        for suffix in ["pdf", "png"]:
+            plot_tracking(predictions, "Qwen3-VL-8B (±sigma)", out_dir / f"vlm_tracking_{run.name}.{suffix}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2])

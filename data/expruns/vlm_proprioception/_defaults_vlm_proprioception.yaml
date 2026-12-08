@@ -1,0 +1,29 @@
+# One stage of the VLM proprioception (src/_experimental/_2026_12_08_vlm_proprioception/
+# DESIGN-VLMProprioception.md): N labelled examples of vp_training (kshot_rows with the
+# seed, the rows of the regressor stage at K = N) in the context, then one query per
+# test frame of vp_testing. Writes predictions.csv, failures.csv, calls.jsonl,
+# results.csv (the format of the regressor stage, with the mean and median predictors
+# on the same frames), uncertainty.csv and usage.json.
+# The generated runs set method, target, seed, robot_exp, robot_run, prompt,
+# training_data, testing_data, frame_step, n_examples, max_test_frames and the backend.
+
+# claude_api, local (an OpenAI-compatible endpoint) or fake_mean (the mean of the examples)
+backend: fake_mean
+model: none
+# claude_api: the effort (low, medium, high, xhigh, max)
+effort: high
+max_tokens: 16000
+# local: the endpoint, and the llama-server the stage starts and stops (null: the
+# server is already running): command, model, mmproj, port, ctx_size, startup_timeout
+base_url: http://127.0.0.1:8080/v1
+local_server: null
+# seconds per request
+timeout: 600
+image_size: [256, 256]
+frame_step: 1
+n_examples: 20
+# null: every test frame; otherwise evenly spaced test frames (smoke runs)
+max_test_frames: null
+seed: 0
+input-to-notebook:
+  - _experimental/_2026_12_08_vlm_proprioception/Run_VLMProprioception.ipynb

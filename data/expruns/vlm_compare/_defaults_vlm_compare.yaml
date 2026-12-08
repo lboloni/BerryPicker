@@ -1,0 +1,6 @@
+# The comparison of the VLM proprioception flow (src/_experimental/_2026_12_08_vlm_proprioception/
+# DESIGN-VLMProprioception.md): concatenates the results.csv of the runs in tocompare
+# ([family, run] pairs: the regressor stages of the baselines and the VLM stages) and the
+# uncertainty.csv of the VLM stages. Writes all_results.csv, summary.csv and uncertainty.csv.
+input-to-notebook:
+  - _experimental/_2026_12_08_vlm_proprioception/Compare_VLM.ipynb
