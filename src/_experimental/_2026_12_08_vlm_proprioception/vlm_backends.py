@@ -162,12 +162,13 @@ def estimate(backend, context, png):
 
 class LocalServer:
     """llama-server started for one stage, stopped by its own PID at the end.
-    exp["local_server"]: command, model, mmproj, port, ctx_size."""
+    exp["local_server"]: command, model, mmproj, port, ctx_size, and optionally extra_args
+    (a list of further llama-server arguments, e.g. ["--reasoning", "off"])."""
 
     def __init__(self, exp, log_dir):
         spec = exp["local_server"]
         command = [spec["command"], "-m", spec["model"], "--mmproj", spec["mmproj"],
-                   "--port", str(spec["port"]), "-c", str(spec["ctx_size"])]
+                   "--port", str(spec["port"]), "-c", str(spec["ctx_size"])] + list(spec.get("extra_args", []))
         self.log = open(pathlib.Path(log_dir, "llama_server.log"), "w")
         self.process = subprocess.Popen(command, stdout=self.log, stderr=subprocess.STDOUT)
         pathlib.Path(log_dir, "llama_server.pid").write_text(str(self.process.pid))

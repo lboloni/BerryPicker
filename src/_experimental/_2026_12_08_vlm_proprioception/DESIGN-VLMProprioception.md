@@ -299,3 +299,10 @@ New folder `src/_experimental/_2026_12_08_vlm_proprioception/`, following `_2026
 **Result of `VLM_szenes_01` (2026-12-08)** (AL5D L2, T5, all 97 test frames; `paper-RAS2027-ProprioTransfer/results/vlm_szenes_01/RESULTS.md`):
 - **Every answer of Qwen3-VL-8B is the exact pose of one of its 5 examples.** Its mean normalized RMSE is 0.308, against 0.259 for the mean of the training set and 0.224 for the own VGG-19 trained on the whole training set.
 - **The nearest-example baseline is therefore required** before any VLM result can be read as proprioception.
+
+**Gemma 4 31B on szenes (2026-12-08):**
+- **Thinking:** with thinking on (the template default), the first frame took 160 s (1,577 hidden reasoning tokens at about 10 tokens/s), which would be 4.3 hours for 97 frames. The Gemma stage now starts llama-server with `--reasoning off` (`local_server.extra_args`), as Qwen runs; its model name is `gemma-4-31b-q8-nothink`.
+- **Without thinking, Gemma still reasons in the visible answer** (about 500 tokens), because the prompt allows reasoning before the JSON. Unlike Qwen, it interpolates between the examples instead of copying one.
+- **Memory:** with `ctx_size` 32768, the 33 GB model filled the 64 GB of szenes (about 46 GB wired, swap full). Generation fell from 8.5 to 1.5 tokens/s over 4 frames (85, 124, 155, 300 s).
+- **Decision (Lotzi, 2026-12-08): Gemma runs with `ctx_size` 8192.** 5 examples, the query and the answer need about 2,600 tokens. If memory is still short, the next steps are the Q4_0 build (18 GB) or the 26B-A4B.
+- **The run stopped after 4 of 5 test frames.** Its outputs were written from `calls.jsonl` with the stage's own parsing (`STOPPED_EARLY.md` in its data directory). Results, marked with an asterisk as 4 frames only, are in `paper-RAS2027-ProprioTransfer/results/vlm_szenes_01/RESULTS.md`.
