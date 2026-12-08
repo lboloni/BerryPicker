@@ -11,7 +11,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from _experimental._2026_12_08_vlm_proprioception.vlm_backends import MeanBackend, estimate
+from _experimental._2026_12_08_vlm_proprioception.vlm_backends import (
+    CostNotConfirmed, MeanBackend, check_cost, estimate)
 from _experimental._2026_12_08_vlm_proprioception.vlm_context import (
     ParseFailure, build_context, parse_answer, to_normalized, to_physical)
 from _experimental._2026_12_08_vlm_proprioception.vlm_uncertainty import field_metrics, mean_predictor_nll
@@ -80,6 +81,18 @@ class FakeBackendTests(unittest.TestCase):
         values, sigmas, texts = estimate(MeanBackend({}), context, b"")
         np.testing.assert_allclose(to_normalized(ROBOT, values), targets.mean(0).numpy(), atol=1e-6)
         self.assertAlmostEqual(sigmas["heading"], float(np.std([-90.0, 90.0, 0.0])), places=4)
+
+
+class CostTests(unittest.TestCase):
+    def test_paid_backend_is_capped(self):
+        exp = {"backend": "claude_api", "max_paid_queries": 10, "confirm_cost": False}
+        check_cost(exp, 10)
+        with self.assertRaises(CostNotConfirmed):
+            check_cost(exp, 97)
+
+    def test_confirmed_or_free_backends_pass(self):
+        check_cost({"backend": "claude_api", "max_paid_queries": 10, "confirm_cost": True}, 500)
+        check_cost({"backend": "local", "max_paid_queries": 10, "confirm_cost": False}, 500)
 
 
 class UncertaintyTests(unittest.TestCase):

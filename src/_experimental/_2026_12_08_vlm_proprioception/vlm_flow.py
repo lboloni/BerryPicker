@@ -6,10 +6,10 @@ DESIGN-VLMProprioception.md). For every configuration, level and seed it
 writes into the flow workspace:
 - the baseline stage: the regressor stages (visual_proprioception_transfer)
   of the own encoders (encoders) and of the training-free R1 encoders (r1),
-  at k_shots; each also writes the mean and median predictors;
+  at k_shots (normally [None]: the whole training set); each also writes the
+  mean and median predictors;
 - one vlm_proprioception stage per VLM backend (vlm) and number of examples
-  (n_examples), on the same frames (the same frame_step) and, at K = N, the
-  same training rows (kshot_rows with the same seed);
+  (n_examples) in the context, on the same test frames (the same frame_step);
 - one vlm_compare run over all of them.
 
 The prompt of a configuration and level is prompts/<configuration>_<level>.md.

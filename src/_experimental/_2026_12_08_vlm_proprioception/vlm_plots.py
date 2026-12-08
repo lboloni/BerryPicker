@@ -16,6 +16,7 @@ import sys
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 matplotlib.rcParams["pdf.fonttype"] = 42
@@ -25,14 +26,17 @@ FIELDS = ["height", "distance", "heading", "wrist_angle", "wrist_rotation", "gri
 
 # (label in the figure, estimator in all_results.csv, k: None means all frames)
 ESTIMATORS = [
-    ("mean (5 examples)", "mean (VLM frames)", 5),
-    ("median (5 examples)", "median (VLM frames)", 5),
-    ("R1-vgg19, K=5", "R1-vgg19", 5),
-    ("R1-vit, K=5", "R1-vit", 5),
-    ("own vgg19, K=5", "vgg19", 5),
-    ("own vgg19, all frames", "vgg19", None),
+    ("mean of the training set", "mean", None),
+    ("median of the training set", "median", None),
+    ("R1-vgg19 (training set)", "R1-vgg19", None),
+    ("R1-vit (training set)", "R1-vit", None),
+    ("own vgg19 (training set)", "vgg19", None),
     ("Qwen3-VL-8B, 5 examples", "vlm-local-qwen3-vl-8b-q8", 5),
+    ("Gemma 4 31B, 5 examples", "vlm-local-gemma-4-31b-q8", 5),
 ]
+
+# the label of a VLM stage in the tracking plots, by the start of its run name
+VLM_LABELS = {"vlm_qwen3vl8b": "Qwen3-VL-8B", "vlm_gemma4-31b": "Gemma 4 31B"}
 
 
 def field_errors(all_results):
@@ -65,14 +69,14 @@ def plot_field_errors(errors, path, ymax=0.6):
 def plot_tracking(predictions, label, path):
     """predictions: the predictions.csv of a VLM stage (normalized values, with sigma)"""
     fig, axes = plt.subplots(3, 2, figsize=(4.2, 6.2))
-    x = range(len(predictions))
+    x = np.arange(len(predictions))
     for ax, field in zip(axes.flat, FIELDS):
-        ax.errorbar(x, predictions[field], yerr=predictions[f"{field}_sigma"], fmt="o-",
-                    color="tab:pink", markersize=3, linewidth=1, capsize=2, label=label)
+        value, sigma = predictions[field].to_numpy(), predictions[f"{field}_sigma"].to_numpy()
+        ax.fill_between(x, value - sigma, value + sigma, color="tab:pink", alpha=0.25, linewidth=0)
+        ax.plot(x, value, color="tab:pink", linewidth=1, label=label)
         ax.plot(x, predictions[f"{field}_true"], color="black", linewidth=2, label="ground truth")
         ax.set_title(field)
         ax.set_ylim(-0.1, 1.1)
-        ax.set_xticks(list(x)[::3])
     handles, labels = axes.flat[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="lower center", ncol=2, fontsize=7.5)
     fig.tight_layout(rect=(0, 0.06, 1, 1))
@@ -88,10 +92,13 @@ def main(results_dir, out_dir):
     for suffix in ["pdf", "png"]:
         plot_field_errors(errors, out_dir / f"vlm_field_errors.{suffix}")
     pd.DataFrame(errors).loc[FIELDS].to_csv(out_dir / "vlm_field_errors.csv")
-    for run in results_dir.glob("vlm_proprioception/vlm_qwen*"):
+    for run in sorted(results_dir.glob("vlm_proprioception/vlm_*")):
+        label = next((value for key, value in VLM_LABELS.items() if run.name.startswith(key)), None)
+        if label is None or not (run / "predictions.csv").exists():
+            continue
         predictions = pd.read_csv(run / "predictions.csv")
         for suffix in ["pdf", "png"]:
-            plot_tracking(predictions, "Qwen3-VL-8B (±sigma)", out_dir / f"vlm_tracking_{run.name}.{suffix}")
+            plot_tracking(predictions, f"{label} (band: ±sigma)", out_dir / f"vlm_tracking_{run.name}.{suffix}")
 
 
 if __name__ == "__main__":

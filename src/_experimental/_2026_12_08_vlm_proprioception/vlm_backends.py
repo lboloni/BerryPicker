@@ -116,6 +116,27 @@ class MeanBackend:
 BACKENDS = {"claude_api": ClaudeAPIBackend, "local": LocalBackend, "fake_mean": MeanBackend}
 
 
+PAID_BACKENDS = {"claude_api"}
+
+
+class CostNotConfirmed(Exception):
+    pass
+
+
+def check_cost(exp, n_queries):
+    """A paid backend asks at most max_paid_queries queries unless confirm_cost is set.
+    Start a paid backend on a few frames, look at the cost in usage.json, and only
+    then set confirm_cost for the whole test set (DESIGN-VLMProprioception.md)."""
+    if exp["backend"] not in PAID_BACKENDS or exp.get("confirm_cost"):
+        return
+    if n_queries > exp["max_paid_queries"]:
+        raise CostNotConfirmed(
+            f"{exp['backend']} is billed per query: this stage would send {n_queries} queries "
+            f"(max_paid_queries = {exp['max_paid_queries']}). Run it first with "
+            f"max_test_frames <= {exp['max_paid_queries']}, check usage.json, and set "
+            f"confirm_cost: true only when the user has agreed to the cost of the full run.")
+
+
 def create_backend(exp):
     return BACKENDS[exp["backend"]](exp)
 

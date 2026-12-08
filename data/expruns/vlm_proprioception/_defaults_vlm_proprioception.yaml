@@ -21,9 +21,16 @@ local_server: null
 timeout: 600
 image_size: [256, 256]
 frame_step: 1
-n_examples: 20
-# null: every test frame; otherwise evenly spaced test frames (smoke runs)
+# the labelled examples in the context; the VLM is not trained, so this is its only
+# use of labels (the regressor stages train on the whole training set)
+n_examples: 5
+# null: every test frame; otherwise evenly spaced test frames
 max_test_frames: null
+# a paid backend (claude_api) refuses to send more than max_paid_queries queries
+# unless confirm_cost is true: start with a few frames, check usage.json, and ask
+# the user before running the whole test set
+max_paid_queries: 10
+confirm_cost: false
 seed: 0
 input-to-notebook:
   - _experimental/_2026_12_08_vlm_proprioception/Run_VLMProprioception.ipynb

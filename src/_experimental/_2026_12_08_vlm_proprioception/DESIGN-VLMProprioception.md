@@ -9,7 +9,7 @@
 **The method.** A vision-language model (VLM) is shown a small number of labelled examples: images of a robot, each with its pose values. It is then asked for the pose in one new image. There is no training and no encoder or regressor. The pose is estimated in context, one image per query.
 
 **The questions:**
-1. **Q1, few labels:** does a VLM given N labelled frames of a robot estimate its pose better than a regressor fitted on K = N frames? With K = 20, the transferred encoders of the night run were worse than the mean predictor in 44 of 54 cells, and even R1 was in 24.
+1. **Q1, few labels:** with only N labelled frames of a robot in its context (N = 5 first), and no training, how close does a VLM come to the trained regressors, which use the whole training set? The VLM's cost is inference only, so it is tested on the whole test set. The trained regressors are the reference; regressors fitted on N = 5 frames are not a meaningful baseline (Lotzi, 2026-12-08).
 2. **Q2, transfer in context (the whiteboard claim):** do labelled examples of *other* robots in the context improve the estimate on a new robot? This is the in-context version of the encoder transfer.
 3. **Q3, which access:** how do the Claude API, a Claude session driven in natural language, and a local VLM compare?
 
@@ -87,6 +87,12 @@ class VLMBackend:
 - **The call:** the Messages API, through the `anthropic` SDK, as in `wsp_harness.py` of `_2026_12_07_one_shot_regressor` (images as base64 PNG blocks, usage recorded per call).
 - **One call per test frame:** the system text and the examples, then the query image as the last user content block.
 - **Prompt caching:** a `cache_control` breakpoint after the last example, so that every query after the first reads the context from the cache and pays only for the query image and the answer.
+- **Cost: start small and ask (Lotzi, 2026-12-08).** The API is billed per query. Never start a B1 stage on hundreds of frames:
+  1. run it first on a few frames (`max_test_frames` of 10 or less);
+  2. read the tokens in `usage.json` and estimate the cost of the full test set;
+  3. tell the user that cost and run the whole test set only after they agree.
+
+  The stage enforces this: a paid backend refuses to send more than `max_paid_queries` (default 10) queries unless the exp/run sets `confirm_cost: true` (`check_cost` in `vlm_backends.py`).
 - **The batch API** for the full runs. The queries of a run are independent, so they can go as one message batch at lower cost and without rate-limit handling. Interactive calls are for the smoke runs.
 - **Parameters** (in the exp/run): `model` (default the strongest Claude model, as in the one-shot flow), `effort`, `max_tokens`. Thinking is allowed. The answer is read from the last text block.
 - **Size:** a 256×256 image is about 90 input tokens, so 20 examples are about 2,000 tokens of images plus the labels and the system text.
@@ -142,14 +148,14 @@ Each condition is a separate `method` in the results:
 | Name | Context | Question |
 |---|---|---|
 | `Z0` | system text only, no examples | zero-shot floor |
-| `T<N>` | N examples of the target, N ∈ {1, 5, 10, 20, 50} | Q1: compared with the regressors at K = N |
+| `T<N>` | N examples of the target, N ∈ {1, 5, 10, 20, 50}; T5 first | Q1: compared with the regressors trained on the whole training set |
 | `X<M>` | M examples of other robots, no target examples | Q2: zero-shot transfer from other robots |
 | `X<M>T<N>` | M examples of other robots + N of the target | Q2: does other-robot context help T<N>? |
 | `H` + any | the same, with a short paragraph of visual cues per field, written by a person | does knowing the cues help? |
 | `2cam` + any | each example and query as a pair of cameras (AL5D `dev2` and `dev3`) | the by-eye run used both cameras |
 
 **Choosing the N examples** (`example_selection`):
-- **`random`:** `kshot_rows(n, N, seed)` on `vp_training`, the same frames the regressors get at K = N. This is the fair comparison and the default.
+- **`random`:** `kshot_rows(n, N, seed)` on `vp_training`. This is the default.
 - **`extremes`:** the frame at the minimum and at the maximum of each field, then random frames up to N (as in the by-eye run). It covers the range with few examples, but the regressors do not get this choice, so it is reported separately.
 
 **The other robots for `X`:** robots that share a structure with the target. For a target arm, the other small arms (AL5D, SO-101, Koch) and one large arm (Panda); M = 10 frames per robot, random.
@@ -169,38 +175,35 @@ Each condition is a separate `method` in the results:
 - **Level:** L1 (joints) first. The AL5D also at L2 (the IK fields of the by-eye run) and L3 (end-effector pose). A VLM may read a position in space better than a joint angle; this is the representation question of the Cluj redesign.
 - **Segmented frames:** optional, as a later condition (`seg`). The idea-1 study suggests segmentation helps on the robot itself.
 
-**The test frames:** `vp_testing` of the target, subsampled to `test_frames` frames (default 200, evenly spaced) to bound the cost. The examples come from `vp_training`, which consists of other demonstrations, so no test frame or its neighbours is in the context.
+**The test frames:** all of `vp_testing` of the target, at the `frame_step` of the run (on szenes every 10th frame, 97 frames of the AL5D). With a paid backend, a few frames first (see B1). The examples come from `vp_training`, which consists of other demonstrations, so no test frame or its neighbours is in the context.
 
 **Repetitions:** 3 seeds; the seed changes the examples (`random` selection) and, for the local backend, the sampling. With B1, also 3 repetitions of the same context, which measures the model's own variance.
 
 **The metric:** normalized RMSE per field and its mean over the fields, as in the regressor stage, and the RMSE in physical units (`physical_errors`). Also the correlation per field, because the by-eye run showed fields with low RMSE and no correlation (wrist rotation 0.154 with correlation −0.06). A field held at its typical value is not estimated, even when its RMSE looks acceptable.
 
-**The baselines,** on the same test frames, from the self-VP flow (`selfvp_summary.csv`), at K = N:
-- the mean and the median predictor;
-- R1-vgg19 and R1-vit;
+**The baselines,** on the same test frames, trained on the whole training set:
+- the mean and the median predictor of the whole training set;
+- R1-vgg19 and R1-vit with the MLP regressor;
 - B4 (encoder trained on 100 target frames);
-- the target's own encoder trained on all frames (the upper reference).
+- the target's own encoder (the upper reference).
 
 ### The baseline stage
 
-The night run's baselines (`selfvp_summary.csv`) cannot be used directly, for three reasons:
-- they exist only at K = 20, 100 and all frames;
-- they were evaluated on all the `vp_testing` frames;
-- they are not at L2 for the transfer targets.
+The night run's baselines (`selfvp_summary.csv`) cannot be used directly: they are not at L2 for the transfer targets, and they use another `frame_step`.
 
 So the VLM flow runs its own baselines, on the same frames as the VLM:
 - **Same frames.**
   - The baselines and the VLM stages load `vp_training` and `vp_testing` with the same `frame_step`, so they see the same test frames.
-  - The `N` examples of the VLM are `kshot_rows(n, N, seed)` of the training frames, the same rows the regressor stage fits on at K = N with the same seed.
-  - A full run sets `frame_step` so that `vp_testing` has about 200 frames, and does not cap the number of test frames.
-- **The estimators,** at `k_shots: [5, 20, 50, null]`:
+  - Neither caps the number of test frames (`max_test_frames: null`).
+- **The estimators,** trained on the whole training set (`k_shots: [null]`):
   - `mean` and `median` (computed by every regressor stage);
   - R1-vgg19 and R1-vit (the training-free encoders of `TransferFlow.randproj_cnn` / `randproj_vit`, with the same seeds);
   - the target's own VGG-19 and ViT trained on `sp_training` (the upper reference).
 
   All of these go through the existing regressor stage (`visual_proprioception_transfer`, `Train_TransferRegressor.ipynb`) with the MLP regressor, unchanged.
 - **B4 is not in the first version.** The local BerryPicker cannot limit an encoder's training to 100 frames. The `training_frames` option of the night code on Norris is not committed yet. B4 is added when that code is.
-- **Each VLM stage also writes the `mean` and `median` rows on its own test frames.** A smoke run that caps the test frames (`max_test_frames`) can then still compare with the mean predictor on exactly the frames it used.
+- **The mean and median of the N examples are not reported** (Lotzi, 2026-12-08). The VLM stage writes only the VLM rows; the reference NLL is that of the training-set mean.
+- **Superseded (2026-12-08):** the first smoke run fitted the regressors at K = 5, 20 and 50 as well. Regressors fitted on 5 frames are not a baseline worth reporting; the flow now trains them on the whole training set only.
 
 **Output:** `results.csv` in the format of the regressor stage (`target`, `method`, `regressor`, `seed`, `k`, `k_all`, `joint`, `rmse`, `rmse_physical`, `unit`, with `regressor: vlm-<backend>-<model>` and `k: N`), so the rows join `Compare_SelfVP` unchanged. Also:
 - `predictions.csv`: every frame, the estimate and the truth;
@@ -239,8 +242,7 @@ New folder `src/_experimental/_2026_12_08_vlm_proprioception/`, following `_2026
 **Expected:**
 - **Fields with a large visible change are read well:** heading, reach, large joints; small ones are not (wrist rotation, gripper), as in the by-eye run.
 - **At small N:**
-  - `T5` and `T20` may beat the regressors at K = 5 and 20, which are close to the mean predictor there;
-  - at N = 50 the regressors probably win.
+  - the trained regressors probably remain better on most fields; the question is how close the VLM comes with no training.
 - **Q2 is open.** The fields of other robots differ, so examples of another robot can only teach how a pose looks in an image, not the values. This is the same obstacle as for the latents.
 
 **Risks:**
@@ -256,7 +258,8 @@ New folder `src/_experimental/_2026_12_08_vlm_proprioception/`, following `_2026
   - this is where the by-eye run gives a direct comparison;
   - the night-run targets at L1 follow.
   - The by-eye run used demonstration `2025_03_08__14_19_12` of `random-both-cameras-video`. Step 2 reports that demonstration separately, next to the 200 `vp_testing` frames.
-- **The local model: Qwen3-VL-8B-Instruct on szenes,** served by llama.cpp (see B3). It is the only vision-language model installed on szenes.
+- **The local models on szenes,** served by llama.cpp (see B3): Qwen3-VL-8B-Instruct (Q8_0), and Gemma 4 31B-it (Q8_0, `ggml-org/gemma-4-31B-it-GGUF`, downloaded 2026-12-08).
+- **The second local model, from a US developer:** Google's **Gemma 4** (released 2026-04-02, Apache 2.0, image input). It comes in E2B, E4B, 26B-A4B (mixture of experts, 4B active) and 31B, all with GGUF builds and a projector (`mmproj`) for llama.cpp; llama.cpp supports it from build b8637 (szenes has 11146). On szenes (64 GB), the 31B at Q8_0 (about 33 GB) fits; the 26B-A4B is the faster choice. Other US options: Meta's Llama 4 (multimodal, but large and under the Llama community license), Microsoft's Phi-4 vision models (15B, short context), AI2's Molmo (strong at pointing, llama.cpp support not checked).
 - **B2 runs unattended with `claude -p`** (see B2).
 - **The VLM reports an uncertainty for each field** (see "The answer and its uncertainty").
 
@@ -289,4 +292,10 @@ New folder `src/_experimental/_2026_12_08_vlm_proprioception/`, following `_2026
 - **Answer format:** the answer parses, with a sigma for every field. The labels of this check were random, so it says nothing about accuracy.
 - B1 has not run: there are no API credentials on szenes (`ant auth login`, or `ANTHROPIC_API_KEY`).
 
-**Runs on szenes are smoke runs only** (few frames, one seed). The full runs go to another machine.
+**Plan change (Lotzi, 2026-12-08):** the regressors train on the whole training set; only the VLM gets 5 examples, and it is tested on the whole test set. The flow defaults are now: `k_shots: [null]`, `n_examples: [5]`, `max_test_frames: null`, the own encoders trained 10 epochs on all demonstrations. A paid backend is capped by `max_paid_queries` / `confirm_cost`.
+
+**Runs on szenes** use every 10th frame and one seed (flow `VLM_szenes_01`). The full runs (`frame_step = 1`, three seeds) go to another machine.
+
+**Result of `VLM_szenes_01` (2026-12-08)** (AL5D L2, T5, all 97 test frames; `paper-RAS2027-ProprioTransfer/results/vlm_szenes_01/RESULTS.md`):
+- **Every answer of Qwen3-VL-8B is the exact pose of one of its 5 examples.** Its mean normalized RMSE is 0.308, against 0.259 for the mean of the training set and 0.224 for the own VGG-19 trained on the whole training set.
+- **The nearest-example baseline is therefore required** before any VLM result can be read as proprioception.
