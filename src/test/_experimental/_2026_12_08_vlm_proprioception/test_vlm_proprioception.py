@@ -1,6 +1,7 @@
 """Unit tests of the VLM proprioception (src/_experimental/_2026_12_08_vlm_proprioception):
-the answer parsing, the units, the context, the fake backend and the uncertainty measures.
-No model, no data and no network are needed."""
+the answer parsing, the units, the context and the prompts P0 and P1, the fake backend, the
+uncertainty measures, the copy check and the example selection. No model and no network are
+needed; data/ holds the documented P0 system message and the Qwen answers of VLM_norris_01."""
 import json
 import math
 import sys
@@ -8,14 +9,26 @@ import unittest
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import torch
+import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from visual_proprioception.transfer.transfer_data import kshot_rows
 from _experimental._2026_12_08_vlm_proprioception.vlm_backends import (
     CostNotConfirmed, MeanBackend, check_cost, estimate)
 from _experimental._2026_12_08_vlm_proprioception.vlm_context import (
-    ParseFailure, build_context, parse_answer, to_normalized, to_physical)
-from _experimental._2026_12_08_vlm_proprioception.vlm_uncertainty import field_metrics, mean_predictor_nll
+    ParseFailure, build_context, context_markdown, parse_answer, system_text, to_normalized, to_physical)
+from _experimental._2026_12_08_vlm_proprioception.vlm_selection import select_examples, stand_in_scores
+from _experimental._2026_12_08_vlm_proprioception.vlm_uncertainty import (
+    copy_check, field_metrics, mean_predictor_nll)
+
+DATA = Path(__file__).parent / "data"
+# the AL5D at L2 as Config gives it: the defaults of robot_levels, then the run
+EXPRUNS = Path(__file__).resolve().parents[4] / "data/expruns/robot_levels"
+AL5D_L2 = {**yaml.safe_load(open(EXPRUNS / "_defaults_robot_levels.yaml")),
+           **yaml.safe_load(open(EXPRUNS / "al5d_real_L2.yaml"))}
+AL5D_FIELDS = ["height", "distance", "heading", "wrist_angle", "wrist_rotation", "gripper"]
 
 ROBOT = {"robot_name": "level_vector", "JOINTS": ["height", "heading"],
          "POS_MIN": {"height": 1.0, "heading": -90.0}, "POS_MAX": {"height": 5.0, "heading": 90.0},
@@ -58,7 +71,7 @@ class UnitsTests(unittest.TestCase):
 
 class ContextTests(unittest.TestCase):
     def setUp(self):
-        self.exp = {"prompt": "al5d-real_L2.md"}
+        self.exp = {"prompt": "al5d-real_L2.md", "prompt_version": "P0"}
 
     def test_ranges_come_from_the_examples(self):
         images = torch.zeros(2, 3, 8, 8, dtype=torch.uint8)
@@ -73,10 +86,131 @@ class ContextTests(unittest.TestCase):
         self.assertEqual(context["examples"], [])
 
 
+class PromptTests(unittest.TestCase):
+    # the examples of VLM_szenes_01 (random, seed 0), as written in the prompt
+    SZENES_EXAMPLES = [
+        {"height": 4.39, "distance": 8.81, "heading": 12.46, "wrist_angle": -32.1, "wrist_rotation": 82.0, "gripper": 39.35},
+        {"height": 3.01, "distance": 5.14, "heading": -5.24, "wrist_angle": -37.13, "wrist_rotation": 79.38, "gripper": 73.56},
+        {"height": 4.39, "distance": 8.81, "heading": -32.54, "wrist_angle": -32.1, "wrist_rotation": 82.0, "gripper": 39.35},
+        {"height": 1.38, "distance": 4.86, "heading": -30.47, "wrist_angle": -25.62, "wrist_rotation": 72.8, "gripper": 12.74},
+        {"height": 1.04, "distance": 6.52, "heading": -76.37, "wrist_angle": -38.25, "wrist_rotation": 67.93, "gripper": 49.7}]
+
+    def test_p0_is_the_documented_szenes_prompt(self):
+        expected = (DATA / "P0_system_VLM_szenes_01.txt").read_text().strip()
+        text = system_text({"prompt": "al5d-real_L2.md", "prompt_version": "P0"}, AL5D_L2, self.SZENES_EXAMPLES)
+        self.assertEqual(text, expected)
+
+    def test_p1_gives_the_robot_ranges_and_the_task(self):
+        exp = {"prompt": "al5d-real_L2.md", "prompt_version": "P1"}
+        text = system_text(exp, AL5D_L2, self.SZENES_EXAMPLES)
+        self.assertIn("- height (in): its range on this robot is 0.96 to 5.00; the examples cover only part of it", text)
+        self.assertIn("- heading (deg): its range on this robot is -90.37 to 89.88", text)
+        self.assertIn("You are first shown 5 labelled examples", text)
+        self.assertIn("The new image is never one of the examples.", text)
+        self.assertIn("with exactly these keys: " + ", ".join(AL5D_FIELDS) + ".", text)
+        self.assertNotIn("seen in the examples", text)
+        self.assertNotIn("{", text.split("For every key")[0])   # every placeholder is filled
+        context = build_context(exp, AL5D_L2, torch.zeros(1, 3, 8, 8, dtype=torch.uint8), torch.full((1, 6), 0.5))
+        self.assertEqual(context["query_text"], "The new image, to estimate:")
+        self.assertTrue(context["final_text"].startswith("Write the line for each field"))
+
+    def test_parse_after_the_comparison_lines(self):
+        lines = [f"{field}: below: Example 2 (3.01), above: Example 1 (4.39); the new image is halfway, "
+                 f"because the arm is raised; estimate 3.7." for field in AL5D_FIELDS]
+        answer = {field: {"value": 3.7, "sigma": 0.4} for field in AL5D_FIELDS}
+        values, sigmas = parse_answer("\n".join(lines) + "\n" + json.dumps(answer), AL5D_FIELDS)
+        self.assertEqual(values, {field: 3.7 for field in AL5D_FIELDS})
+        self.assertEqual(sigmas["gripper"], 0.4)
+
+    def test_context_markdown_has_placeholders_not_images(self):
+        exp = {"prompt": "al5d-real_L2.md", "prompt_version": "P1"}
+        context = build_context(exp, AL5D_L2, torch.zeros(2, 3, 8, 8, dtype=torch.uint8), torch.full((2, 6), 0.5))
+        text = context_markdown(context, [17, 42], [["llama-server", "-m", "model.gguf", "--reasoning", "off"]])
+        self.assertIn("[image: training frame 42]", text)
+        self.assertIn("[query image]", text)
+        self.assertIn("llama-server -m model.gguf --reasoning off", text)
+        self.assertIn(context["system"], text)
+        self.assertNotIn("PNG", text)
+
+
+class CopyCheckTests(unittest.TestCase):
+    def test_qwen_p0_on_norris_copies(self):
+        """The Qwen answers of VLM_norris_01 (P0, random seed 0, 481 test frames) copy an example,
+        as written in the prompt, in all 481 answers, with 4 distinct answers. (The first count,
+        479, compared with the unrounded examples in normalized units: the 2-decimal rounding of
+        the prompt exceeds 0.001 of the 4-inch height range.)"""
+        examples = pd.read_csv(DATA / "qwen_P0_VLM_norris_01_examples.csv")[AL5D_FIELDS].to_numpy()
+        example_values = [to_physical(AL5D_L2, row.tolist()) for row in examples]
+        answers = [parse_answer(json.loads(line)["texts"][-1], AL5D_FIELDS)
+                   for line in open(DATA / "qwen_P0_VLM_norris_01_calls.jsonl")]
+        result = copy_check([a[0] for a in answers], [a[1] for a in answers], example_values, AL5D_FIELDS)
+        self.assertEqual(result["answers"], 481)
+        self.assertEqual(result["copies"], 481)
+        self.assertEqual(result["distinct_answers"], 4)
+        self.assertEqual(sum(result["copied_examples"].values()), 481)
+
+    def test_no_copy(self):
+        examples = [{"height": 1.0, "heading": 0.0}, {"height": 3.0, "heading": 50.0}]
+        values = [{"height": 1.0, "heading": 20.0}, {"height": 2.0, "heading": 25.0}, {"height": 3.004, "heading": 50.0}]
+        sigmas = [{"height": 0.5, "heading": 5.0}] * 3
+        result = copy_check(values, sigmas, examples, FIELDS)
+        self.assertEqual(result["copies"], 1)
+        self.assertEqual(result["copied_examples"], {1: 0, 2: 1})
+        self.assertAlmostEqual(result["field_copy_rate"]["height"], 2 / 3)
+        self.assertAlmostEqual(result["field_copy_rate"]["heading"], 1 / 3)
+        self.assertEqual(result["sigma_spread"], 1)
+
+
+class SelectionTests(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(1)
+        # three clusters of image features, normalized
+        centers = rng.normal(size=(3, 16))
+        features = np.concatenate([center + 0.1 * rng.normal(size=(40, 16)) for center in centers])
+        self.features = features / np.linalg.norm(features, axis=1, keepdims=True)
+        self.targets = rng.random((120, 4))
+
+    def test_kmedoids_reads_no_label(self):
+        selection = select_examples("kmedoids", 5, 0, features=self.features, targets=np.full((120, 4), np.nan))
+        self.assertEqual(len(set(selection.tolist())), 5)
+
+    def test_kmedoids_covers_the_clusters(self):
+        clusters = {row // 40 for row in select_examples("kmedoids", 3, 0, features=self.features).tolist()}
+        self.assertEqual(clusters, {0, 1, 2})
+
+    def test_seeds(self):
+        for method in ["random", "kmedoids", "pose_spread"]:
+            a = select_examples(method, 5, 0, features=self.features, targets=self.targets).tolist()
+            b = select_examples(method, 5, 0, features=self.features, targets=self.targets).tolist()
+            c = select_examples(method, 5, 1, features=self.features, targets=self.targets).tolist()
+            self.assertEqual(a, b, method)
+            self.assertNotEqual(sorted(a), sorted(c), method)
+
+    def test_random_is_kshot_rows(self):
+        self.assertEqual(select_examples("random", 5, 0, features=self.features).tolist(),
+                         kshot_rows(120, 5, 0).tolist())
+
+    def test_fixed_frame_is_kept(self):
+        for seed in range(3):
+            self.assertIn(77, select_examples("kmedoids", 6, seed, features=self.features, fixed=[77]).tolist())
+
+    def test_only_training_rows(self):
+        """The examples are rows of the training set: no test frame can be chosen"""
+        for method in ["random", "kmedoids", "pose_spread"]:
+            rows = select_examples(method, 5, 2, features=self.features, targets=self.targets).tolist()
+            self.assertTrue(all(0 <= row < 120 for row in rows), method)
+
+    def test_stand_in_scores(self):
+        selection = [0, 40, 80]
+        scores = stand_in_scores(selection, self.features, self.targets, self.features, self.targets)
+        self.assertLessEqual(scores["oracle"], scores["copy"])
+        self.assertEqual(scores["distinct_values"], 3.0)
+
+
 class FakeBackendTests(unittest.TestCase):
     def test_reproduces_the_mean_predictor(self):
         targets = torch.tensor([[0.25, 0.0], [0.75, 1.0], [0.5, 0.5]])
-        context = build_context({"prompt": "al5d-real_L2.md"}, ROBOT,
+        context = build_context({"prompt": "al5d-real_L2.md", "prompt_version": "P0"}, ROBOT,
                                 torch.zeros(3, 3, 8, 8, dtype=torch.uint8), targets)
         values, sigmas, texts = estimate(MeanBackend({}), context, b"")
         np.testing.assert_allclose(to_normalized(ROBOT, values), targets.mean(0).numpy(), atol=1e-6)

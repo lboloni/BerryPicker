@@ -5,12 +5,17 @@ The summary of a VLM proprioception comparison run: SUMMARY.md with the figures
 embedded as PNG (relative links), and SUMMARY.pdf, the same document with the
 pictures, made with markdown-pdf (pip only: PyMuPDF and markdown-it-py; no LaTeX).
 
-For every target:
+For every target (paper repository, design/DESIGN-VLM-Evaluation.md):
+- the estimators: the mean normalized RMSE over the fields, its spread over the
+  seeds, the ratios to the mean of the training set and to the better R1, and the
+  copy rate and the stand-in scores of the VLMs;
+- the paired ratios of the conditions, with the SUCCESS mark (ratios.csv of the comparison);
 - the per-field error figure and table of all the estimators (normalized RMSE;
-  the best of a field in bold), with the average over the fields;
-- the VLM stages: test frames, failures, seconds per frame, tokens per frame, and
-  how many answers copy the pose of one of the examples in the context;
-- the tracking figure of every VLM.
+  the best of a field in bold), and the per-field correlation of the VLMs;
+- the uncertainty of the VLMs;
+- the VLM stages: test frames, failures, seconds and tokens per frame, the copy rate,
+  the distinct answers and sigma vectors (averaged over the seeds of each estimator);
+- the tracking figure of every VLM (its lowest seed).
 Then the ranking of the estimators over all the targets.
 
 Usage: python vlm_report.py <flow results dir> <output dir> [title]
@@ -23,9 +28,11 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
-from _experimental._2026_12_08_vlm_proprioception.vlm_plots import draw_target, fields_of
+from _experimental._2026_12_08_vlm_proprioception.vlm_plots import REGRESSORS, draw_target, fields_of, label, vlm_runs
 
-COPY_TOLERANCE = 0.01   # normalized units: an answer within this of an example in every field copies it
+# normalized units: for the runs before copy_check.json, an answer within this of an example in
+# every field copies it
+COPY_TOLERANCE = 0.01
 
 
 def table(frame, digits=3, bold_min=True):
@@ -58,20 +65,46 @@ def copied_fraction(run, fields):
 
 
 def vlm_statistics(run, fields):
+    """The numbers of one VLM stage (NaN where unknown)"""
     predictions = pd.read_csv(run / "predictions.csv")
     failures = pd.read_csv(run / "failures.csv") if (run / "failures.csv").exists() else pd.DataFrame()
     calls = [json.loads(line) for line in open(run / "calls.jsonl")] if (run / "calls.jsonl").exists() else []
     outputs = [c["usage"].get("output_tokens") for c in calls if c.get("usage")]
     inputs = [c["usage"].get("input_tokens") for c in calls if c.get("usage")]
-    copied = copied_fraction(run, fields)
-    return {
-        "test frames": len(predictions) + len(failures),
-        "failures": len(failures),
-        "s per frame (median)": f"{predictions.seconds.median():.1f}" if len(predictions) else "–",
-        "input tokens per frame": f"{np.median(inputs):.0f}" if inputs else "–",
-        "output tokens per frame": f"{np.median(outputs):.0f}" if outputs else "–",
-        "answers copying an example": "–" if copied is None else f"{100 * copied:.0f}%",
-    }
+    statistics = {"test frames": len(predictions) + len(failures), "failures": len(failures),
+                  "s per frame (median)": predictions.seconds.median() if len(predictions) else np.nan,
+                  "input tokens per frame": np.median(inputs) if inputs else np.nan,
+                  "output tokens per frame": np.median(outputs) if outputs else np.nan,
+                  "copy rate": np.nan, "distinct answers": np.nan, "distinct sigma vectors": np.nan}
+    if (run / "copy_check.json").exists():
+        copies = json.loads((run / "copy_check.json").read_text())
+        statistics.update({"copy rate": copies["copy_rate"], "distinct answers": copies["distinct_answers"],
+                           "distinct sigma vectors": copies["sigma_spread"]})
+    elif copied_fraction(run, fields) is not None:
+        statistics["copy rate"] = copied_fraction(run, fields)
+    if (run / "selection.json").exists():
+        stand_in = json.loads((run / "selection.json").read_text())["stand_in"]
+        statistics.update({f"stand-in {key}": stand_in[key] for key in ["copy", "interp", "oracle"]})
+    return statistics
+
+
+def estimator_table(compare_dir, target, statistics):
+    """The mean normalized RMSE over the fields per estimator (mean and spread over the seeds),
+    its ratios to the mean of the training set and to the better R1, and the copy rate and
+    stand-in scores of the VLMs (statistics: {estimator: averaged vlm_statistics})"""
+    summary = pd.read_csv(compare_dir / "summary.csv")
+    summary = summary[(summary.target == target) & (summary.k_all | ~summary.estimator.isin(REGRESSORS))]
+    summary = summary.drop_duplicates("estimator", keep="last").set_index("estimator")
+    better_r1 = summary.loc[[e for e in ["R1-vgg19", "R1-vit"] if e in summary.index], "mean"].min()
+    rows = {}
+    for estimator, row in summary.iterrows():
+        entry = {"mean RMSE": row["mean"], "std over seeds": row["std"], "seeds": row["count"],
+                 "/ mean": row["mean"] / summary.loc["mean", "mean"] if "mean" in summary.index else np.nan,
+                 "/ better R1": row["mean"] / better_r1}
+        for key in ["copy rate", "stand-in copy", "stand-in interp", "stand-in oracle"]:
+            entry[key] = statistics.get(estimator, {}).get(key, np.nan)
+        rows[label(estimator) if estimator in REGRESSORS else estimator] = entry
+    return pd.DataFrame(rows).T.sort_values("mean RMSE")
 
 
 def write_report(results_dir, out_dir, title):
@@ -79,6 +112,7 @@ def write_report(results_dir, out_dir, title):
     out_dir.mkdir(parents=True, exist_ok=True)
     all_results = pd.read_csv(next(results_dir.glob("vlm_compare/*/all_results.csv")))
     targets = list(dict.fromkeys(all_results.target))
+    compare_dir = next(results_dir.glob("vlm_compare/*/all_results.csv")).parent
     lines = [f"# {title}", "",
              f"Generated by `vlm_report.py` from `{results_dir}`.", "",
              "**Error:** normalized RMSE (1 is the whole range of a field), on the test set of each target. "
@@ -92,13 +126,46 @@ def write_report(results_dir, out_dir, title):
         frame = pd.DataFrame(errors).reindex(fields)
         frame.loc["**average**"] = frame.mean()
         averages[target] = frame.loc["**average**"]
+        # the statistics of the VLM stages, averaged over the seeds of each estimator
+        statistics = {}
+        for run, estimator, _ in vlm_runs(results_dir, target):
+            statistics.setdefault(estimator, []).append(vlm_statistics(run, fields))
+        statistics = {estimator: pd.DataFrame(runs).mean().to_dict() for estimator, runs in statistics.items()}
         lines += [f"## {target}", "",
-                  f"![Normalized RMSE per field, {target}]({files['field_errors']})", "",
+                  "**The estimators:** the normalized RMSE averaged over the fields; its mean and standard "
+                  "deviation over the seeds; its ratio to the mean of the training set and to the better R1; "
+                  "for the VLMs, the fraction of answers that copy an example in every field, and the stand-in "
+                  "scores of their examples (the copy, interp and oracle estimators, which need no VLM).", "",
+                  _plain_table(estimator_table(compare_dir, target, statistics).round(3)), ""]
+        ratios = pd.read_csv(compare_dir / "ratios.csv") if (compare_dir / "ratios.csv").exists() else pd.DataFrame()
+        ratios = ratios[ratios.target == target] if len(ratios) else ratios
+        if len(ratios):
+            ratios = ratios.assign(success=ratios.success.map({True: "SUCCESS", False: "–"}),
+                                   ratio=ratios.ratio.round(3))
+            lines += ["**The paired ratios:** the error of the first condition over that of the second, in the "
+                      "mean over the seeds and per seed; SUCCESS when it is below 1 in the mean and in every seed.", "",
+                      _plain_table(ratios.set_index("question")[["numerator", "denominator", "seeds", "ratio",
+                                                                "per_seed", "success"]]), ""]
+        lines += [f"![Normalized RMSE per field, {target}]({files['field_errors']})", "",
                   table(frame), ""]
         lines += ["\\" + note for note in notes] + ([""] if notes else [])
-        if files["tracking"]:
-            statistics = {name: vlm_statistics(run, fields) for name, _, run in files["tracking"]}
-            lines += ["**The VLM stages:**", "", _plain_table(pd.DataFrame(statistics)), ""]
+        uncertainty = pd.read_csv(compare_dir / "uncertainty.csv") if (compare_dir / "uncertainty.csv").exists() else pd.DataFrame()
+        if len(uncertainty):
+            uncertainty = uncertainty[uncertainty.target == target]
+            uncertainty["estimator"] = uncertainty["estimator"] if "estimator" in uncertainty else uncertainty["regressor"]
+            lines += ["**The correlation of the VLM estimates with the truth,** per field (mean over the seeds); "
+                      "a field with a correlation close to 0 is not estimated, whatever its RMSE.", "",
+                      table(uncertainty.pivot_table(index="joint", columns="estimator", values="correlation")
+                            .reindex(fields), bold_min=False), "",
+                      "**The uncertainty of the VLMs,** averaged over the fields and the seeds: the fraction of "
+                      "frames with the truth within 1 and 2 sigma (calibrated: 0.68 and 0.95), the Spearman "
+                      "correlation of |error| and sigma, and the Gaussian NLL against that of the mean predictor.", "",
+                      _plain_table(uncertainty.groupby("estimator")[["coverage_1sigma", "coverage_2sigma",
+                                                                    "error_sigma_spearman", "nll", "nll_mean_predictor"]]
+                                   .mean().round(3)), ""]
+        if statistics:
+            lines += ["**The VLM stages** (averaged over the seeds of each estimator):", "",
+                      _plain_table(pd.DataFrame(statistics).round(3)), ""]
             for name, png, _ in files["tracking"]:
                 lines += [f"![{name}: estimates against the ground truth, {target}]({png})", ""]
     if len(targets) > 1:
@@ -118,7 +185,7 @@ def _plain_table(frame):
     columns = list(frame.columns)
     lines = ["| | " + " | ".join(str(c) for c in columns) + " |", "|---" * (len(columns) + 1) + "|"]
     for index, row in frame.iterrows():
-        lines.append(f"| {index} | " + " | ".join(str(v) for v in row) + " |")
+        lines.append(f"| {index} | " + " | ".join("–" if pd.isna(v) else str(v) for v in row) + " |")
     return "\n".join(lines)
 
 

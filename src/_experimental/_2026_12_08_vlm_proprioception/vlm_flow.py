@@ -10,9 +10,11 @@ writes into the flow workspace:
   mean and median predictors;
 - one vlm_proprioception stage per VLM backend (vlm) and number of examples
   (n_examples) in the context, on the same test frames (the same frame_step);
+  or, with vlm_conditions, one stage per condition and seed of the condition,
+  after all the baselines (paper repository, design/PLAN-VLMComparison-Norris.md);
 - one vlm_compare run over all of them.
 
-The prompt of a configuration and level is prompts/<configuration>_<level>.md.
+The robot description of a configuration and level is prompts/robots/<configuration>_<level>.md.
 """
 import sys
 sys.path.append("../..")
@@ -30,7 +32,10 @@ class VLMFlow(SelfVPFlow):
     """params: those of SelfVPFlow (encoders: the own encoders, may be empty), and
     r1 (a list of "vgg19", "vit"), vlm (a list of backend specs: name plus the
     backend fields of a vlm_proprioception run), n_examples (a list of N) and
-    max_test_frames (None: all the test frames)"""
+    max_test_frames (None: all the test frames). vlm_conditions (None: every VLM of vlm with
+    the defaults of the stage, P0 and random examples, for every seed): a list of
+    {id, vlm (a name of vlm), prompt_version, example_selection, seeds}; vlm_pairs: the
+    [numerator, denominator, question] condition IDs of the paired ratios of the comparison"""
 
     def __init__(self, params):
         super().__init__(params)
@@ -48,13 +53,17 @@ class VLMFlow(SelfVPFlow):
         self.write(family, run, values)
         return family, run
 
-    def vlm(self, spec, name, level, n, seed):
-        """One VLM stage: backend spec, N examples, on the vp groups of the configuration"""
+    def vlm(self, spec, name, level, n, seed, condition=None):
+        """One VLM stage: backend spec, N examples, on the vp groups of the configuration;
+        with a condition, its prompt version and example selection, named by its ID"""
         robot_exp, robot_run = self.configs[name]["levels"][level]
-        run = f"vlm_{spec['name']}_T{n}_{name}_{level}_s{seed}"
+        run = f"vlm_{condition['id'] if condition else spec['name']}_T{n}_{name}_{level}_s{seed}"
         values = {key: value for key, value in spec.items() if key != "name"}
+        if condition:
+            values.update({"condition": condition["id"], "prompt_version": condition["prompt_version"],
+                           "example_selection": condition["example_selection"]})
         values.update({
-            "method": f"T{n}", "target": f"{name}_{level}", "seed": seed,
+            "method": condition["id"] if condition else f"T{n}", "target": f"{name}_{level}", "seed": seed,
             "robot_exp": robot_exp, "robot_run": robot_run, "prompt": f"{name}_{level}.md",
             "training_data": self.items(name, "vp_training"),
             "testing_data": self.items(name, "vp_testing"),
@@ -68,7 +77,7 @@ class VLMFlow(SelfVPFlow):
         run = f"compare_{self.p['flow_name']}"
         tocompare = ([["visual_proprioception_transfer", r] for r in self.vp_runs]
                      + [["vlm_proprioception", r] for r in self.vlm_runs])
-        self.write("vlm_compare", run, {"tocompare": tocompare})
+        self.write("vlm_compare", run, {"tocompare": tocompare, "pairs": self.p["vlm_pairs"]})
         self.entries.append(flow_entry(f"Compare_{run}", "vlm_compare", run, 0, self.p["creation_style"]))
         return run
 
@@ -81,7 +90,15 @@ class VLMFlow(SelfVPFlow):
                         self.vp(kind, self.encoder(kind, name, level, seed), name, level, seed)
                     for kind in self.p["r1"]:
                         self.vp(f"R1-{kind}", self.randproj(kind, seed), name, level, seed)
-                    for spec in self.p["vlm"]:
+                    if self.p["vlm_conditions"] is None:
+                        for spec in self.p["vlm"]:
+                            for n in self.p["n_examples"]:
+                                self.vlm(spec, name, level, n, seed)
+        specs = {spec["name"]: spec for spec in self.p["vlm"]}
+        for condition in self.p["vlm_conditions"] or []:
+            for seed in condition["seeds"]:
+                for name in self.configs:
+                    for level in self.levels(name):
                         for n in self.p["n_examples"]:
-                            self.vlm(spec, name, level, n, seed)
+                            self.vlm(specs[condition["vlm"]], name, level, n, seed, condition)
         return self.entries, self.compare()

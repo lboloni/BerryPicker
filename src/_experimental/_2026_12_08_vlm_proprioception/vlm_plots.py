@@ -41,9 +41,14 @@ LABELS = {
 REGRESSORS = ["mean", "median", "R1-vgg19", "R1-vit", "vgg19", "vit"]
 
 
+def is_vlm(estimator):
+    """Every estimator that is not a regressor is a VLM: vlm-<backend>-<model>, or a condition ID"""
+    return estimator not in REGRESSORS
+
+
 def label(estimator, n_examples=None):
     text = LABELS.get(estimator, estimator)
-    if estimator.startswith("vlm-") and n_examples:
+    if is_vlm(estimator) and n_examples:
         text += f", {int(n_examples)} examples"
     return text
 
@@ -59,13 +64,12 @@ def field_errors(all_results, target):
     rows = all_results[all_results.target == target]
     errors, notes, frames = {}, [], {}
     estimators = [e for e in REGRESSORS if e in set(rows.estimator)]
-    estimators += sorted(e for e in set(rows.estimator)
-                         if e.startswith("vlm-") and "fake" not in e)
-    vlm_frames = rows.loc[rows.estimator.str.startswith("vlm-"), "frames"] if "frames" in rows else None
+    estimators += [e for e in dict.fromkeys(rows.estimator) if is_vlm(e) and "fake" not in e]
+    vlm_frames = rows.loc[rows.estimator.map(is_vlm), "frames"] if "frames" in rows else None
     full = vlm_frames.max() if vlm_frames is not None and vlm_frames.notna().any() else None
     for estimator in estimators:
         selected = rows[rows.estimator == estimator]
-        if not estimator.startswith("vlm-"):
+        if not is_vlm(estimator):
             selected = selected[selected.k_all]
             name = label(estimator)
         else:
@@ -83,12 +87,12 @@ def field_errors(all_results, target):
 def plot_field_errors(errors, fields, path, ymax=0.6, notes=()):
     rows = (len(fields) + 1) // 2
     fig, axes = plt.subplots(rows, 2, figsize=(4.2, 2.07 * rows))
-    colors = plt.get_cmap("tab10").colors
+    colors = plt.get_cmap("tab10" if len(errors) <= 10 else "tab20").colors
     axes = np.atleast_1d(axes).flat
     for ax, field in zip(axes, fields):
         for i, (name, values) in enumerate(errors.items()):
             short = name.endswith("*")
-            ax.bar(i, values.get(field, np.nan), color=colors[i % 10], label=name,
+            ax.bar(i, values.get(field, np.nan), color=colors[i % len(colors)], label=name,
                    hatch="//" if short else None, edgecolor="white" if short else None)
         ax.set_title(field)
         ax.set_ylim(0, ymax)
@@ -128,8 +132,9 @@ def plot_tracking(predictions, fields, name, path):
     plt.close(fig)
 
 
-def vlm_runs(results_dir, target):
-    """[(run dir, estimator, n_examples)] of the VLM stages of a target that have predictions"""
+def vlm_runs(results_dir, target, first_seed_only=False):
+    """[(run dir, estimator, n_examples)] of the VLM stages of a target that have predictions;
+    with first_seed_only, only the stage of the lowest seed of every estimator"""
     runs = []
     for run in sorted(pathlib.Path(results_dir, "vlm_proprioception").glob("vlm_*")):
         if not (run / "predictions.csv").exists() or not (run / "results.csv").exists():
@@ -137,8 +142,15 @@ def vlm_runs(results_dir, target):
         results = pd.read_csv(run / "results.csv")
         results = results[results.regressor.str.startswith("vlm-") & (results.target == target)]
         if len(results) and "fake" not in results.regressor.iloc[0]:
-            runs.append((run, results.regressor.iloc[0], results.k.iloc[0]))
-    return runs
+            estimator = results.estimator.iloc[0] if "estimator" in results else results.regressor.iloc[0]
+            runs.append((run, estimator, results.k.iloc[0], results.seed.iloc[0]))
+    if first_seed_only:
+        first = {}
+        for entry in runs:
+            if entry[1] not in first or entry[3] < first[entry[1]][3]:
+                first[entry[1]] = entry
+        runs = [entry for entry in runs if first[entry[1]] is entry]
+    return [entry[:3] for entry in runs]
 
 
 def draw_target(all_results, results_dir, target, out_dir, suffix=""):
@@ -150,7 +162,7 @@ def draw_target(all_results, results_dir, target, out_dir, suffix=""):
     for kind in ["pdf", "png"]:
         plot_field_errors(errors, fields, out_dir / f"vlm_field_errors{suffix}.{kind}", notes=notes)
     pd.DataFrame(errors).reindex(fields).to_csv(out_dir / f"vlm_field_errors{suffix}.csv")
-    for run, estimator, n in vlm_runs(results_dir, target):
+    for run, estimator, n in vlm_runs(results_dir, target, first_seed_only=True):
         predictions = pd.read_csv(run / "predictions.csv")
         name = f"{label(estimator)}, {len(predictions)} test frames (band: ±sigma)"
         for kind in ["pdf", "png"]:

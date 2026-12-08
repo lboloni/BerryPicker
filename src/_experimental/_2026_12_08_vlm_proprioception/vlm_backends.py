@@ -25,10 +25,6 @@ import requests
 
 from _experimental._2026_12_08_vlm_proprioception.vlm_context import ParseFailure, parse_answer
 
-QUERY_TEXT = "The image to estimate:"
-FINAL_TEXT = "Give the pose of the robot in this image, as the JSON object described in the instructions."
-
-
 def b64(data):
     return base64.standard_b64encode(data).decode()
 
@@ -53,9 +49,9 @@ class ClaudeAPIBackend:
         if blocks:
             # everything up to here is identical for every query of the run
             blocks[-1]["cache_control"] = {"type": "ephemeral"}
-        blocks.append({"type": "text", "text": QUERY_TEXT})
+        blocks.append({"type": "text", "text": context["query_text"]})
         blocks.append({"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64(png)}})
-        blocks.append({"type": "text", "text": FINAL_TEXT})
+        blocks.append({"type": "text", "text": context["final_text"]})
         return blocks
 
     def ask(self, context, png):
@@ -86,9 +82,9 @@ class LocalBackend:
             parts.append({"type": "text", "text": f"Example {i + 1}:"})
             parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(example_png)}})
             parts.append({"type": "text", "text": f"pose: {pose}"})
-        parts.append({"type": "text", "text": QUERY_TEXT})
+        parts.append({"type": "text", "text": context["query_text"]})
         parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(png)}})
-        parts.append({"type": "text", "text": FINAL_TEXT})
+        parts.append({"type": "text", "text": context["final_text"]})
         response = requests.post(self.base_url + "/chat/completions", timeout=self.exp["timeout"], json={
             "model": self.exp["model"], "max_tokens": self.exp["max_tokens"],
             "temperature": 0, "seed": self.exp["seed"],
@@ -179,6 +175,7 @@ class LocalServer:
         self.base_url = f"http://127.0.0.1:{port}/v1"
         command = [spec["command"], "-m", spec["model"], "--mmproj", spec["mmproj"],
                    "--port", str(port), "-c", str(spec["ctx_size"])] + list(spec.get("extra_args", []))
+        self.command = command
         env = None
         if gpus is not None:
             env = dict(os.environ, CUDA_VISIBLE_DEVICES=",".join(str(gpu) for gpu in gpus))

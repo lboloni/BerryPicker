@@ -7,6 +7,15 @@
 # The generated runs set method, target, seed, robot_exp, robot_run, prompt,
 # training_data, testing_data, frame_step, n_examples, max_test_frames and the backend.
 
+# the prompt (paper repository, design/DESIGN-VLM-Prompt.md): P0, the szenes prompt, or P1, the
+# current best practice; prompt is the robot description, prompts/robots/<prompt>
+prompt_version: P0
+# the choice of the examples (design/DESIGN-VLM-ExampleSelection.md): random (kshot_rows, the
+# P0 runs), kmedoids (image features, no labels; the best practice) or pose_spread (a reference)
+example_selection: random
+# the condition ID of a flow with vlm_conditions (e.g. Q-P1-kmedoids): the name of the
+# estimator in the comparison; null: the backend and model (vlm-<backend>-<model>)
+condition: null
 # claude_api, local (an OpenAI-compatible endpoint) or fake_mean (the mean of the examples)
 backend: fake_mean
 model: none

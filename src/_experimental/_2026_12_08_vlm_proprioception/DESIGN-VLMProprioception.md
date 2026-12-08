@@ -315,3 +315,22 @@ New folder `src/_experimental/_2026_12_08_vlm_proprioception/`, following `_2026
 - **Memory:** with `ctx_size` 32768, the 33 GB model filled the 64 GB of szenes (about 46 GB wired, swap full). Generation fell from 8.5 to 1.5 tokens/s over 4 frames (85, 124, 155, 300 s).
 - **Decision (Lotzi, 2026-12-08): Gemma runs with `ctx_size` 8192.** 5 examples, the query and the answer need about 2,600 tokens. If memory is still short, the next steps are the Q4_0 build (18 GB) or the 26B-A4B.
 - **The run stopped after 4 of 5 test frames.** Its outputs were written from `calls.jsonl` with the stage's own parsing (`STOPPED_EARLY.md` in its data directory). Results, marked with an asterisk as 4 frames only, are in `paper-RAS2027-ProprioTransfer/results/vlm_szenes_01/RESULTS.md`.
+
+## Implementation status of the best-practice designs (S0b, 2026-12-08)
+
+Step S0b of `paper-RAS2027-ProprioTransfer/design/PLAN-VLMComparison-Norris.md` is implemented:
+
+| Item | Where |
+|---|---|
+| prompts P0 and P1 | `prompts/task_P0.md`, `prompts/task_P1.md`, `prompts/robots/<configuration>_<level>.md` (the robot description only); the stage parameter `prompt_version` (default P0, the earlier runs); `QUERY_TEXTS` in `vlm_context.py` |
+| `context.md` | `context_markdown` in `vlm_context.py`: the system message, the user message with image placeholders, the llama-server command lines |
+| the example selection | `vlm_selection.py`: `image_features` (ViT-B/16 on the CPU, cached per target and `frame_step` in the results folder of the stages), `select_examples` (`random`, `kmedoids` on an 80% subsample per seed, `pose_spread`; `fixed` for nested sets), `stand_in_scores`; the stage parameter `example_selection` (default `random`); `selection.json` per stage; `select_examples.py` for the seed sets |
+| the copy check | `copy_check` in `vlm_uncertainty.py`: copy rate within 0.01 of the examples as written in the prompt, field copy rates, copied examples, distinct answers, sigma spread; `copy_check.json` per stage |
+| the paired ratios | `Compare_VLM.ipynb`: `pairs` of the compare exp/run, `ratios.csv` with SUCCESS; `vlm_checks.csv` |
+| the report | `vlm_report.py`: the estimator table (mean and spread over the seeds, ratios to the mean and the better R1, copy rate, stand-in scores), the paired ratios, the per-field correlations, the uncertainty summary |
+| the flow | `vlm_flow.py`: `vlm_conditions` ({id, vlm, prompt_version, example_selection, seeds}) and `vlm_pairs`; run names `vlm_<id>_T<N>_<configuration>_<level>_s<seed>`; `method` and the estimator name are the condition ID |
+
+**Checked (2026-12-08, Norris):**
+- 27 unit tests pass. With the examples of `VLM_szenes_01`, P0 gives the documented system message exactly.
+- A flow with the fake backend (`VLM_s0b_fake`, three conditions, two seeds, CPU only) ran every stage. Its P0 `random` seed-0 examples are rows 172, 151, 175, 10, 57 of `frame_step` 10, the examples of `VLM_szenes_01`, and its `context.md` holds the documented P0 system message.
+- **A correction:** with the copy check of `DESIGN-VLM-Evaluation.md` (examples as written in the prompt, 2 decimals), Qwen with P0 in `VLM_norris_01` copies in **481 of 481** answers, not 479. The first count compared with the unrounded examples in normalized units, where the rounding exceeds the tolerance on the narrow height range.
