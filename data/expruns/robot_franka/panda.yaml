@@ -29,3 +29,12 @@ POS_MAX:
   "panda_joint5": 0.65
   "panda_joint6": 3.0
   "panda_joint7": 1.9
+
+UNITS:
+  "panda_joint1": rad
+  "panda_joint2": rad
+  "panda_joint3": rad
+  "panda_joint4": rad
+  "panda_joint5": rad
+  "panda_joint6": rad
+  "panda_joint7": rad
