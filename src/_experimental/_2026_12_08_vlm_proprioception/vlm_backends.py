@@ -15,6 +15,7 @@ a query backend; it is not implemented yet.
 """
 import base64
 import json
+import os
 import pathlib
 import subprocess
 import time
@@ -74,8 +75,9 @@ class ClaudeAPIBackend:
 class LocalBackend:
     """A VLM behind an OpenAI-compatible /chat/completions endpoint"""
 
-    def __init__(self, exp):
+    def __init__(self, exp, base_url=None):
         self.exp = exp
+        self.base_url = base_url or exp["base_url"]
         self.usage = {"input_tokens": 0, "output_tokens": 0}
 
     def ask(self, context, png):
@@ -87,7 +89,7 @@ class LocalBackend:
         parts.append({"type": "text", "text": QUERY_TEXT})
         parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(png)}})
         parts.append({"type": "text", "text": FINAL_TEXT})
-        response = requests.post(self.exp["base_url"] + "/chat/completions", timeout=self.exp["timeout"], json={
+        response = requests.post(self.base_url + "/chat/completions", timeout=self.exp["timeout"], json={
             "model": self.exp["model"], "max_tokens": self.exp["max_tokens"],
             "temperature": 0, "seed": self.exp["seed"],
             "messages": [{"role": "system", "content": context["system"]},
@@ -137,7 +139,10 @@ def check_cost(exp, n_queries):
             f"confirm_cost: true only when the user has agreed to the cost of the full run.")
 
 
-def create_backend(exp):
+def create_backend(exp, base_url=None):
+    """The backend of the exp/run; a local backend talks to base_url (default: exp base_url)"""
+    if exp["backend"] == "local":
+        return LocalBackend(exp, base_url)
     return BACKENDS[exp["backend"]](exp)
 
 
@@ -162,23 +167,32 @@ def estimate(backend, context, png):
 
 class LocalServer:
     """llama-server started for one stage, stopped by its own PID at the end.
-    exp["local_server"]: command, model, mmproj, port, ctx_size, and optionally extra_args
-    (a list of further llama-server arguments, e.g. ["--reasoning", "off"])."""
+    exp["local_server"]: command, model, mmproj, port, ctx_size, and optionally
+    - extra_args: further llama-server arguments, e.g. ["--reasoning", "off"];
+    - gpus: a list of GPU groups, one server per group (see start_local_servers).
+    Server `index` listens on port + index; with a GPU group, it sees only those GPUs
+    (CUDA_VISIBLE_DEVICES). Its log and PID are llama_server[_<index>].log/.pid."""
 
-    def __init__(self, exp, log_dir):
+    def __init__(self, exp, log_dir, index=0, gpus=None):
         spec = exp["local_server"]
+        port = spec["port"] + index
+        self.base_url = f"http://127.0.0.1:{port}/v1"
         command = [spec["command"], "-m", spec["model"], "--mmproj", spec["mmproj"],
-                   "--port", str(spec["port"]), "-c", str(spec["ctx_size"])] + list(spec.get("extra_args", []))
-        self.log = open(pathlib.Path(log_dir, "llama_server.log"), "w")
-        self.process = subprocess.Popen(command, stdout=self.log, stderr=subprocess.STDOUT)
-        pathlib.Path(log_dir, "llama_server.pid").write_text(str(self.process.pid))
-        print(f"llama-server started, PID {self.process.pid}")
+                   "--port", str(port), "-c", str(spec["ctx_size"])] + list(spec.get("extra_args", []))
+        env = None
+        if gpus is not None:
+            env = dict(os.environ, CUDA_VISIBLE_DEVICES=",".join(str(gpu) for gpu in gpus))
+        suffix = "" if index == 0 else f"_{index}"
+        self.log = open(pathlib.Path(log_dir, f"llama_server{suffix}.log"), "w")
+        self.process = subprocess.Popen(command, stdout=self.log, stderr=subprocess.STDOUT, env=env)
+        pathlib.Path(log_dir, f"llama_server{suffix}.pid").write_text(str(self.process.pid))
+        print(f"llama-server {index} started, PID {self.process.pid}, port {port}, GPUs {gpus}")
         deadline = time.time() + spec["startup_timeout"]
         while True:
             if self.process.poll() is not None:
-                raise RuntimeError(f"llama-server exited with {self.process.returncode}, see llama_server.log")
+                raise RuntimeError(f"llama-server exited with {self.process.returncode}, see llama_server{suffix}.log")
             try:
-                if requests.get(exp["base_url"] + "/models", timeout=5).ok:
+                if requests.get(self.base_url + "/models", timeout=5).ok:
                     return
             except requests.ConnectionError:
                 pass
@@ -192,3 +206,20 @@ class LocalServer:
         self.process.wait(timeout=60)
         self.log.close()
         print(f"llama-server PID {self.process.pid} stopped")
+
+
+def start_local_servers(exp, log_dir):
+    """The servers of a local stage: one per GPU group of local_server.gpus (e.g. [[0], [1]]:
+    two servers, one per GPU; [[0, 1]]: one server over two GPUs), or a single server that
+    sees every GPU when gpus is not given. If a server fails to start, the ones already
+    started are stopped."""
+    groups = exp["local_server"].get("gpus") or [None]
+    servers = []
+    try:
+        for index, gpus in enumerate(groups):
+            servers.append(LocalServer(exp, log_dir, index, gpus))
+    except Exception:
+        for server in servers:
+            server.stop()
+        raise
+    return servers

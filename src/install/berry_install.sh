@@ -35,6 +35,8 @@ pip install ipykernel
 pip install pyyaml papermill ipywidgets numpy pyserial opencv-python
 pip install approxeng.input
 pip install pillow matplotlib pandas scipy tqdm tensorboardX pytest graphviz
+# the PDF of the VLM comparison report (vlm_report.py); pip only, no LaTeX
+pip install markdown-pdf requests
 # pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
 pip install torch torchvision --index-url https://download.pytorch.org/whl/cu132
 pip install -e "$CHECKOUTS/ExpRunFlow[flow]"
