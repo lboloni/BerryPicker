@@ -162,3 +162,7 @@ cython_debug/
 
 # MuJoCo error log, written into the working directory
 MUJOCO_LOG.TXT
+
+# model weights (VLMs, GGUF) are never committed; they live outside the repositories
+*.gguf
+*.safetensors
