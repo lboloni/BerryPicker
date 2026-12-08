@@ -4,6 +4,15 @@
 
 **Status (2026-12-08): partly implemented.** The implementation record is in "Implementation status" at the end.
 
+**The current best practice is in the paper repository** (`paper-RAS2027-ProprioTransfer/design/`, 2026-12-08). Where these designs and this document differ, the designs hold:
+- `DESIGN-VLM-Prompt.md`: prompt P0 (the szenes prompt) and P1 (robot ranges, "never one of the examples", one comparison line per field); `context.md` saved by every stage;
+- `DESIGN-VLM-ExampleSelection.md`: the examples chosen by k-medoids on ImageNet ViT features, instead of `random` and `extremes`;
+- `DESIGN-VLM-Models.md`: Qwen3-VL-8B-Instruct, Qwen3-VL-8B-Thinking, Gemma 4 31B, and their server settings;
+- `DESIGN-VLM-Evaluation.md`: the copy check and the stand-in scores (which replace the nearest-example baseline), and the paired ratios with the SUCCESS mark;
+- `DESIGN-VLM-Transfer.md`: the transfer between robots (the condition `X<M>T<N>` below, as `S5T1` and its modes).
+
+The runs are `PLAN-VLMComparison-Norris.md` and `PLAN-VLMTransfer-Norris.md` in the same folder. `select_examples.py` here is the comparison of the selection methods of `DESIGN-VLM-ExampleSelection.md`.
+
 **Origin:** idea 2 of the whiteboard of 2026-12-08 in Cluj: *"Regular latents don't transfer, but LLM context does (?)"*. The idea is transcribed in the paper repository, `paper-RAS2027-ProprioTransfer/design/IDEA-2026-12-08-2-VLMContextTransfer.md`. The night run of 2026-12-08 found that no encoder trained on one robot beats the generic encoder R1 on another (`paper-RAS2027-ProprioTransfer/results/night_2026-12-08/RESULTS.md`).
 
 **The method.** A vision-language model (VLM) is shown a small number of labelled examples: images of a robot, each with its pose values. It is then asked for the pose in one new image. There is no training and no encoder or regressor. The pose is estimated in context, one image per query.
