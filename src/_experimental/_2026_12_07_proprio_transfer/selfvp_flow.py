@@ -51,7 +51,8 @@ from visual_proprioception.transfer.transfer_flow import FAMILIES as TRANSFER_FA
 # the families the flow copies into its workspace
 FAMILIES = TRANSFER_FAMILIES + [
     "robot_levels", "sensorprocessing_propriotuned_cnn", "sensorprocessing_propriotuned_Vit",
-    "selfvp_compare", "selfvp_transfer_compare"]
+    "selfvp_compare", "selfvp_transfer_compare",
+    "sensorprocessing_conv_vae_neo", "sensorprocessing_vae_gan"]
 
 ENCODERS = ["vgg19", "vit"]
 
@@ -85,6 +86,12 @@ GENERIC = {
     "G-vgg19-rand": ("vgg19", {"backbone_weights": None}),
     "G-vit-rand": ("vit", {"pretrained_backbone": False}),
 }
+
+
+# the VAEs of PLAN-Norris-2026-12-09, section 2.3: the family of each kind, and
+# the settings of its runs (vae-neo: those of the run sp_vae_neo_128_128px)
+VAE_FAMILY = {"vae-neo": "sensorprocessing_conv_vae_neo", "vae-gan": "sensorprocessing_vae_gan"}
+VAE_GAN = {"image_size": [128, 128], "pixel_weight": 300, "epochs": 300, "latent_size": 128}
 
 
 def recipe_name(recipe):
@@ -130,6 +137,9 @@ class SelfVPFlow:
         creation_style; optional: r1 (default []), transfers (default []),
         pending_only (default False), b4 (default []), seg_self (default []),
         generic (default []: the configurations that get the GENERIC variants),
+        vae (default []: the configurations that get a VAE Neo and a VAE-GAN,
+        with a regressor stage per level), epochs_vae (default None: the
+        epochs of the settings),
         selection (default False: with it, every regressor stage gets a
         selection stage <run>_sel, listed in sel_runs, not compared)
     """
@@ -224,6 +234,28 @@ class SelfVPFlow:
             run = f"gen_{variant}_s{seed}"
             values.update(GENERIC[variant][1])
         self.write(family, run, values)
+        return family, run
+
+    def vae(self, kind, name, seed):
+        """A VAE (kind vae-neo or vae-gan) of one (configuration, seed), trained on
+        sp_training and validated on sp_validation. Its run name has no level:
+        every level of the configuration uses the same VAE."""
+        family = VAE_FAMILY[kind]
+        if kind == "vae-neo":
+            path = pathlib.Path(Config().get_exprun_path(), family, "sp_vae_neo_128_128px.yaml")
+            values = yaml.safe_load(open(path))
+        else:
+            values = dict(VAE_GAN)
+        values.update({"random_seed": 73017 + seed,
+                       "training_data": self.items(name, "sp_training", self.p["sp_max_demos"]),
+                       "validation_data": self.items(name, "sp_validation", self.p["sp_max_demos"])})
+        if self.p.get("epochs_vae"):
+            values["epochs"] = self.p["epochs_vae"]
+        run = f"{kind}_128_{name}_s{seed}"
+        if run not in self.trained:
+            self.write(family, run, values)
+            self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
+            self.trained.add(run)
         return family, run
 
     def generic(self, name, level, seed):
@@ -349,6 +381,9 @@ class SelfVPFlow:
                     for kind in self.p.get("r1", []):
                         self.vp(kind, self.randproj(kind, seed), name, level, seed, estimator=f"R1-{kind}",
                                 run=f"selfvp_r1-{kind}_{name}_{level}_s{seed}")
+                    if name in self.p.get("vae", []):
+                        for kind in VAE_FAMILY:
+                            self.vp(kind, self.vae(kind, name, seed), name, level, seed)
                     if name in self.p.get("generic", []):
                         self.generic(name, level, seed)
                     if name in self.p.get("b4", []):

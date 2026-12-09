@@ -268,6 +268,57 @@ class TestSelfVPFlowPartA(unittest.TestCase):
                     if variant.endswith("-rand"):
                         torch.testing.assert_close(encoder(vp["sp_experiment"], vp["sp_run"])[1].encode(x), z)
 
+    def test_vae_stages(self):
+        """W6 of PLAN-Norris-2026-12-09: two levels of one configuration share one VAE run"""
+        from exp_run_config import Config
+        builder = self.builder(vae=["al5d-real"], levels=None, transfers=[], configs=["al5d-real"],
+                               epochs_vae=1)
+        entries, _ = builder.build()
+        runs = [e["run"] for e in entries]
+        self.assertEqual([r for r in runs if r.startswith("vae-")],
+                         ["vae-neo_128_al5d-real_s0", "vae-gan_128_al5d-real_s0"])
+        levels = builder.levels("al5d-real")
+        self.assertGreater(len(levels), 1)
+        for kind, family in [("vae-neo", "sensorprocessing_conv_vae_neo"), ("vae-gan", "sensorprocessing_vae_gan")]:
+            for level in levels:
+                vp = Config().get_experiment("visual_proprioception_transfer", f"selfvp_{kind}_al5d-real_{level}_s0",
+                                             create_data_dir=False)
+                self.assertEqual((vp["sp_experiment"], vp["sp_run"]), (family, f"{kind}_128_al5d-real_s0"))
+            exp = Config().get_experiment(family, f"{kind}_128_al5d-real_s0", create_data_dir=False)
+            self.assertEqual((exp["image_size"], exp["latent_size"], exp["epochs"]), ([128, 128], 128, 1))
+            self.assertEqual(exp["training_data"][0], ["random-both-cameras-video", "sp_training_0", "dev2"])
+        gan = Config().get_experiment("sensorprocessing_vae_gan", "vae-gan_128_al5d-real_s0", create_data_dir=False)
+        self.assertEqual(gan["pixel_weight"], 300)
+
+    def test_vae_trains_on_a_directory_of_png_files(self):
+        """W6: a VAE trains for 1 epoch on a directory of 8 PNG files"""
+        import tempfile
+        import numpy as np
+        from PIL import Image
+        from exp_run_config import Config
+        from sensorprocessing import conv_vae_neo, vae_gan_training
+        with tempfile.TemporaryDirectory() as directory:
+            images = pathlib.Path(directory, "images")
+            images.mkdir()
+            rng = np.random.default_rng(0)
+            for i in range(8):
+                Image.fromarray(rng.integers(0, 256, (40, 40, 3), dtype=np.uint8)).save(images / f"{i:05d}.png")
+            for family, train in [("sensorprocessing_conv_vae_neo", conv_vae_neo.train),
+                                  ("sensorprocessing_vae_gan", vae_gan_training.train)]:
+                with self.subTest(family=family):
+                    exp = yaml.safe_load(open(pathlib.Path(Config().get_exprun_path(), family,
+                                                           f"_defaults_{family}.yaml")))
+                    data_dir = pathlib.Path(directory, family)
+                    data_dir.mkdir()
+                    exp.update({"image_size": [32, 32], "latent_size": 8, "batch_size": 4, "epochs": 1,
+                                "training_images_dir": str(images), "validation_images_dir": str(images),
+                                "data_dir": str(data_dir)})
+                    training, validation = conv_vae_neo.make_dataloaders(exp)
+                    self.assertEqual((len(training.dataset), len(validation.dataset)), (8, 8))
+                    self.assertEqual(tuple(training.dataset[0].shape), (3, 32, 32))
+                    train(exp, epochs=1)
+                    self.assertTrue(any(data_dir.rglob("*.pt*")))
+
     def test_same_robot_refused(self):
         with self.assertRaises(ValueError):
             self.builder(transfers=[["al5d-oct-sim", "al5d-real", "L1"]]).build()

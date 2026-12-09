@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 import math
+import pathlib
 import random
 
 import cv2
@@ -411,8 +412,32 @@ class DemonstrationImageDataset(Dataset):
         self.close()
 
 
+class ImageDirectoryDataset(Dataset):
+    """The PNG files of a directory, in sorted order (e.g. the STL-10 set)."""
+
+    def __init__(self, exp, directory):
+        self.transform = get_transform_to_sp(exp)
+        self.paths = sorted(pathlib.Path(directory).expanduser().glob("*.png"))
+
+    def __len__(self):
+        return len(self.paths)
+
+    def __getitem__(self, index):
+        with Image.open(self.paths[index]) as image:
+            return self.transform(image.convert("RGB"))
+
+
+def _dataset(exp, split):
+    """The images of exp["<split>_images_dir"] if it is set, otherwise the
+    demonstrations of exp["<split>_data"] (split: training or validation)."""
+    if exp.get(f"{split}_images_dir"):
+        return ImageDirectoryDataset(exp, exp[f"{split}_images_dir"])
+    return DemonstrationImageDataset(exp, f"{split}_data")
+
+
 def make_dataloaders(exp):
-    """Create lazy training and validation loaders from demonstration entries."""
+    """Create lazy training and validation loaders from demonstration entries,
+    or from directories of PNG files (training_images_dir, validation_images_dir)."""
     training_entries = {tuple(entry) for entry in exp["training_data"]}
     validation_entries = {tuple(entry) for entry in exp["validation_data"]}
     overlap = training_entries & validation_entries
@@ -420,8 +445,8 @@ def make_dataloaders(exp):
         raise ValueError(
             f"training_data and validation_data overlap: {sorted(overlap)}"
         )
-    training_dataset = DemonstrationImageDataset(exp, "training_data")
-    validation_dataset = DemonstrationImageDataset(exp, "validation_data")
+    training_dataset = _dataset(exp, "training")
+    validation_dataset = _dataset(exp, "validation")
     batch_size = _positive_int(exp["batch_size"], "batch_size")
     num_workers = exp.get("num_workers", 0)
     if type(num_workers) is not int or num_workers < 0:
