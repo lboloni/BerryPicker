@@ -69,6 +69,12 @@ VIT = {"class": "Vit", "vit_model": "vit_b_16", "vit_weights": "DEFAULT", "vit_o
        "regressor_hidden_size_2": 64, "encoding_size": 128, "resume": None}
 
 
+def recipe_name(recipe):
+    """The recipe of an encoder run in its name: e<epochs>_lr<learning rate>_fz<1 or 0>"""
+    lr = f'{recipe["learning_rate"]:.10f}'.rstrip("0").rstrip(".")
+    return f'e{recipe["epochs"]}_lr{lr}_fz{int(recipe["freeze"])}'
+
+
 def base_config(name):
     """The configuration without its segmentation suffix (-seg: offline, -segrt: real time)"""
     for suffix in ("-segrt", "-seg"):
@@ -152,20 +158,30 @@ class SelfVPFlow:
 
     # -- the stages ----------------------------------------------------------
 
-    def encoder(self, kind, name, level, seed):
-        """A proprioception-tuned encoder of one (configuration, level, seed)"""
+    def recipe(self, kind, recipe=None):
+        """The recipe of an encoder: epochs, learning_rate, freeze (False: fully
+        fine-tuned). The default: epochs_sp, the learning rate of the kind, frozen."""
+        default = {"epochs": self.p["epochs_sp"],
+                   "learning_rate": (VGG19 if kind == "vgg19" else VIT)["learning_rate"], "freeze": True}
+        return dict(default, **(recipe or {}))
+
+    def encoder(self, kind, name, level, seed, recipe=None):
+        """A proprioception-tuned encoder of one (configuration, level, seed),
+        with its recipe (self.recipe) in the run name"""
         robot_exp, robot_run = self.configs[name]["levels"][level]
         output_size = robot_output_size(Config().get_experiment(robot_exp, robot_run, create_data_dir=False))
+        recipe = self.recipe(kind, recipe)
         values = dict(VGG19 if kind == "vgg19" else VIT)
         values.update({
             "name": f"{kind}-128", "robot_exp": robot_exp, "robot_run": robot_run,
-            "output_size": output_size, "epochs": self.p["epochs_sp"], "seed": seed,
+            "output_size": output_size, "epochs": recipe["epochs"], "seed": seed,
+            "learning_rate": recipe["learning_rate"], "freeze_feature_extractor": recipe["freeze"],
             "training_data": self.items(name, "sp_training", self.p["sp_max_demos"]),
             "validation_data": self.items(name, "sp_validation", self.p["sp_max_demos"])})
         if kind == "vgg19":
-            family, run = "sensorprocessing_propriotuned_cnn", f"pt_vgg19_128_{name}_{level}_s{seed}"
+            family, run = "sensorprocessing_propriotuned_cnn", f"pt_vgg19_128_{name}_{level}_{recipe_name(recipe)}_s{seed}"
         else:
-            family, run = "sensorprocessing_propriotuned_Vit", f"pt_vit_128_{name}_{level}_s{seed}"
+            family, run = "sensorprocessing_propriotuned_Vit", f"pt_vit_128_{name}_{level}_{recipe_name(recipe)}_s{seed}"
         if run not in self.trained:
             self.write(family, run, values)
             self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
@@ -207,7 +223,7 @@ class SelfVPFlow:
         """B4: the own encoder of the configuration trained on 100 of its sp_training frames"""
         family, run = self.encoder(kind, name, level, seed)
         values = yaml.safe_load(open(pathlib.Path(Config().get_exprun_path(), family, run + ".yaml")))
-        run = run.replace(f"_{level}_s{seed}", f"_{level}_k100_s{seed}")
+        run = run[:-len(f"_s{seed}")] + f"_k100_s{seed}"
         if run not in self.trained:
             self.write(family, run, dict(values, training_frames=100))
             self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))

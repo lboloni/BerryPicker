@@ -143,13 +143,13 @@ class TestSelfVPFlowPartA(unittest.TestCase):
         self.assertEqual(sum(r.startswith("pt_vgg19") for r in runs), 3)
         self.assertIn("selfvp_r1-vgg19_al5d-real_L1_s0", runs)
         transfer = "selfvp_transfer_vgg19_so101-side_to_al5d-real_L1_s0"
-        self.assertLess(runs.index("pt_vgg19_128_so101-side_L1_s0"), runs.index(transfer))
+        self.assertLess(runs.index("pt_vgg19_128_so101-side_L1_e1_lr0.001_fz1_s0"), runs.index(transfer))
         self.assertEqual(builder.cells[transfer],
                          {"config": "al5d-real", "level": "L1", "encoder": "transfer-vgg19-from-so101-side",
                           "seed": 0})
         from exp_run_config import Config
         exp = Config().get_experiment("visual_proprioception_transfer", transfer, create_data_dir=False)
-        self.assertEqual(exp["sp_run"], "pt_vgg19_128_so101-side_L1_s0")
+        self.assertEqual(exp["sp_run"], "pt_vgg19_128_so101-side_L1_e1_lr0.001_fz1_s0")
         self.assertEqual(exp["robot_run"], "al5d_real_L1")  # the target's labels
         self.assertEqual(exp["testing_data"][0], ["random-both-cameras-video", "vp_testing_0", "dev2"])
         r1 = Config().get_experiment("visual_proprioception_transfer", "selfvp_r1-vgg19_so101-side_L1_s0",
@@ -193,15 +193,29 @@ class TestSelfVPFlowPartA(unittest.TestCase):
         self.assertIn("selfvp_self_vgg19_so101-side-seg_to_so101-side_L1_s0", runs)
         self.assertEqual(builder.cells["selfvp_b4-vgg19_so101-side_L1_s0"]["encoder"], "B4-vgg19")
         from exp_run_config import Config
-        b4 = Config().get_experiment("sensorprocessing_propriotuned_cnn", "pt_vgg19_128_so101-side_L1_k100_s0",
+        b4 = Config().get_experiment("sensorprocessing_propriotuned_cnn", "pt_vgg19_128_so101-side_L1_e1_lr0.001_fz1_k100_s0",
                                      create_data_dir=False)
         self.assertEqual(b4["training_frames"], 100)
         self.assertEqual(b4["training_data"],
-                         Config().get_experiment("sensorprocessing_propriotuned_cnn", "pt_vgg19_128_so101-side_L1_s0",
+                         Config().get_experiment("sensorprocessing_propriotuned_cnn", "pt_vgg19_128_so101-side_L1_e1_lr0.001_fz1_s0",
                                                  create_data_dir=False)["training_data"])
         with self.assertRaises(ValueError):  # seg_self stays on its camera
             self.norris(configs=["so101-side-seg", "koch-laptop"],
                         seg_self=[["so101-side-seg", "koch-laptop", "L1"]]).build()
+
+    def test_recipe_in_the_run_name(self):
+        """W2 of PLAN-Norris-2026-12-09: two recipes give two runs"""
+        from exp_run_config import Config
+        builder = self.builder()
+        frozen = builder.encoder("vgg19", "so101-side", "L1", 0, {"epochs": 30, "learning_rate": 0.0003})
+        tuned = builder.encoder("vit", "so101-side", "L1", 0, {"epochs": 30, "learning_rate": 0.00001,
+                                                               "freeze": False})
+        self.assertEqual(frozen[1], "pt_vgg19_128_so101-side_L1_e30_lr0.0003_fz1_s0")
+        self.assertEqual(tuned[1], "pt_vit_128_so101-side_L1_e30_lr0.00001_fz0_s0")
+        self.assertNotEqual(builder.encoder("vgg19", "so101-side", "L1", 0)[1], frozen[1])
+        exp = Config().get_experiment(*tuned, create_data_dir=False)
+        self.assertEqual((exp["epochs"], exp["learning_rate"], exp["freeze_feature_extractor"]),
+                         (30, 0.00001, False))
 
     def test_same_robot_refused(self):
         with self.assertRaises(ValueError):
@@ -209,7 +223,7 @@ class TestSelfVPFlowPartA(unittest.TestCase):
 
     def test_pending_only(self):
         from exp_run_config import Config
-        done = "pt_vgg19_128_so101-side_L1_s0"
+        done = "pt_vgg19_128_so101-side_L1_e1_lr0.001_fz1_s0"
         path = pathlib.Path(Config().get_results_path(), "sensorprocessing_propriotuned_cnn", done)
         path.mkdir(parents=True)
         yaml.dump({Config.TIME_DONE: "now"}, open(path / "exprun.yaml", "w"))
