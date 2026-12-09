@@ -7,7 +7,7 @@ a sheet shows what an experiment sees.
 - contact_sheet_compare.pdf: one page per configuration; the rows are original, segmented,
   extended, exthidden and background, and the synth mask of extended in orange.
 
-usage: python contact_sheets.py <out_dir> [<config>...]"""
+usage: python contact_sheets.py <out_dir> [<config>...] [--episodes N]   (N: the first N only, as built)"""
 import pathlib
 import sys
 
@@ -42,14 +42,14 @@ def read_synth(pack_dir, demo, camera, i):
     return image
 
 
-def picks(config, technique, n=N):
+def picks(config, technique, n=N, count=None):
     """(demonstration, frame) pairs: where the robot reaches the border for extended,
-    otherwise spread over the test episodes"""
+    otherwise spread over the test episodes; count: only the first count episodes"""
     if technique == "extended":
         sys.path.insert(0, str(bd.HERE.parent / "extension"))
         from figures import picks as border_picks
-        return border_picks(config, n)
-    demos = bd.episodes(config)
+        return border_picks(config, n, demos=bd.episodes(config)[:count])
+    demos = bd.episodes(config)[:count]
     test = demos[len(demos) * 4 // 5:] or demos
     out = []
     for k in range(n):
@@ -84,14 +84,14 @@ def pack_dir(config, technique=None):
     return bd.DEMOPACKS / (pack if technique is None else f"{pack}-{technique}")
 
 
-def main(out, configs):
+def main(out, configs, count=None):
     out.mkdir(parents=True, exist_ok=True)
     chosen = {}
     for technique in bd.TECHNIQUES:
         rows = []
         for config in configs:
             camera = bd.CONFIGS[config][1]
-            chosen[config, technique] = picks(config, technique)
+            chosen[config, technique] = picks(config, technique, count=count)
             rows.append((config, [read_frame(pack_dir(config, technique), demo, camera, i)
                                   for demo, i in chosen[config, technique]]))
         with PdfPages(out / f"contact_sheet_{technique}.pdf") as pdf:
@@ -107,4 +107,10 @@ def main(out, configs):
 
 
 if __name__ == "__main__":
-    main(pathlib.Path(sys.argv[1]), sys.argv[2:] or list(bd.CONFIGS))
+    args = sys.argv[1:]
+    count = None
+    if "--episodes" in args:
+        i = args.index("--episodes")
+        count = int(args[i + 1])
+        args = args[:i] + args[i + 2:]
+    main(pathlib.Path(args[0]), args[1:] or list(bd.CONFIGS), count)

@@ -10,7 +10,7 @@ and technique, each with its value and pass, mark or fail:
   original: fail unless at least 10 gray levels in at least 90 % of the frames.
 Writes <out>/RESULTS-Datasets.md and <out>/checks.yaml (configuration -> technique -> status).
 
-usage: python check_datasets.py <out_dir> [<config>...]"""
+usage: python check_datasets.py <out_dir> [<config>...] [--episodes N]   (N: the first N only, as built)"""
 import pathlib
 import sys
 
@@ -67,10 +67,11 @@ def status(checks):
     return "fail" if "fail" in states else "mark" if "mark" in states else "pass"
 
 
-def check(config):
-    """the checks of the four packs of a configuration: technique -> [(check, value, state)]"""
+def check(config, count=None):
+    """the checks of the four packs of a configuration: technique -> [(check, value, state)];
+    count: only the first count episodes (those a smoke build wrote)"""
     pack, camera, _ = bd.CONFIGS[config]
-    demos = bd.episodes(config)
+    demos = bd.episodes(config)[:count]
     original_dir = bd.DEMOPACKS / pack
     rows = {technique: [] for technique in bd.TECHNIQUES}
     counts = {technique: [0, 0] for technique in bd.TECHNIQUES}
@@ -136,10 +137,16 @@ def report(results):
 
 
 if __name__ == "__main__":
-    out = pathlib.Path(sys.argv[1])
+    args = sys.argv[1:]
+    count = None
+    if "--episodes" in args:
+        i = args.index("--episodes")
+        count = int(args[i + 1])
+        args = args[:i] + args[i + 2:]
+    out = pathlib.Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
-    configs = sys.argv[2:] or list(bd.CONFIGS)
-    text, checks = report({config: check(config) for config in configs})
+    configs = args[1:] or list(bd.CONFIGS)
+    text, checks = report({config: check(config, count) for config in configs})
     (out / "RESULTS-Datasets.md").write_text(text)
     yaml.safe_dump(checks, open(out / "checks.yaml", "w"), sort_keys=False)
     print(yaml.safe_dump(checks, sort_keys=False))

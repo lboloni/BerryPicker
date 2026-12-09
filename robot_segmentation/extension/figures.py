@@ -24,18 +24,20 @@ def touches_border(mask, width=2):
     return mask[:width].any() or mask[-width:].any() or mask[:, :width].any() or mask[:, -width:].any()
 
 
-def picks(config, n=6, seed=0):
-    """n frames (one per episode where possible) whose mask reaches the frame border"""
+def picks(config, n=6, seed=0, demos=None):
+    """n frames (one per episode where possible) whose mask reaches the frame border;
+    demos: the episodes to pick from (default: all)"""
+    demos = episodes(config) if demos is None else demos
     rng = np.random.default_rng(seed)
     out = []
-    for e in episodes(config):
+    for e in demos:
         m = fixed_masks(config, e)
         idx = [i for i in range(0, len(m), 3) if touches_border(m[i])]
         if idx:
             out.append((e, int(rng.choice(idx))))
         if len(out) == n:
             break
-    for e in episodes(config):          # too few frames reach the border: fill up with others
+    for e in demos:                     # too few frames reach the border: fill up with others
         if len(out) >= n:
             break
         if e not in [x[0] for x in out]:

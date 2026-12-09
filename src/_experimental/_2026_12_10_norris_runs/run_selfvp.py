@@ -7,7 +7,11 @@ file, so that the units can use the parameters of W2-W9.
 - --gpus 0,1: the GPUs the driver found free (the night's gpu_runner and phased); none: 1 worker;
 - --check: only build the flow and print the stages that have not finished, one per line as
   "pending: <stage>" (the driver's test of the unit's expected files, and the size of the unit
-  of W11); runs nothing. The prefix separates them from the lines that Config prints.
+  of W11); runs nothing. The prefix separates them from the lines that Config prints;
+- the comparison stages (Compare_SelfVP, Compare_Transfers) are not run: a unit's comparison
+  sees only its own stages (a transfer unit has no R1 of its target, and the notebook fails),
+  every unit would overwrite the one comparison of the workspace, and the analyses read the
+  results of the stages through collect.py (phase 2, smoke test).
 
 usage: python run_selfvp.py <params.yaml> [--gpus 0,1,2] [--check]"""
 import argparse
@@ -64,6 +68,7 @@ def main(path, gpus, check):
     expruns, _ = builder.build()
     if gpus:
         expruns = builder.phased()
+    expruns = [e for e in expruns if not e["name"].startswith("Compare")]
     print(f"{len(builder.all_entries)} stages, {len(expruns)} to run, GPUs {gpus}", flush=True)
     runner = {"workers": len(gpus), "notebook_runner": gpu_runner(gpus)} if gpus else {"workers": 1}
     run_flow(expruns, expruns_path, results_path, notebooks_path, on_failure="continue", **runner)
