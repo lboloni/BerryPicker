@@ -110,7 +110,9 @@ class SelfVPFlow:
         configuration), encoders, seeds, k_shots, frame_step, epochs_sp,
         sp_max_demos (None: all the sp_training demonstrations), regressor_steps,
         creation_style; optional: r1 (default []), transfers (default []),
-        pending_only (default False), b4 (default []), seg_self (default [])
+        pending_only (default False), b4 (default []), seg_self (default []),
+        selection (default False: with it, every regressor stage gets a
+        selection stage <run>_sel, listed in sel_runs, not compared)
     """
 
     def __init__(self, params):
@@ -119,6 +121,7 @@ class SelfVPFlow:
         self.configs = {name: datasets["configs"][name] for name in params["configs"]}
         self.entries = []
         self.vp_runs = []
+        self.sel_runs = []
         self.cells = {}
         self.trained = set()
 
@@ -250,6 +253,28 @@ class SelfVPFlow:
                                        self.p["creation_style"]))
         self.vp_runs.append(run)
         self.cells[run] = {"config": name, "level": level, "encoder": estimator, "seed": seed}
+        if self.p.get("selection", False):
+            self.selection_stage(run)
+
+    def selection_stage(self, run):
+        """The selection stage <run>_sel of a regressor stage (W3 of
+        PLAN-Norris-2026-12-09): trained on the vp_training demonstrations that
+        are not in sp_validation, tested on sp_validation, K = all, mlp. Every
+        choice between settings reads these stages, never vp_testing."""
+        path = pathlib.Path(Config().get_exprun_path(), "visual_proprioception_transfer", run + ".yaml")
+        values = yaml.safe_load(open(path))
+        name = self.cells[run]["config"]
+        # a demonstration is copied into each of its groups under another name
+        sources = self.selections[self.configs[name]["pack"]]["_sources"]
+        validation = self.items(name, "sp_validation")
+        held_out = {sources[demo] for _, demo, _ in validation}
+        training = [item for item in self.items(name, "vp_training") if sources[item[1]] not in held_out]
+        sel = run + "_sel"
+        self.write("visual_proprioception_transfer", sel, dict(
+            values, training_data=training, testing_data=validation, k_shots=[None], regressors=["mlp"]))
+        self.entries.append(flow_entry(f"VP_{sel}", "visual_proprioception_transfer", sel, 0,
+                                       self.p["creation_style"]))
+        self.sel_runs.append(sel)
 
     def compare(self):
         """The comparison of all the regressor stages; with transfers, then the

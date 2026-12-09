@@ -264,6 +264,9 @@ def import_demopack(demo_path, group_chooser):
         if do_copy:
             shutil.copytree(sourcedir, destdir)
 
+    # the source demonstration of each copy: one demonstration can be in two
+    # groups under two names (sp_validation and vp_training)
+    selection["_sources"] = tocopy
     # Also store available cameras in selection for convenience
     cameras = get_available_cameras(demo_path)
     if cameras:

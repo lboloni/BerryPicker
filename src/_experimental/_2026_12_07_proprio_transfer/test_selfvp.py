@@ -217,6 +217,25 @@ class TestSelfVPFlowPartA(unittest.TestCase):
         self.assertEqual((exp["epochs"], exp["learning_rate"], exp["freeze_feature_extractor"]),
                          (30, 0.00001, False))
 
+    def test_selection_stages(self):
+        """W3 of PLAN-Norris-2026-12-09: on a pack of 10 demonstrations, the _sel
+        stage trains on demonstrations 7-8 and tests on 5-6"""
+        from exp_run_config import Config
+        from demonstration.demopack import group_chooser_sp_vp_standard
+        builder = self.builder(selection=True, transfers=[], configs=["so101-side"])
+        sources, selection = group_chooser_sp_vp_standard([f"d{i}" for i in range(1, 11)])
+        builder.selections = {c["pack"]: dict(selection, _sources=sources) for c in builder.configs.values()}
+        entries, _ = builder.build()
+        self.assertEqual(builder.sel_runs, [run + "_sel" for run in builder.vp_runs])
+        self.assertTrue(set(builder.sel_runs).isdisjoint(builder.cells))   # not compared
+        self.assertIn("VP_selfvp_r1-vgg19_so101-side_L1_s0_sel", [e["name"] for e in entries])
+        exp = Config().get_experiment("visual_proprioception_transfer", "selfvp_vgg19_so101-side_L1_s0_sel",
+                                      create_data_dir=False)
+        training = [sources[demo] for _, demo, _ in exp["training_data"]]
+        testing = [sources[demo] for _, demo, _ in exp["testing_data"]]
+        self.assertEqual((training, testing), (["d7", "d8"], ["d5", "d6"]))
+        self.assertEqual((exp["k_shots"], exp["regressors"]), ([None], ["mlp"]))
+
     def test_same_robot_refused(self):
         with self.assertRaises(ValueError):
             self.builder(transfers=[["al5d-oct-sim", "al5d-real", "L1"]]).build()
