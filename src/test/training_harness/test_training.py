@@ -190,5 +190,25 @@ class TestHelperTraining(unittest.TestCase):
         self.assertTrue((self.data_dir / "model.pth").is_file())
 
 
+class TestWarmStart(unittest.TestCase):
+    """W5 of PLAN-Norris-2026-12-09"""
+
+    def test_another_output_size_keeps_the_reduction(self):
+        from sensorprocessing.sp_propriotuned_cnn import VGG19ProprioTunedRegression
+        from training_harness import warm_start
+        exp = {"latent_size": 16, "pretrained_backbone": False}
+        source = VGG19ProprioTunedRegression(dict(exp, output_size=7))
+        target = VGG19ProprioTunedRegression(dict(exp, output_size=6))
+        fresh = target.model[4].weight.detach().clone()
+        with tempfile.TemporaryDirectory() as directory:
+            torch.save(source.state_dict(), Path(directory, "model.pth"))
+            skipped = warm_start(target, {"data_dir": directory, "proprioception_mlp_model_file": "model.pth"})
+        self.assertEqual(skipped, ["model.4.weight", "model.4.bias"])
+        for layer in [0, 2]:
+            torch.testing.assert_close(target.model[layer].weight, source.model[layer].weight)
+        torch.testing.assert_close(target.model[4].weight, fresh)
+        self.assertEqual(tuple(target.model[4].weight.shape), (6, 16))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -10,6 +10,7 @@ from .checkpoints import (
     find_latest_checkpoint,
     model_file,
     model_available,
+    warm_start,
 )
 from .runner import (
     load_or_train,
@@ -34,4 +35,5 @@ __all__ = [
     "move_batch_to_device",
     "train_model",
     "train_with_checkpoints",
+    "warm_start",
 ]

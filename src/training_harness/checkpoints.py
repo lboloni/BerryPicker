@@ -36,6 +36,19 @@ def model_available(exp):
     return _model_file(exp).is_file()
 
 
+def warm_start(model, exp):
+    """Loads the final model of the trained run exp into model, skipping every
+    tensor whose shape differs (the output layer of another robot). Prints and
+    returns the names of the skipped tensors."""
+    state = torch.load(model_file(exp), map_location="cpu", weights_only=True)
+    own = model.state_dict()
+    kept = {name: value for name, value in state.items() if name in own and own[name].shape == value.shape}
+    skipped = [name for name in state if name not in kept]
+    model.load_state_dict(kept, strict=False)
+    print(f"warm_start: {len(kept)} tensors from {model_file(exp)}; skipped {skipped}")
+    return skipped
+
+
 def find_latest_checkpoint(model_dir):
     """Return the most recent epoch checkpoint and its epoch number."""
     checkpoint_dir = Path(model_dir) / "checkpoints"
