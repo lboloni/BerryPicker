@@ -53,6 +53,8 @@ Paths below are relative to `src/`. `selfvp_flow.py` and the notebooks without a
 | `phased()` | `SelfVPFlow.phased` | Orders the queue: every `Train_` (encoder) stage with `phase: sp`, then the other stages with `phase: vp`, the comparisons last. |
 | Workspace | `flow.setup_flow(flow_name, FAMILIES, flows_path=...)` | `selfvp_flow.FAMILIES` are the families copied into the workspace `<flows_path>/<flow_name>`. |
 | The night's parameter files | `ProprioTransfer_norris_01/B7_final_params.yaml` | An example of a full parameter set: `configs`, `levels: null`, `b4`, `transfers`, `seg_self`, `r1`, `encoders`, `seeds`, `k_shots: [20, 100, null]`, `frame_step: 1`, `epochs_sp: 10`, `regressor_steps: 3000`, `pending_only: true`, `on_failure: continue`, `gpus: [0, 1, 2, 3]`. |
+| The driver (W10) | `norris_driver.py`, `run_norris.sh`, `run_selfvp.py` | `Units.make()` writes `<work>/units.yaml` (phases 3–14) and one params file per flow unit (`<work>/params/<unit>.yaml`); a flow unit runs `run_selfvp.py <params> --gpus <free>` (every parameter of `SelfVPFlow`; `recipes_file` reads `calibration.yaml` when the unit runs); `run_selfvp.py --check` prints the unfinished stages. Ledger `<work>/ledger.jsonl`; frozen `<work>/SETTINGS.yaml`; logs `<work>/logs/<unit>.<attempt>.log`; PID files `<work>/pids/`. `run_norris.sh` starts it in `screen -S norris02`. |
+| Regressors and the main level (W10) | `selfvp_flow` | The regressor stages use `regressors` of the flow (default `[mlp, ridge, knn]`; the `_sel` stages stay `mlp`). A transfer from a source without the target's level uses the source's `main_level` (L3 for the UR5, else L1). |
 
 ## The result files
 

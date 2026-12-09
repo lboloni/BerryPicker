@@ -1,0 +1,214 @@
+"""Tests of norris_driver.py (PLAN-Norris-2026-12-09, W10): the driver checks of the smoke phase
+(section 7) with fake units whose commands are sleep, false and touch, and the units of the
+phases built through SelfVPFlow.
+
+Run from the BerryPicker root:
+    PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 <venv>/bin/python -m pytest src/_experimental/_2026_12_10_norris_runs
+"""
+import json
+import pathlib
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+
+import psutil
+import yaml
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+import norris_driver as nd  # noqa: E402
+
+
+def unit(name, command, needs=(), expects=(), budget=None, gate=()):
+    return {"name": name, "phase": 3, "tier": 1, "kind": "script", "command": command, "needs": list(needs),
+            "needs_gate": list(gate), "expects": [str(e) for e in expects], "budget_minutes": budget,
+            "requires_path": None}
+
+
+class DriverCase(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = pathlib.Path(self.tmp.name)
+        (self.root / "paper" / "design").mkdir(parents=True)
+        (self.root / "paper" / "design" / "PROGRESS-Norris.md").write_text(
+            "# PROGRESS\n\n## Now\n\nold\n\n## Deviations, by the agent\n\n1. kept\n\n## Environment (phase 0)\n\nkept too\n")
+        self.out = self.root / "paper" / "results" / "norris_02"
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def driver(self, units, **kw):
+        return nd.Driver(self.root / "work", self.out, paper=self.root / "paper", git=False, units=units,
+                         report=False, pass_sleep=0, **kw)
+
+
+class TestLoop(DriverCase):
+    def test_failing_unit_is_skipped_and_the_next_runs(self):
+        flag = self.root / "ran"
+        d = self.driver([unit("fails", ["false"]), unit("after", ["touch", str(flag)], expects=[flag]),
+                         unit("dependent", ["true"], needs=["fails"])])
+        d.loop()
+        states = {u: d.ledger.state(u) for u in ("fails", "after", "dependent")}
+        self.assertEqual(states, {"fails": "skipped", "after": "done", "dependent": "skipped-dependency"})
+        self.assertEqual(d.ledger.attempts("fails"), 3)
+        self.assertEqual(d.ledger.attempts("after"), 1)
+
+    def test_hanging_unit_is_stopped_with_its_tree(self):
+        start = time.time()
+        d = self.driver([unit("hangs", ["bash", "-c", "sleep 100000 & sleep 100000"], budget=0.03)])
+        d.step(d.units[0])
+        event = d.ledger.of("hangs")[-1]
+        self.assertEqual(event["event"], "failed")
+        self.assertIn("timeout", event["status"])
+        time.sleep(0.5)
+        left = [p for p in psutil.process_iter(["cmdline", "create_time", "status"])
+                if p.info["cmdline"] == ["sleep", "100000"] and p.info["create_time"] >= start - 1
+                and p.info["status"] != psutil.STATUS_ZOMBIE]
+        self.assertEqual(left, [])
+
+    def test_crash_counts_one_attempt_and_stops_the_old_tree(self):
+        flag = self.root / "second"
+        units = [unit("first", ["true"]), unit("second", ["touch", str(flag)], expects=[flag])]
+        d = self.driver(units)
+        d.step(d.units[0])
+        old = subprocess.Popen(["sleep", "100000"], start_new_session=True)   # the second unit, still running
+        d.ledger.write("second", "started", attempt=1, pid=old.pid)
+        (d.work / "pids" / "second.pid").write_text(json.dumps({"pid": old.pid, "command": ["sleep", "100000"]}))
+        again = self.driver(None)                                    # a new driver: units.yaml exists
+        again.loop()
+        old.wait(timeout=10)
+        self.assertEqual([e["event"] for e in again.ledger.of("first")], ["started", "done"])
+        self.assertEqual([e["event"] for e in again.ledger.of("second")], ["started", "failed", "started", "done"])
+
+    def test_partial_unit_is_retried(self):
+        a, b = self.root / "a", self.root / "b"
+        d = self.driver([unit("partial", ["bash", "-c", f"test -e {a} && touch {b}; touch {a}"], expects=[a, b])])
+        d.step(d.units[0])
+        self.assertEqual(d.ledger.state("partial"), "partial")
+        self.assertEqual(d.ledger.of("partial")[-1]["missing"], [str(b)])
+        d.step(d.units[0])
+        self.assertEqual(d.ledger.state("partial"), "done")
+
+    def test_gates(self):
+        self.out.mkdir(parents=True)
+        d = self.driver([unit("ds", ["true"], gate=["GD:so101-side-segmented"]),
+                         unit("g1", ["true"], gate=["G1:holds"]), unit("g2", ["true"], gate=["G2:view-ok|view-fails"])])
+        yaml.safe_dump({"G1": {"outcome": "fails"}, "G2": {"outcome": "view-fails"}}, open(self.out / "GATES.yaml", "w"))
+        d.loop(once=True)
+        self.assertEqual([d.ledger.state(u) for u in ("ds", "g1", "g2")], ["waiting", "skipped", "done"])
+        (self.out / "datasets").mkdir()
+        yaml.safe_dump({"so101-side": {"segmented": "mark"}}, open(self.out / "datasets" / "checks.yaml", "w"))
+        (self.root / "paper" / "design" / "DATASETS-APPROVAL.md").write_text("approved\nEXCLUDED: ur5-extended\n")
+        self.assertIs(d.gate("GD:so101-side-segmented"), True)
+        self.assertEqual(d.gate("GD:ur5-extended"), "skip")
+        self.assertEqual(d.gate("GD:g1-segmented"), "waiting")
+        d.loop(once=True)
+        self.assertEqual(d.ledger.state("ds"), "done")
+
+    def test_settings_are_frozen(self):
+        self.driver([])
+        with self.assertRaises(SystemExit):
+            nd.Driver(self.root / "work", self.out, paper=self.root / "paper", git=False, units=[],
+                      settings=dict(nd.SETTINGS, seeds=[0]))
+
+    def test_five_skipped_units_stop_the_driver(self):
+        d = self.driver([unit(f"f{i}", ["false"]) for i in range(6)])
+        with self.assertRaises(SystemExit):
+            d.loop()
+        self.assertEqual(d.ledger.failed_attempts("f5"), 2)          # retried pass by pass, never skipped
+        self.assertNotEqual(d.ledger.state("f5"), "skipped")
+        self.assertIn("WAITING FOR A PERSON", (self.root / "paper" / "design" / "PROGRESS-Norris.md").read_text())
+
+    def test_progress_keeps_the_agent_sections(self):
+        d = self.driver([unit("one", ["true"]), unit("two", ["false"])])
+        d.step(d.units[0])
+        text = (self.root / "paper" / "design" / "PROGRESS-Norris.md").read_text()
+        self.assertIn("1. kept", text)
+        self.assertIn("kept too", text)
+        self.assertNotIn("old", text)
+        self.assertLess(text.index("## Units"), text.index("## Deviations, by the agent"))
+        self.assertIn("| done | 1 |", text)
+
+
+class TestCommit(DriverCase):
+    def test_commit_and_push(self):
+        remote, paper = self.root / "remote.git", self.root / "paper"
+        git = lambda *a, cwd=paper: subprocess.run(["git", *a], cwd=cwd, capture_output=True, check=True)  # noqa: E731
+        subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+        subprocess.run(["git", "symbolic-ref", "HEAD", "refs/heads/main"], cwd=remote, check=True)
+        git("init", "-q")
+        git("checkout", "-q", "-b", "main")
+        git("config", "user.email", "t@t")
+        git("config", "user.name", "t")
+        git("remote", "add", "origin", str(remote))
+        git("add", ".")
+        git("commit", "-qm", "start")
+        git("push", "-q", "origin", "main")
+        d = self.driver([unit("one", ["true"])])
+        d.git = True
+        d.loop()
+        log = subprocess.run(["git", "log", "--oneline", "main"], cwd=remote, capture_output=True, text=True).stdout
+        self.assertIn("Norris run: one done", log)
+        self.assertEqual(d.push_failures, 0)
+
+
+class TestUnits(unittest.TestCase):
+    """The units of the phases: unique names, existing needs, and every flow unit builds in SelfVPFlow"""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.out = pathlib.Path(cls.tmp.name, "out")
+        cls.units = nd.Units(pathlib.Path(cls.tmp.name, "work"), cls.out, nd.SETTINGS).make()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def test_names_and_needs(self):
+        names = [u["name"] for u in self.units]
+        self.assertEqual(len(names), len(set(names)))
+        for i, u in enumerate(self.units):
+            self.assertTrue(set(u["needs"]) <= set(names[:i]), u["name"])
+        phases = {u["name"].split("-")[0] for u in self.units}
+        self.assertEqual(phases, {"p3", "p4", "p5", "p6", "p7", "p8", "p9", "p10", "p11", "p12", "p14"})
+        self.assertEqual(len([u for u in self.units if u["name"].startswith("p4-build-")]), 32)
+
+    def test_flow_units_build(self):
+        sys.path.insert(0, str(HERE.parents[1]))
+        from demonstration.demopack import group_chooser_sp_vp_standard
+        from exp_run_config import Config
+        from flow import setup_flow
+        from selfvp_flow import FAMILIES, SelfVPFlow
+        saved = Config().get_exprun_path(), Config().get_results_path()
+        sources, selection = group_chooser_sp_vp_standard([f"d{i}" for i in range(1, 11)])
+        counts = {}
+        flows = tempfile.TemporaryDirectory()
+        try:
+            setup_flow("units_test", FAMILIES, flows_path=flows.name)
+            for u in [u for u in self.units if u["kind"] == "flow"]:
+                p = yaml.safe_load(open(u["command"][2]))
+                p.pop("recipes_file", None)
+                if True:
+                    builder = SelfVPFlow(dict(p, flow_name="units_test", stl10_dir=p.get("stl10_dir") and flows.name,
+                                              creation_style="exist-ok", levels=p.get("levels"),
+                                              encoders=p.get("encoders", []), r1=p.get("r1", []),
+                                              transfers=p.get("transfers", []), sp_max_demos=None))
+                    builder.selections = {c["pack"]: dict(selection, _sources=sources)
+                                          for c in builder.configs.values()}
+                    entries, _ = builder.build()
+                    counts[u["name"]] = len(builder.vp_runs) + len(builder.sel_runs)
+        finally:
+            flows.cleanup()
+            Config().set_exprun_path(saved[0])
+            Config().set_results_path(pathlib.Path(saved[1]).expanduser())
+        self.assertTrue(all(counts.values()), [n for n, c in counts.items() if not c])
+        # phase 5: 2 R1 + 16 recipes per configuration, each with its _sel stage, seed 0
+        self.assertEqual(counts["p5-calibration-so101-side"], 2 * (2 + 16))
+
+
+if __name__ == "__main__":
+    unittest.main()

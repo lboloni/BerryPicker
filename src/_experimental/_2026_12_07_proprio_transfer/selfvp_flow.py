@@ -111,6 +111,11 @@ SUFFIXES = ["-segmented", "-exthidden", "-extended", "-background", "-segrt", "-
 ALLOWED = set(VARIANTS.values()) | {("-seg", ""), ("-seg", "-segrt")}
 
 
+def main_level(name):
+    """the main level of a configuration (PLAN-Norris-2026-12-09, 2.2): L3 for the UR5, else L1"""
+    return "L3" if base_config(name) == "ur5" else "L1"
+
+
 def recipe_name(recipe):
     """The recipe of an encoder run in its name: e<epochs>_lr<learning rate>_fz<1 or 0>"""
     lr = f'{recipe["learning_rate"]:.10f}'.rstrip("0").rstrip(".")
@@ -342,7 +347,8 @@ class SelfVPFlow:
         if (suffix_of(source), suffix_of(target)) not in ALLOWED:
             raise ValueError(f"{source} -> {target}: rule 2, the target is never prepared offline")
         estimator = f"{kind}-from-{source}" if kind in VAE_FAMILY else f"{role}-{kind}-from-{source}"
-        self.vp(kind, self.own(kind, source, level, seed), target, level, seed, estimator=estimator,
+        source_level = level if level in self.configs[source]["levels"] else main_level(source)
+        self.vp(kind, self.own(kind, source, source_level, seed), target, level, seed, estimator=estimator,
                 run=f"selfvp_{role}_{kind}_{source}_to_{target}_{level}_s{seed}")
 
     def calibration(self, kind, recipe, name, level, seed):
@@ -441,7 +447,8 @@ class SelfVPFlow:
             "training_data": self.items(name, "vp_training"),
             "testing_data": self.items(name, "vp_testing"),
             "frame_step": self.p["frame_step"], "k_shots": self.p["k_shots"],
-            "regressors": ["mlp"], "regressor_steps": self.p["regressor_steps"], "extra_sp": extra_sp or []})
+            "regressors": self.p.get("regressors", ["mlp", "ridge", "knn"]), "regressor_steps": self.p["regressor_steps"],
+            "extra_sp": extra_sp or []})
         self.entries.append(flow_entry(f"VP_{run}", "visual_proprioception_transfer", run, 0,
                                        self.p["creation_style"]))
         self.vp_runs.append(run)

@@ -158,7 +158,9 @@ def log_summary(path):
     return [f"- {event}: {count}" for event, count in counts.items()]
 
 
-def report(workspace, out, log=None, which_distance=("a",)):
+def report(workspace, out, log=None, which_distance=()):
+    """which_distance: the distances to compute here (a, b, c); by default none, and the answer 8
+    is read from <out>/distance/distances.csv of the distance units"""
     out.mkdir(parents=True, exist_ok=True)
     table = collect.collect(workspace)
     table.to_csv(out / "all_results.csv", index=False)
@@ -209,7 +211,10 @@ def report(workspace, out, log=None, which_distance=("a",)):
     if {"b", "c"} & set(which_distance):
         rows += distance.run_transfer(table, out, distance.EIGHT, which_distance)
     found["distances"] = pd.DataFrame(rows)
-    found["distances"].to_csv(out / "distances.csv", index=False)
+    if rows:
+        found["distances"].to_csv(out / "distances.csv", index=False)
+    elif (out / "distance" / "distances.csv").exists():
+        found["distances"] = pd.read_csv(out / "distance" / "distances.csv")
 
     lines = ["# SUMMARY of the Norris run", "", f"Workspace: `{workspace}`. Written by `report_norris.py`.", "",
              "## What ran", "", f"- regressor stages: {table['run'].nunique()}",
