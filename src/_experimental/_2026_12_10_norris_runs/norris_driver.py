@@ -4,7 +4,11 @@ in order, records them in a ledger, and commits PROGRESS-Norris.md and the resul
 - units.yaml (6.1): written once into <work> by make_units(); never changed afterwards;
 - ledger.jsonl (6.2): one line per event; the state of a unit is its last event;
 - the loop (6.3), the process tree (6.4), after every unit (6.5), PROGRESS-Norris.md (6.6);
-- SETTINGS.yaml (2.3): frozen at the first start; the driver refuses to start if it differs.
+- SETTINGS.yaml (2.3): frozen at the first start; the driver refuses to start if it differs;
+- the estimate of the time (W11): every unit has its `stages`; estimates.yaml holds the planned
+  hours of each phase; PROGRESS-Norris.md shows done and left per phase after every unit;
+- before every push the driver pulls; if the pull changed the plan, it pushes and stops, so that
+  the amendment is done first (the authors' rule of 2026-12-09).
 
 A flow unit runs run_selfvp.py with its params file (in <work>/params/); its expected files are
 "every stage of the flow finished" (run_selfvp.py --check prints none), plus its expects.
@@ -63,8 +67,13 @@ SETTINGS = {"workspace": WORKSPACE, "seeds": [0, 1, 2], "frame_step": 1, "k_shot
 
 FREE_MIB, MAX_GPUS, MIN_DISK_GB = 2000, 4, 50
 DEFAULT_BUDGET, MIN_BUDGET, MAX_BUDGET = 240, 60, 720
-DRIVER_SECTIONS = ["Now", "Gates", "Units", "Headlines", "Failures and skipped units"]
+ESTIMATE = "The estimate of the time"
+DRIVER_SECTIONS = ["Now", ESTIMATE, "Gates", "Units", "Headlines", "Failures and skipped units"]
 FINAL = {"done", "skipped", "skipped-dependency"}
+CLOSED = {"skipped", "skipped-dependency"}
+ESTIMATES = HERE / "estimates.yaml"
+PLAN = "design/PLAN-Norris-2026-12-09.md"
+PENDING = "pending: "                 # the prefix of a stage line of run_selfvp.py --check
 
 
 def main_level(name):
@@ -328,6 +337,8 @@ class Driver:
         path = self.work / "units.yaml"
         if not path.exists():
             units = units if units is not None else Units(self.work, self.out, settings).make()
+            for unit in units:
+                unit.setdefault("stages", count_stages(unit, self.work, self.log))
             yaml.safe_dump(units, open(path, "w"), sort_keys=False)
         self.units = yaml.safe_load(open(path))
         self.ledger = Ledger(self.work / "ledger.jsonl")
@@ -390,7 +401,7 @@ class Driver:
             check = subprocess.run(unit["command"] + ["--check"], capture_output=True, text=True)
             if check.returncode != 0:
                 missing.append("run_selfvp.py --check failed: " + check.stderr[-500:])
-            missing += [line for line in check.stdout.splitlines() if line.strip()]
+            missing += pending_stages(check.stdout)
         return missing
 
     def run(self, unit):
@@ -537,8 +548,10 @@ class Driver:
         git = lambda *args: subprocess.run(["git", "-C", str(self.paper), *args], capture_output=True, text=True)  # noqa: E731
         git("add", *paths)
         git("commit", "-m", f"Norris run: {message}")
+        plan = git("rev-parse", f"HEAD:{PLAN}").stdout.strip()
         if git("pull", "--rebase", "origin", "main").returncode != 0:
             git("rebase", "--abort")
+        amended = plan != git("rev-parse", f"HEAD:{PLAN}").stdout.strip()
         if git("push", "origin", "main").returncode != 0:
             self.push_failures += 1
             self.ledger.write("-", "push-failed", count=self.push_failures)
@@ -547,6 +560,9 @@ class Driver:
                 self.stop("ten pushes in a row failed")
         else:
             self.push_failures = 0
+        if amended:
+            self.ledger.write("-", "plan-amended")
+            self.stop(f"the pull brought a change of {PLAN}: do its amendments (section 0), then restart")
 
     # -- 6.6 PROGRESS-Norris.md
 
@@ -566,6 +582,7 @@ class Driver:
         lines += [f"- **Running:** `{e['unit']}` since {e['time']} (attempt {e['attempt']})." for e in running]
         if note:
             lines.append(f"- {note}")
+        lines += ["", f"## {ESTIMATE}", ""] + estimate_section(self.units, self.ledger, len(free_gpus()))
         lines += ["", "## Gates", ""]
         gates = self.out / "GATES.yaml"
         values = yaml.safe_load(open(gates)) if gates.exists() else {}
@@ -576,13 +593,8 @@ class Driver:
         counts = {}
         for state in states.values():
             counts[state or "left"] = counts.get(state or "left", 0) + 1
-        minutes = [e["minutes"] for e in self.ledger.events if e["event"] == "done" and "minutes" in e]
-        estimate = (sum(minutes) / len(minutes) * len(open_units) / 60) if minutes else None
         lines += ["", "## Units", "", "| State | Units |", "|---|---|"]
         lines += [f"| {state} | {count} |" for state, count in sorted(counts.items())]
-        lines.append("")
-        lines.append(f"Estimate of the time left: {estimate:.0f} hours (the mean time of a finished unit)."
-                     if estimate is not None else "Estimate of the time left: none yet.")
         lines += ["", "## Headlines", ""] + headlines(self.out / "SUMMARY.md")
         lines += ["", "## Failures and skipped units", ""]
         for u in self.units:
@@ -600,8 +612,132 @@ class Driver:
 def keep_sections(text):
     """every '## ' section of the old file that the driver does not write, in its order"""
     parts = text.split("\n## ")
-    kept = [p for p in parts[1:] if p.split("\n", 1)[0].strip() not in DRIVER_SECTIONS]
+    kept = [p for p in parts[1:] if p.split("\n", 1)[0].strip() not in DRIVER_SECTIONS
+            and not p.startswith(ESTIMATE)]          # the hand-written estimate is replaced (W11)
     return "".join("\n## " + p for p in kept).lstrip("\n") + ("\n" if kept else "")
+
+
+# ---- W11 the estimate of the time
+
+def pending_stages(stdout):
+    """the stages that run_selfvp.py --check printed"""
+    return [line[len(PENDING):] for line in stdout.splitlines() if line.startswith(PENDING)]
+
+
+def count_stages(unit, work, log=print):
+    """W11 step 1: a flow unit's unfinished stages (run_selfvp.py --check); a script unit is 1.
+    The recipes_file of phases 6-14 does not exist yet: the count is made without it (the
+    recipes change the names of the stages, not their number)."""
+    if unit["kind"] != "flow":
+        return 1
+    params = yaml.safe_load(open(unit["command"][2]))
+    params.pop("recipes_file", None)
+    path = pathlib.Path(work) / "params" / f"{unit['name']}.count.yaml"
+    yaml.safe_dump(params, open(path, "w"), sort_keys=False)
+    check = subprocess.run(unit["command"][:2] + [str(path), "--check"], capture_output=True, text=True)
+    path.unlink()
+    if check.returncode != 0:
+        log(f"{unit['name']}: run_selfvp.py --check failed, stages: 1: {check.stderr[-300:]}")
+        return 1
+    stages = len(pending_stages(check.stdout))
+    log(f"{unit['name']}: {stages} stages")
+    return max(1, stages)
+
+
+def measured(ledger, name):
+    """W11 step 3: (wall minutes, GPU minutes, GPUs) of every attempt of a unit"""
+    wall = gpu = 0.0
+    gpus = 1
+    for e in ledger.of(name):
+        if e["event"] == "started":
+            gpus = max(1, len(e.get("gpus") or []))
+        elif "minutes" in e:
+            wall += e["minutes"]
+            gpu += e["minutes"] * gpus
+    return wall, gpu, gpus
+
+
+def estimate(units, ledger, planned):
+    """W11 step 4: one row per (tier, phase), in the order of the units"""
+    groups = {}
+    for u in units:
+        groups.setdefault((u["tier"], u["phase"]), []).append(u)
+    stages_of_phase = {}
+    for u in units:
+        stages_of_phase[u["phase"]] = stages_of_phase.get(u["phase"], 0) + u.get("stages", 1)
+    state = {u["name"]: ledger.state(u["name"]) for u in units}
+    finished = lambda u: state[u["name"]] in ("done", "partial")  # noqa: E731
+    # the correction factor: the measured wall time of the finished phases over their plan
+    phases = {}
+    for u in units:
+        phases.setdefault(u["phase"], []).append(u)
+    real = plan = 0.0
+    for phase, us in phases.items():
+        if all(state[u["name"]] in FINAL for u in us) and not all(state[u["name"]] in CLOSED for u in us):
+            real += sum(measured(ledger, u["name"])[0] for u in us) / 60
+            plan += planned.get(phase, {}).get("wall_hours", 0)
+    factor = real / plan if plan else 1.0
+    rows = []
+    for (tier, phase), us in groups.items():
+        done = [u for u in us if finished(u)]
+        open_units = [u for u in us if not finished(u) and state[u["name"]] not in CLOSED]
+        times = [measured(ledger, u["name"]) for u in done]
+        row = {"tier": tier, "phase": phase, "done": len([u for u in us if state[u["name"]] == "done"]),
+               "all": len(us), "gpu_done": sum(t[1] for t in times) / 60, "wall_done": sum(t[0] for t in times) / 60,
+               "waiting": any(state[u["name"]] == "waiting" for u in us)}
+        left_stages = sum(u.get("stages", 1) for u in open_units)
+        if all(state[u["name"]] in CLOSED for u in us):
+            row.update(gpu_left=0.0, wall_left=0.0, basis="cancelled")
+        elif not open_units:
+            row.update(gpu_left=0.0, wall_left=0.0, basis="done")
+        elif len([u for u in done if u.get("stages")]) >= 2:
+            per_stage = row["wall_done"] / sum(u.get("stages", 1) for u in done)
+            wall = left_stages * per_stage
+            row.update(wall_left=wall, gpu_left=wall * sum(t[2] for t in times) / len(times), basis="measured")
+        else:
+            share = left_stages / stages_of_phase[phase]
+            p = planned.get(phase, {})
+            row.update(wall_left=p.get("wall_hours", 0) * share * factor,
+                       gpu_left=p.get("gpu_hours", 0) * share * factor, basis=f"scaled ×{factor:.2f}")
+        rows.append(row)
+    return rows
+
+
+def estimate_section(units, ledger, free, planned=None, start=None):
+    """W11 step 5: the table, the tier totals and the projected ends"""
+    planned = planned if planned is not None else (yaml.safe_load(open(ESTIMATES)) if ESTIMATES.exists() else {})
+    source = planned.get("source", "") if planned else ""
+    rows = estimate(units, ledger, {k: v for k, v in (planned or {}).items() if k != "source"})
+    start = start or datetime.datetime.now()
+    lines = [f"*Written by `norris_driver.py` at {start.isoformat(timespec='minutes')}; "
+             f"the planned hours are those of `estimates.yaml` ({source or 'by hand'}).*", "",
+             "| Phase | Units: done / all | GPU-hours: done | GPU-hours: left | Wall hours: left | Basis |",
+             "|---|---|---|---|---|---|"]
+    ends, at, waits = {}, start, []
+    for tier in dict.fromkeys(r["tier"] for r in rows):
+        tier_rows = [r for r in rows if r["tier"] == tier]
+        for r in tier_rows:
+            lines.append(f"| {r['phase']} | {r['done']} / {r['all']} | {r['gpu_done']:.1f} | {r['gpu_left']:.1f} | "
+                         f"{r['wall_left']:.1f} | {r['basis']} |")
+            # the projection: the GPUs free now stay free; a phase that waits for a person adds 24 hours
+            hours = max(r["wall_left"], r["gpu_left"] / max(1, free)) if r["basis"] not in ("done", "cancelled") else 0
+            if r["waiting"]:
+                hours += 24
+                waits.append(r["phase"])
+            at += datetime.timedelta(hours=hours)
+        lines.append(f"| **Tier {tier}** | {sum(r['done'] for r in tier_rows)} / {sum(r['all'] for r in tier_rows)} | "
+                     f"{sum(r['gpu_done'] for r in tier_rows):.1f} | {sum(r['gpu_left'] for r in tier_rows):.1f} | "
+                     f"{sum(r['wall_left'] for r in tier_rows):.1f} | |")
+        ends[tier] = at
+    current = next((r["tier"] for r in rows if r["basis"] not in ("done", "cancelled")), None)
+    lines += ["", f"- **Free GPUs now:** {free}. The projection assumes they stay free."]
+    if current is not None:
+        lines.append(f"- **Projected end of tier {current}:** {ends[current].isoformat(timespec='minutes')}.")
+    if 2 in ends:
+        lines.append(f"- **Projected end of tier 2:** {ends[2].isoformat(timespec='minutes')}.")
+    if waits:
+        lines.append(f"- 24 hours are added for each phase that waits for a person: phases {waits}.")
+    return lines
 
 
 def headlines(summary):

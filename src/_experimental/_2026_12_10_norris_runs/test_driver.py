@@ -155,6 +155,114 @@ class TestCommit(DriverCase):
         self.assertEqual(d.push_failures, 0)
 
 
+class TestPlanAmended(DriverCase):
+    def test_a_pulled_change_of_the_plan_stops_after_the_push(self):
+        remote, paper, other = self.root / "remote.git", self.root / "paper", self.root / "other"
+        git = lambda *a, cwd=paper: subprocess.run(["git", *a], cwd=cwd, capture_output=True, check=True)  # noqa: E731
+        subprocess.run(["git", "init", "-q", "--bare", str(remote)], check=True)
+        subprocess.run(["git", "symbolic-ref", "HEAD", "refs/heads/main"], cwd=remote, check=True)
+        (paper / nd.PLAN).write_text("plan\n")
+        git("init", "-q")
+        git("checkout", "-q", "-b", "main")
+        git("config", "user.email", "t@t")
+        git("config", "user.name", "t")
+        git("remote", "add", "origin", str(remote))
+        git("add", ".")
+        git("commit", "-qm", "start")
+        git("push", "-q", "origin", "main")
+        subprocess.run(["git", "clone", "-q", str(remote), str(other)], check=True)
+        git("config", "user.email", "t@t", cwd=other)
+        git("config", "user.name", "t", cwd=other)
+        (other / nd.PLAN).write_text("plan\n\n## 0. Amendments\n")
+        git("commit", "-qam", "amendment", cwd=other)
+        git("push", "-q", "origin", "main", cwd=other)
+        d = self.driver([unit("one", ["true"]), unit("two", ["true"])])
+        d.git = True
+        with self.assertRaises(SystemExit) as stop:
+            d.loop()
+        self.assertIn("PLAN-Norris", str(stop.exception))
+        self.assertEqual(d.ledger.state("one"), "done")
+        self.assertIsNone(d.ledger.state("two"))                     # nothing runs after the amendment
+        log = subprocess.run(["git", "log", "--oneline", "main"], cwd=remote, capture_output=True, text=True).stdout
+        self.assertIn("Norris run: one done", log)
+        self.assertIn("WAITING FOR A PERSON", (paper / "design" / "PROGRESS-Norris.md").read_text())
+
+
+class TestEstimate(unittest.TestCase):
+    """W11, step 6: the estimate of the time on a synthetic ledger and units.yaml"""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.ledger = nd.Ledger(pathlib.Path(self.tmp.name, "ledger.jsonl"))
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def finish(self, name, minutes, gpus=(0,)):
+        self.ledger.write(name, "started", attempt=1, gpus=list(gpus))
+        self.ledger.write(name, "done", attempt=1, minutes=minutes)
+
+    def units(self, phase, n, stages=10, tier=1):
+        return [dict(unit(f"p{phase}-{i}", ["true"]), phase=phase, tier=tier, stages=stages) for i in range(n)]
+
+    def row(self, rows, phase):
+        return next(r for r in rows if r["phase"] == phase)
+
+    def test_measured(self):
+        units = self.units(6, 5)
+        for u in units[:2]:
+            self.finish(u["name"], 20)
+        r = self.row(nd.estimate(units, self.ledger, {6: {"gpu_hours": 70, "wall_hours": 18}}), 6)
+        self.assertEqual(r["basis"], "measured")
+        self.assertAlmostEqual(r["wall_left"], 1.0)
+        self.assertAlmostEqual(r["gpu_done"], 40 / 60)
+
+    def test_scaled(self):
+        units = self.units(5, 1, stages=1) + self.units(6, 3)
+        self.finish(units[0]["name"], 90)                            # planned 1 hour, took 1.5
+        rows = nd.estimate(units, self.ledger, {5: {"gpu_hours": 1, "wall_hours": 1},
+                                                6: {"gpu_hours": 20, "wall_hours": 10}})
+        self.assertEqual(self.row(rows, 5)["basis"], "done")
+        r = self.row(rows, 6)
+        self.assertEqual(r["basis"], "scaled ×1.50")
+        self.assertAlmostEqual(r["wall_left"], 15.0)
+        self.assertAlmostEqual(r["gpu_left"], 30.0)
+
+    def test_cancelled(self):
+        units = self.units(11, 2, tier=2)
+        for u in units:
+            self.ledger.write(u["name"], "skipped", gate="G2:view-ok")
+        r = self.row(nd.estimate(units, self.ledger, {11: {"gpu_hours": 40, "wall_hours": 10}}), 11)
+        self.assertEqual((r["basis"], r["wall_left"], r["gpu_left"]), ("cancelled", 0.0, 0.0))
+
+    def test_section_is_second_and_replaces_the_hand_written_one(self):
+        root = pathlib.Path(self.tmp.name)
+        (root / "paper" / "design").mkdir(parents=True)
+        path = root / "paper" / "design" / "PROGRESS-Norris.md"
+        path.write_text("# PROGRESS\n\n## The estimate of the time (by hand, 2026-12-09, before phase 2)\n\nhand table\n\n"
+                        "## Now\n\nold\n\n## Deviations, by the agent\n\n1. kept\n")
+        d = nd.Driver(root / "work", root / "out", paper=root / "paper", git=False, units=self.units(3, 2),
+                      report=False, pass_sleep=0)
+        d.progress()
+        text = path.read_text()
+        sections = [line for line in text.splitlines() if line.startswith("## ")]
+        self.assertEqual(sections[:2], ["## Now", "## The estimate of the time"])
+        self.assertNotIn("hand table", text)
+        self.assertIn("1. kept", text)
+        self.assertIn("| 3 | 0 / 2 |", text)
+
+    def test_projection_adds_a_day_for_a_waiting_phase(self):
+        units = self.units(10, 2, tier=2)
+        self.ledger.write(units[0]["name"], "waiting", gate="GD:x")
+        start = nd.datetime.datetime(2026, 12, 10, 0, 0)
+        lines = nd.estimate_section(units, self.ledger, 4, {10: {"gpu_hours": 4, "wall_hours": 2}}, start=start)
+        self.assertIn("- **Projected end of tier 2:** 2026-12-11T02:00.", lines)
+
+    def test_pending_stages(self):
+        out = "***ExpRun**: Loading pointer config file:\n\t/home/x.yaml\npending: Train_a\npending: selfvp_b\n"
+        self.assertEqual(nd.pending_stages(out), ["Train_a", "selfvp_b"])
+
+
 class TestUnits(unittest.TestCase):
     """The units of the phases: unique names, existing needs, and every flow unit builds in SelfVPFlow"""
 

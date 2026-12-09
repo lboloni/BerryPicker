@@ -1,0 +1,17 @@
+# W11 (PLAN-Norris-2026-12-09, amendment of 2026-12-09): the planned hours of each phase, for
+# 4 free A100s. First values: the hand-written table of PROGRESS-Norris.md at the end of phase 1
+# (the midpoint where it gives a range). Phase 2 overwrites this file from its measured timings.
+source: by hand, from the night's timings (2026-12-09)
+2: {gpu_hours: 1, wall_hours: 1.5}
+3: {gpu_hours: 0, wall_hours: 1}
+4: {gpu_hours: 4, wall_hours: 4}
+5: {gpu_hours: 15, wall_hours: 4}
+6: {gpu_hours: 70, wall_hours: 18}
+7: {gpu_hours: 20, wall_hours: 5}
+8: {gpu_hours: 30, wall_hours: 8}
+10: {gpu_hours: 70, wall_hours: 18}
+9: {gpu_hours: 92.5, wall_hours: 22.5}
+11: {gpu_hours: 40, wall_hours: 10}
+12: {gpu_hours: 1, wall_hours: 1.5}
+13: {gpu_hours: 0, wall_hours: 0}
+14: {gpu_hours: 0, wall_hours: 0}

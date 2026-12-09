@@ -5,8 +5,9 @@ file, so that the units can use the parameters of W2-W9.
 - recipes_file: a calibration.yaml (calibrate.py); its recipes become the parameter recipes;
   read when the unit runs, not when units.yaml is written;
 - --gpus 0,1: the GPUs the driver found free (the night's gpu_runner and phased); none: 1 worker;
-- --check: only build the flow and print the stages that have not finished, one per line
-  (the driver's test of the unit's expected files); runs nothing.
+- --check: only build the flow and print the stages that have not finished, one per line as
+  "pending: <stage>" (the driver's test of the unit's expected files, and the size of the unit
+  of W11); runs nothing. The prefix separates them from the lines that Config prints.
 
 usage: python run_selfvp.py <params.yaml> [--gpus 0,1,2] [--check]"""
 import argparse
@@ -24,6 +25,7 @@ Config.PROJECTNAME = "BerryPicker"
 from flow import run_flow, setup_flow  # noqa: E402
 from selfvp_flow import FAMILIES, SelfVPFlow, gpu_runner  # noqa: E402
 
+PENDING = "pending: "
 DEFAULTS = {"levels": None, "encoders": [], "seeds": [0, 1, 2], "sp_max_demos": None, "r1": [], "transfers": [],
             "b4": [], "seg_self": [], "creation_style": "exist-ok", "pending_only": True}
 
@@ -54,7 +56,7 @@ def main(path, gpus, check):
     p = params_of(path)
     if check:
         for name in pending(builder_of(dict(p, pending_only=False))):
-            print(name)
+            print(f"{PENDING}{name}")
         return
     expruns_path, results_path, notebooks_path = setup_flow(p["flow_name"], FAMILIES)
     builder = SelfVPFlow(p)
