@@ -368,6 +368,18 @@ class TestSelfVPFlowPartA(unittest.TestCase):
         control = self.vp_exp("selfvp_control_vgg19_so101-side_to_so101-up_L1_s0")
         self.assertEqual(control["testing_data"][0][2], "up")
 
+    def test_calibration_stages(self):
+        """W9 (phase 5): one stage per recipe of the grid, with its _sel stage; ft- recipes are not frozen"""
+        builder = self.w7(configs=["so101-side"], selection=True, calibration={
+            "vgg19": [{"epochs": 10}, {"epochs": 30, "learning_rate": 0.0003}],
+            "ft-vgg19": [{"epochs": 30, "learning_rate": 0.0001}]})
+        builder.build()
+        frozen = self.vp_exp("selfvp_cal-vgg19-e30_lr0.0003_fz1_so101-side_L1_s0_sel")
+        self.assertEqual(frozen["method"], "cal-vgg19-e30_lr0.0003_fz1")
+        self.assertTrue(frozen["sp_run"].endswith("_e30_lr0.0003_fz1_s0"))
+        tuned = self.vp_exp("selfvp_cal-ft-vgg19-e30_lr0.0001_fz0_so101-side_L1_s0")
+        self.assertTrue(tuned["sp_run"].endswith("_fz0_s0"))
+
     def test_concat_and_warm(self):
         """W7: T-C concatenates through extra_sp; T-W starts from the source and trains after it"""
         from exp_run_config import Config

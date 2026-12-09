@@ -1,0 +1,99 @@
+al5d_real_L0:
+  '0': other
+  '1': other
+  '2': other
+  '3': other
+  '4': other
+  '5': other
+al5d_real_L1:
+  '0': other
+  '1': other
+  '2': other
+  '3': other
+  '4': other
+al5d_real_L2:
+  height: other
+  distance: other
+  heading: base
+  wrist_angle: wrist
+  wrist_rotation: wrist
+  gripper: gripper
+al5d_real_L3:
+  x: other
+  y: other
+  z: other
+  roll: other
+  pitch: other
+  yaw: other
+  gripper: gripper
+al5d_oct_L1:
+  base: base
+  shoulder: shoulder
+  elbow: elbow
+  wrist: wrist
+al5d_oct_L2:
+  height: other
+  distance: other
+  heading: base
+  wrist_angle: wrist
+  wrist_rotation: wrist
+  gripper: gripper
+al5d_oct_L3:
+  x: other
+  y: other
+  z: other
+  roll: other
+  pitch: other
+  yaw: other
+  gripper: gripper
+panda:
+  panda_joint1: base
+  panda_joint2: shoulder
+  panda_joint3: other
+  panda_joint4: elbow
+  panda_joint5: wrist
+  panda_joint6: wrist
+  panda_joint7: wrist
+left_arm:
+  left_shoulder_pitch_joint: shoulder
+  left_shoulder_roll_joint: shoulder
+  left_shoulder_yaw_joint: shoulder
+  left_elbow_joint: elbow
+hand_6dof:
+  L_index_joint: other
+  L_middle_joint: other
+  L_pinky_joint: other
+  L_ring_joint: other
+  L_thumb_proximal_joint: other
+  L_thumb_joint: other
+so101_L1:
+  shoulder_pan: base
+  shoulder_lift: shoulder
+  elbow_flex: elbow
+  wrist_flex: wrist
+  wrist_roll: wrist
+  gripper: gripper
+koch_L1:
+  shoulder_pan: base
+  shoulder_lift: shoulder
+  elbow_flex: elbow
+  wrist_flex: wrist
+  wrist_roll: wrist
+  gripper: gripper
+aloha_left_L1:
+  left_waist: base
+  left_shoulder: shoulder
+  left_elbow: elbow
+  left_forearm_roll: wrist
+  left_wrist_angle: wrist
+  left_wrist_rotate: wrist
+  left_gripper: gripper
+ur5_L3:
+  x: other
+  y: other
+  z: other
+  q0: other
+  q1: other
+  q2: other
+  q3: other
+  gripper: gripper

@@ -167,7 +167,9 @@ class SelfVPFlow:
         half (C1: configurations), controls (C2, C3: [source, target, level]),
         concat (T-C: backbones), warm (T-W: backbones), nonrobot_vae (C4:
         targets) with stl10_dir (None: no STL-10 VAE) and bg_sources
-        (configurations whose -background packs are pooled)
+        (configurations whose -background packs are pooled), calibration
+        (phase 5: {kind: [recipe, ...]}, one stage per recipe on every
+        configuration, estimator cal-<kind>-<recipe name>)
 
     Every configuration of the datasets run can be used; the loops over
     configurations go over configs. A pack is imported when it is first used.
@@ -343,6 +345,17 @@ class SelfVPFlow:
         self.vp(kind, self.own(kind, source, level, seed), target, level, seed, estimator=estimator,
                 run=f"selfvp_{role}_{kind}_{source}_to_{target}_{level}_s{seed}")
 
+    def calibration(self, kind, recipe, name, level, seed):
+        """Phase 5: the regressor stage of an own encoder (vgg19, vit, ft-vgg19, ft-vit)
+        with one recipe of the calibration grid"""
+        recipe = dict(recipe)
+        if kind.startswith("ft-"):
+            recipe.setdefault("freeze", False)
+        backbone = kind.removeprefix("ft-")
+        estimator = f"cal-{kind}-{recipe_name(self.recipe(backbone, recipe))}"
+        self.vp(backbone, self.encoder(backbone, name, level, seed, recipe), name, level, seed,
+                estimator=estimator, run=f"selfvp_{estimator}_{name}_{level}_s{seed}")
+
     def half(self, kind, name, level, seed):
         """C1: the own encoder trained on the first half of the sp_training
         demonstrations, on the same configuration"""
@@ -503,6 +516,9 @@ class SelfVPFlow:
                     for kind in self.p.get("r1", []):
                         self.vp(kind, self.randproj(kind, seed), name, level, seed, estimator=f"R1-{kind}",
                                 run=f"selfvp_r1-{kind}_{name}_{level}_s{seed}")
+                    for kind, recipes in self.p.get("calibration", {}).items():
+                        for recipe in recipes:
+                            self.calibration(kind, recipe, name, level, seed)
                     if name in self.p.get("vae", []):
                         for kind in VAE_FAMILY:
                             self.vp(kind, self.vae(kind, name, seed), name, level, seed)
