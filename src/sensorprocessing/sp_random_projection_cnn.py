@@ -28,7 +28,10 @@ class _RandomProjectionCNN(nn.Module):
         self.feature_normalization = exp["feature_normalization"]
 
         weights = self._configured_weights(exp["backbone_weights"])
-        self.feature_extractor = self.create_feature_extractor(weights)
+        # random weights (backbone_weights NONE or null) are seeded by projection_seed
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(exp["projection_seed"])
+            self.feature_extractor = self.create_feature_extractor(weights)
         self.feature_extractor.requires_grad_(False)
         self.feature_extractor.eval()
         self.pool = nn.AdaptiveAvgPool2d(tuple(exp["feature_pool_size"]))
@@ -52,7 +55,7 @@ class _RandomProjectionCNN(nn.Module):
         self.eval()
 
     def _configured_weights(self, name):
-        if name == "NONE":
+        if name is None or name == "NONE":
             return None
         return self.weights_enum[name]
 

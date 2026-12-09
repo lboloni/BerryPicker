@@ -236,6 +236,38 @@ class TestSelfVPFlowPartA(unittest.TestCase):
         self.assertEqual((training, testing), (["d7", "d8"], ["d5", "d6"]))
         self.assertEqual((exp["k_shots"], exp["regressors"]), ([None], ["mlp"]))
 
+    def test_generic_variants(self):
+        """W4 of PLAN-Norris-2026-12-09: each variant encodes 2 images to its
+        latent width; the random-weight variants give the same latent twice"""
+        import torch
+        from exp_run_config import Config
+        from selfvp_flow import GENERIC
+        from sensorprocessing.sp_random_projection_cnn import RandomProjectionCNNSensorProcessing
+        from visual_proprioception.transfer.transfer_models import ViTRandomProjection
+        builder = self.builder(generic=["so101-side"], transfers=[], configs=["so101-side"])
+        builder.build()
+        self.assertEqual(len(GENERIC), 12)
+        device = Config().runtime["device"]
+
+        def encoder(family, run):
+            exp = Config().get_experiment(family, run, create_data_dir=False)
+            if family == "sensorprocessing_random_projection_cnn":
+                return exp, RandomProjectionCNNSensorProcessing.encoder_classes[exp["model"]](exp)
+            return exp, ViTRandomProjection(exp)
+        images = torch.rand(2, 3, 256, 256, generator=torch.Generator().manual_seed(0)).to(device)
+        for variant, (kind, _) in GENERIC.items():
+            with self.subTest(variant=variant):
+                run = f"selfvp_{variant}_so101-side_L1_s0"
+                self.assertEqual(builder.cells[run]["encoder"], variant)
+                vp = Config().get_experiment("visual_proprioception_transfer", run, create_data_dir=False)
+                exp, model = encoder(vp["sp_experiment"], vp["sp_run"])
+                x = torch.nn.functional.interpolate(images, size=tuple(exp["image_size"]))
+                with torch.no_grad():
+                    z = model.encode(x)
+                    self.assertEqual(tuple(z.shape), (2, exp["latent_size"]))
+                    if variant.endswith("-rand"):
+                        torch.testing.assert_close(encoder(vp["sp_experiment"], vp["sp_run"])[1].encode(x), z)
+
     def test_same_robot_refused(self):
         with self.assertRaises(ValueError):
             self.builder(transfers=[["al5d-oct-sim", "al5d-real", "L1"]]).build()

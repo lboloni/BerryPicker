@@ -69,6 +69,24 @@ VIT = {"class": "Vit", "vit_model": "vit_b_16", "vit_weights": "DEFAULT", "vit_o
        "regressor_hidden_size_2": 64, "encoding_size": 128, "resume": None}
 
 
+# the variants of the generic encoders (DESIGN-Methods.md, "G: the family of
+# generic encoders"): the R1 of the kind, with these changes
+GENERIC = {
+    "G-resnet50": ("vgg19", {"model": "ResNet50RandomProjection", "feature_pool_size": [2, 2]}),
+    "G-vit-l": ("vit", {"vit_model": "vit_l_16"}),
+    "G-vgg19-z32": ("vgg19", {"latent_size": 32}),
+    "G-vgg19-z512": ("vgg19", {"latent_size": 512}),
+    "G-vit-z32": ("vit", {"latent_size": 32}),
+    "G-vit-z512": ("vit", {"latent_size": 512}),
+    "G-vit-full": ("vit", {"latent_size": 768}),
+    "G-vgg19-p1": ("vgg19", {"feature_pool_size": [1, 1]}),
+    "G-vgg19-p2": ("vgg19", {"feature_pool_size": [2, 2]}),
+    "G-vgg19-p7": ("vgg19", {"feature_pool_size": [7, 7]}),
+    "G-vgg19-rand": ("vgg19", {"backbone_weights": None}),
+    "G-vit-rand": ("vit", {"pretrained_backbone": False}),
+}
+
+
 def recipe_name(recipe):
     """The recipe of an encoder run in its name: e<epochs>_lr<learning rate>_fz<1 or 0>"""
     lr = f'{recipe["learning_rate"]:.10f}'.rstrip("0").rstrip(".")
@@ -111,6 +129,7 @@ class SelfVPFlow:
         sp_max_demos (None: all the sp_training demonstrations), regressor_steps,
         creation_style; optional: r1 (default []), transfers (default []),
         pending_only (default False), b4 (default []), seg_self (default []),
+        generic (default []: the configurations that get the GENERIC variants),
         selection (default False: with it, every regressor stage gets a
         selection stage <run>_sel, listed in sel_runs, not compared)
     """
@@ -191,8 +210,9 @@ class SelfVPFlow:
             self.trained.add(run)
         return family, run
 
-    def randproj(self, kind, seed):
-        """The generic encoder R1 (as TransferFlow.randproj_cnn / randproj_vit); not trained"""
+    def randproj(self, kind, seed, variant=None):
+        """The generic encoder R1 (as TransferFlow.randproj_cnn / randproj_vit), or
+        one of its GENERIC variants (run gen_<variant>_s<seed>); not trained"""
         if kind == "vgg19":
             family, run = "sensorprocessing_random_projection_cnn", f"rp_vgg19_pool4_128_s{seed}"
             values = {"model": "VGG19RandomProjection", "latent_size": 128,
@@ -200,8 +220,17 @@ class SelfVPFlow:
         else:
             family, run = "sensorprocessing_transfer_randproj_vit", f"rp_vit_b_16_128_s{seed}"
             values = {"latent_size": 128, "projection_seed": 52817 + seed}
+        if variant is not None:
+            run = f"gen_{variant}_s{seed}"
+            values.update(GENERIC[variant][1])
         self.write(family, run, values)
         return family, run
+
+    def generic(self, name, level, seed):
+        """The regressor stages of the GENERIC variants on a configuration"""
+        for variant, (kind, _) in GENERIC.items():
+            self.vp(kind, self.randproj(kind, seed, variant), name, level, seed, estimator=variant,
+                    run=f"selfvp_{variant}_{name}_{level}_s{seed}")
 
     def transfer(self, kind, source, target, level, seed, same_robot=False):
         """The regressor stage on the target with the own encoder of the source.
@@ -320,6 +349,8 @@ class SelfVPFlow:
                     for kind in self.p.get("r1", []):
                         self.vp(kind, self.randproj(kind, seed), name, level, seed, estimator=f"R1-{kind}",
                                 run=f"selfvp_r1-{kind}_{name}_{level}_s{seed}")
+                    if name in self.p.get("generic", []):
+                        self.generic(name, level, seed)
                     if name in self.p.get("b4", []):
                         for kind in self.p["encoders"]:
                             self.b4(kind, name, level, seed)

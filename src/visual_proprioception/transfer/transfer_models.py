@@ -78,10 +78,19 @@ def vgg19_features(pretrained):
     return models.vgg19(weights=models.VGG19_Weights.DEFAULT if pretrained else None).features
 
 
+# the width of the CLS token of the torchvision ViTs
+VIT_WIDTH = {"vit_b_16": 768, "vit_l_16": 1024}
+
+
+def vit(name, pretrained):
+    """The torchvision ViT name (vit_b_16, vit_l_16) without its head: the CLS token"""
+    model = getattr(models, name)(weights=models.get_model_weights(name).DEFAULT if pretrained else None)
+    model.heads = nn.Identity()
+    return model
+
+
 def vit_b_16(pretrained):
-    vit = models.vit_b_16(weights=models.ViT_B_16_Weights.DEFAULT if pretrained else None)
-    vit.heads = nn.Identity()
-    return vit
+    return vit("vit_b_16", pretrained)
 
 
 def create_backbone_and_projection(exp):
@@ -145,18 +154,30 @@ class TransferEncoder(nn.Module):
 
 
 class ViTRandomProjection(nn.Module):
-    """The frozen ImageNet ViT-B/16 (CLS token) and a fixed random projection,
-    generated as in sp_random_projection_cnn.py"""
+    """A frozen ViT (CLS token; vit_model: vit_b_16 or vit_l_16) and a fixed
+    random projection, generated as in sp_random_projection_cnn.py. With
+    pretrained_backbone: False the ViT has random weights, seeded by
+    projection_seed. When latent_size is the width of the CLS token, there is
+    no projection: the latent is the (normalized) CLS token."""
 
     def __init__(self, exp):
         super().__init__()
         self.latent_size = exp["latent_size"]
         self.feature_normalization = exp["feature_normalization"]
         self.normalize = ImageNetNormalize()
-        self.backbone = vit_b_16(exp.get("pretrained_backbone", True))
+        name = exp.get("vit_model", "vit_b_16")
+        with torch.random.fork_rng(devices=[]):
+            torch.manual_seed(exp["projection_seed"])
+            self.backbone = vit(name, exp.get("pretrained_backbone", True))
         self.backbone.requires_grad_(False)
+        width = VIT_WIDTH[name]
+        if self.latent_size == width:
+            self.register_buffer("projection", None)
+            self.to(Config().runtime["device"])
+            self.eval()
+            return
         generator = torch.Generator(device="cpu").manual_seed(exp["projection_seed"])
-        projection = torch.empty(self.latent_size, 768)
+        projection = torch.empty(self.latent_size, width)
         if exp["projection"] == "rademacher":
             projection.bernoulli_(0.5, generator=generator).mul_(2).sub_(1)
         elif exp["projection"] == "gaussian":
@@ -171,6 +192,8 @@ class ViTRandomProjection(nn.Module):
         features = self.backbone(self.normalize(images))
         if self.feature_normalization == "l2":
             features = F.normalize(features, p=2, dim=1)
+        if self.projection is None:
+            return features
         return F.linear(features, self.projection)
 
     def forward(self, images):
