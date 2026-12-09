@@ -112,7 +112,8 @@ def write_pack_yaml(src, dst, technique, camera, size):
     (with the size of the new frames, the fps of the original) and a comment header"""
     meta = yaml.safe_load(open(src / f"{src.name}.yaml"))
     meta["name"] = dst.name
-    meta["cameras"] = {camera: dict(meta["cameras"][camera], width=size[1], height=size[0])}
+    cameras = meta["cameras"]                  # a pack may give one entry "all" (as Demonstration reads it)
+    meta["cameras"] = {camera: dict(cameras.get(camera, cameras.get("all")), width=size[1], height=size[0])}
     head = (f"# The {technique} frames (DESIGN-Datasets.md) of the pack {src.name}, camera {camera},\n"
             f"# written by robot_segmentation/datasets/build_datasets.py at BerryPicker {commit()}.\n")
     (dst / f"{dst.name}.yaml").write_text(head + yaml.safe_dump(meta, sort_keys=False))
