@@ -6,6 +6,8 @@
 
 This directory holds the experiments on transferring visual proprioception from one robot to another, for the RAS 2027 paper (`paper-RAS2027-ProprioTransfer`). The paper's question is which components of a visual proprioception model trained on one robot can be reused on another.
 
+**The paper was restarted on 2026-12-09.** Its current design of the transfers is `paper-RAS2027-ProprioTransfer/design/DESIGN-Transfers.md`, which names the methods of this directory T-F1 to T-F10 and T-S1, and adds controls and new methods. The plan of the next run is `design/PLAN-Norris-2026-12-09.md` there. This document describes the code as it was implemented in November.
+
 The motivation is a result of the paper itself. A frozen ImageNet ViT with an untrained random projection does about as well on the G1 as the encoder trained on the G1, and better than the encoder trained on the Franka. The trained projection seems to discard what the target robot needs. The proposals that follow from this are in `paper-RAS2027-ProprioTransfer/design/historic/TRANSFER-IMPROVEMENTS.md` (Part I). This directory implements them, together with the baselines a reviewer asks for (`criticism/REVIEW-2026-11-10.md` there).
 
 ## The protocol

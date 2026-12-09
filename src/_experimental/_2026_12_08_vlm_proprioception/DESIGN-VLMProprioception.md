@@ -4,7 +4,7 @@
 
 **Status (2026-12-08): partly implemented.** The implementation record is in "Implementation status" at the end.
 
-**The current best practice is in the paper repository** (`paper-RAS2027-ProprioTransfer/design/`, 2026-12-08). Where these designs and this document differ, the designs hold:
+**The current best practice is in the paper repository** (`paper-RAS2027-ProprioTransfer/design/historic/`, 2026-12-08). Where these designs and this document differ, the designs hold:
 - `DESIGN-VLM-Prompt.md`: prompt P0 (the szenes prompt) and P1 (robot ranges, "never one of the examples", one comparison line per field); `context.md` saved by every stage;
 - `DESIGN-VLM-ExampleSelection.md`: the examples chosen by k-medoids on ImageNet ViT features, instead of `random` and `extremes`;
 - `DESIGN-VLM-Models.md`: Qwen3-VL-8B-Instruct, Qwen3-VL-8B-Thinking, Gemma 4 31B, and their server settings;

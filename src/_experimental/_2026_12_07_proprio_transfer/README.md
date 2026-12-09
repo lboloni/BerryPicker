@@ -2,7 +2,9 @@
 
 Experimental code for the paper *Transfer Proprioception Across Embodiments*, which the group plans to submit to Robotics and Autonomous Systems (paper repository: `lboloni/paper-RAS2027-ProprioTransfer`).
 
-**Design:** `design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md` in the paper repository, from the whiteboard meeting of 2026-12-07. It has two steps:
+**The current designs (2026-12-09)** are in the paper repository, `design/`: `DESIGN-Datasets.md`, `DESIGN-Methods.md`, `DESIGN-Transfers.md`, `DESIGN-Distance.md`. The plan of the next runs on Norris is `design/PLAN-Norris-2026-12-09.md` there, with `design/PLAN-SegmentedDatasets.md`; its new code goes into `src/_experimental/_2026_12_10_norris_runs/`. Neither has run yet. The `PLAN-Norris.md` of this directory is the earlier plan, of the night of 2026-12-07; it ran.
+
+**The design this directory was written for:** `design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md` in the paper repository, from the whiteboard meeting of 2026-12-07. It has two steps:
 1. datasets with the pose in several representations: motor commands, joint angles, robot-specific IK parameters, end-effector pose;
 2. the search for a convincing positive result: an encoder trained on one robot that beats, on another robot, the random and average guesses, a generic pretrained encoder with a random projection, and an encoder trained on only about 100 target poses.
 
@@ -30,7 +32,7 @@ Experimental code for the paper *Transfer Proprioception Across Embodiments*, wh
   The smoke test passed on szenes (`BerryPicker-Flows/SelfVP_smoke_00`).
 - **Segmentation** (`segmentation_study.py`, `Segmentation_ContactSheets.ipynb`): the segmenters of `_2026_11_robot_segmentation` applied to every configuration. They are the median background, the U-Net and the YOLO26 trained on the AL5D, and SAM 3.1. The notebook shows contact sheets of the original and the segmented frames, the agreement with SAM 3.1, and the usefulness for proprioception (ridge regression on frozen VGG-19 features, on the robot itself and from sim to real). The saved run covers `al5d-real` and `al5d-oct-sim` only.
 - `check_access.py`: the first step on Norris. It checks the repositories, the packages, the GPU, the pack zip, the disk, and the internet locations of the datasets and the models (Hugging Face, PyTorch, Ultralytics, PyPI), and writes `check_access.json`.
-- `PLAN-Norris.md`: the plan for the full runs on Norris:
+- `PLAN-Norris.md`: the plan of the night of 2026-12-07 on Norris. It ran; the report is `results/NIGHT-REPORT-2026-12-08.md` in the paper repository. The code of that night (the transfers, R1, B4 and the segmentation variants in `selfvp_flow.py`) is still uncommitted on Norris; the new plan commits it in its phase 0. It covered:
   - the segmentation of every robot and the segmented packs;
   - the self study with and without segmentation, with all the baselines;
   - the five most promising transfers between robots, marked when they beat the generic encoder.
