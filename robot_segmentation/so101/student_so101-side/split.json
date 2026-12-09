@@ -1,0 +1,39 @@
+{
+  "pack_path": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks/ProprioTransfer/so101-svla-pickplace",
+  "train": [
+    "episode_00000",
+    "episode_00001",
+    "episode_00002",
+    "episode_00003",
+    "episode_00004",
+    "episode_00005",
+    "episode_00006",
+    "episode_00007",
+    "episode_00008",
+    "episode_00009",
+    "episode_00010",
+    "episode_00011",
+    "episode_00012",
+    "episode_00013",
+    "episode_00014",
+    "episode_00015"
+  ],
+  "val": [
+    "episode_00016",
+    "episode_00017",
+    "episode_00018",
+    "episode_00019"
+  ],
+  "test": [
+    "episode_00040",
+    "episode_00041",
+    "episode_00042",
+    "episode_00043",
+    "episode_00044",
+    "episode_00045",
+    "episode_00046",
+    "episode_00047",
+    "episode_00048",
+    "episode_00049"
+  ]
+}

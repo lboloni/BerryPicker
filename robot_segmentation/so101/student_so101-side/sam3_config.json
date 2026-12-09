@@ -1,0 +1,14 @@
+{
+  "kind": "sam3_direct",
+  "checkpoint": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_proprio_transfer/segmentation_models/sam3.1_multiplex.pt",
+  "prompt": "robot arm",
+  "conf": 0.25,
+  "imgsz": 644,
+  "camera_id": "side",
+  "backend": "ultralytics",
+  "selection_mode": "union",
+  "bg_match_threshold": 0.1,
+  "has_pcb_mask": false,
+  "has_bg_model": false,
+  "positive_boxes": null
+}

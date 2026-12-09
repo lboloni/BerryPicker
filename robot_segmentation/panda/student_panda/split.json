@@ -1,0 +1,15 @@
+{
+  "pack_path": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks/ProprioTransfer/panda-dream-freeform-shuffled",
+  "train": [
+    "shuffled_00",
+    "shuffled_01",
+    "shuffled_02"
+  ],
+  "val": [
+    "shuffled_03"
+  ],
+  "test": [
+    "shuffled_08",
+    "shuffled_09"
+  ]
+}

@@ -1,0 +1,2379 @@
+{
+  "arch": "yolo26_semantic",
+  "arch_kwargs": {
+    "weights_or_cfg": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_proprio_transfer/segmentation_models/yolo26n-seg.pt",
+    "decoder_channels": 32
+  },
+  "camera_id": "side",
+  "input_size": 256,
+  "best_val_confident_iou": 0.8410061173033858,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.3357707426465791,
+      "val_loss": 0.2946990467607975,
+      "val_confident_iou": 0.7807714609126326
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.24608989676524853,
+      "val_loss": 0.23740567080676556,
+      "val_confident_iou": 0.7390038842121853
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.20248885658280602,
+      "val_loss": 0.21891123987734318,
+      "val_confident_iou": 0.737862632402816
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.17083184472445784,
+      "val_loss": 0.1721192579716444,
+      "val_confident_iou": 0.794520269037915
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.14559277532429532,
+      "val_loss": 0.1495418082922697,
+      "val_confident_iou": 0.807540974102714
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.12766293718897062,
+      "val_loss": 0.12221812643110752,
+      "val_confident_iou": 0.7838617427499118
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.11459414455397375,
+      "val_loss": 0.11710196174681187,
+      "val_confident_iou": 0.8107483876210317
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.10565678055944114,
+      "val_loss": 0.09410780668258667,
+      "val_confident_iou": 0.8210494652337784
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.09845156967639923,
+      "val_loss": 0.09232194256037474,
+      "val_confident_iou": 0.8195510845082973
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.09110588991436465,
+      "val_loss": 0.08015256375074387,
+      "val_confident_iou": 0.8179362816795899
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.08714786814204578,
+      "val_loss": 0.07877836655825377,
+      "val_confident_iou": 0.8265740790085383
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.08546518200430377,
+      "val_loss": 0.07778611313551664,
+      "val_confident_iou": 0.8320130346781569
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.08240037925284484,
+      "val_loss": 0.07526925206184387,
+      "val_confident_iou": 0.8398431963345246
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.08096362316402896,
+      "val_loss": 0.07227914221584797,
+      "val_confident_iou": 0.8410061173033858
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.0810980555312387,
+      "val_loss": 0.07323369942605495,
+      "val_confident_iou": 0.8409552861301159
+    }
+  ],
+  "train_records": [
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "side",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00001",
+      "camera": "side",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00002",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00003",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00004",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00005",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00006",
+      "camera": "side",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00007",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00008",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00009",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00010",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00011",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00012",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00013",
+      "camera": "side",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00014",
+      "camera": "side",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00015",
+      "camera": "side",
+      "frame_idx": 56
+    }
+  ]
+}

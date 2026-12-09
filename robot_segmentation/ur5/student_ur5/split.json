@@ -1,0 +1,39 @@
+{
+  "pack_path": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks/ProprioTransfer/ur5-berkeley-autolab",
+  "train": [
+    "episode_00000",
+    "episode_00020",
+    "episode_00040",
+    "episode_00060",
+    "episode_00080",
+    "episode_00100",
+    "episode_00120",
+    "episode_00140",
+    "episode_00160",
+    "episode_00180",
+    "episode_00200",
+    "episode_00220",
+    "episode_00240",
+    "episode_00260",
+    "episode_00280",
+    "episode_00300"
+  ],
+  "val": [
+    "episode_00320",
+    "episode_00340",
+    "episode_00360",
+    "episode_00380"
+  ],
+  "test": [
+    "episode_00800",
+    "episode_00820",
+    "episode_00840",
+    "episode_00860",
+    "episode_00880",
+    "episode_00900",
+    "episode_00920",
+    "episode_00940",
+    "episode_00960",
+    "episode_00980"
+  ]
+}

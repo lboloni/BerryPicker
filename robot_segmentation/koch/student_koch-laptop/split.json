@@ -1,0 +1,24 @@
+{
+  "pack_path": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks/ProprioTransfer/koch-pickplace-lego",
+  "train": [
+    "episode_00000",
+    "episode_00002",
+    "episode_00004",
+    "episode_00006",
+    "episode_00008",
+    "episode_00010",
+    "episode_00012",
+    "episode_00014"
+  ],
+  "val": [
+    "episode_00016",
+    "episode_00018"
+  ],
+  "test": [
+    "episode_00040",
+    "episode_00042",
+    "episode_00044",
+    "episode_00046",
+    "episode_00048"
+  ]
+}

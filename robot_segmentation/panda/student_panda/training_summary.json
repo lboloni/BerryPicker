@@ -1,0 +1,3464 @@
+{
+  "arch": "yolo26_semantic",
+  "arch_kwargs": {
+    "weights_or_cfg": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_proprio_transfer/segmentation_models/yolo26n-seg.pt",
+    "decoder_channels": 32
+  },
+  "camera_id": "dev000",
+  "input_size": 256,
+  "best_val_confident_iou": 0.9434180453137544,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.3196216555578368,
+      "val_loss": 0.21634016335010528,
+      "val_confident_iou": 0.8353149142129486
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.19971953155029387,
+      "val_loss": 0.16981140971183778,
+      "val_confident_iou": 0.8615966745516481
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.14647492305153892,
+      "val_loss": 0.11737726430098215,
+      "val_confident_iou": 0.8665233821758436
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.11063771730377561,
+      "val_loss": 0.10504696468512217,
+      "val_confident_iou": 0.9234414111588835
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.08659436642414048,
+      "val_loss": 0.08223990350961685,
+      "val_confident_iou": 0.9203196744087236
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.07113926387613728,
+      "val_loss": 0.06631605575482051,
+      "val_confident_iou": 0.9310696772003797
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.05972635932266712,
+      "val_loss": 0.056088165193796155,
+      "val_confident_iou": 0.9288970542785803
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.05257098935544491,
+      "val_loss": 0.051075520118077596,
+      "val_confident_iou": 0.93922079814091
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.04748010573287805,
+      "val_loss": 0.044984034200509386,
+      "val_confident_iou": 0.9385023775997164
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.04359291165712334,
+      "val_loss": 0.04260673771301905,
+      "val_confident_iou": 0.9396451861585672
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.04119093414573442,
+      "val_loss": 0.038938422004381815,
+      "val_confident_iou": 0.9322853054544963
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.039529365354350636,
+      "val_loss": 0.03852481643358866,
+      "val_confident_iou": 0.9401128411953397
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.03856615766528107,
+      "val_loss": 0.03748342916369438,
+      "val_confident_iou": 0.9402036620020587
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.03824961886164688,
+      "val_loss": 0.03847295790910721,
+      "val_confident_iou": 0.9434180453137544
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.037827830850368456,
+      "val_loss": 0.03758093093832334,
+      "val_confident_iou": 0.9424435618368405
+    }
+  ],
+  "train_records": [
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 0
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 2
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 4
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 6
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 8
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 10
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 12
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 14
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 16
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 18
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 20
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 22
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 24
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 26
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 28
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 30
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 32
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 34
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 36
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 38
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 40
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 42
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 44
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 46
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 48
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 50
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 52
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 54
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 56
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 58
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 60
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 62
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 64
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 66
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 68
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 70
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 72
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 74
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 76
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 78
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 80
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 82
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 84
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 86
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 88
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 90
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 92
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 94
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 96
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 98
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 100
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 102
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 104
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 106
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 108
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 110
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 112
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 114
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 116
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 118
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 120
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 122
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 124
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 126
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 128
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 130
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 132
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 134
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 136
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 138
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 140
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 142
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 144
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 146
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 148
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 150
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 152
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 154
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 156
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 158
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 160
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 162
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 164
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 166
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 168
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 170
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 172
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 174
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 176
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 178
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 180
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 182
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 184
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 186
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 188
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 190
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 192
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 194
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 196
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 198
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 200
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 202
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 204
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 206
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 208
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 210
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 212
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 214
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 216
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 218
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 220
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 222
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 224
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 226
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 228
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 230
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 232
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 234
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 236
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 238
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 240
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 242
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 244
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 246
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 248
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 250
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 252
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 254
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 256
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 258
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 260
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 262
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 264
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 266
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 268
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 270
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 272
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 274
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 276
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 278
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 280
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 282
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 284
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 286
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 288
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 290
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 292
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 294
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 296
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 298
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 300
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 302
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 304
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 306
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 308
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 310
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 312
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 314
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 316
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 318
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 320
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 322
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 324
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 326
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 328
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 330
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 332
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 334
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 336
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 338
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 340
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 342
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 344
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 346
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 348
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 350
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 352
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 354
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 356
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 358
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 360
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 362
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 364
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 366
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 368
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 370
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 372
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 374
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 376
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 378
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 380
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 382
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 384
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 386
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 388
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 390
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 392
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 394
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 396
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 398
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 400
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 402
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 404
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 406
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 408
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 410
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 412
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 414
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 416
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 418
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 420
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 422
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 424
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 426
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 428
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 430
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 432
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 434
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 436
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 438
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 440
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 442
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 444
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 446
+    },
+    {
+      "episode": "shuffled_00",
+      "camera": "dev000",
+      "frame_idx": 448
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 0
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 2
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 4
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 6
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 8
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 10
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 12
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 14
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 16
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 18
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 20
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 22
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 24
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 26
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 28
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 30
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 32
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 34
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 36
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 38
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 40
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 42
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 44
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 46
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 48
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 50
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 52
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 54
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 56
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 58
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 60
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 62
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 64
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 66
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 68
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 70
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 72
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 74
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 76
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 78
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 80
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 82
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 84
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 86
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 88
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 90
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 92
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 94
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 96
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 98
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 100
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 102
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 104
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 106
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 108
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 110
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 112
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 114
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 116
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 118
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 120
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 122
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 124
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 126
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 128
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 130
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 132
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 134
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 136
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 138
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 140
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 142
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 144
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 146
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 148
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 150
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 152
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 154
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 156
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 158
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 160
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 162
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 164
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 166
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 168
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 170
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 172
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 174
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 176
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 178
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 180
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 182
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 184
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 186
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 188
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 190
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 192
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 194
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 196
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 198
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 200
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 202
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 204
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 206
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 208
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 210
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 212
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 214
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 216
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 218
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 220
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 222
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 224
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 226
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 228
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 230
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 232
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 234
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 236
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 238
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 240
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 242
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 244
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 246
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 248
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 250
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 252
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 254
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 256
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 258
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 260
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 262
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 264
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 266
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 268
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 270
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 272
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 274
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 276
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 278
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 280
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 282
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 284
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 286
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 288
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 290
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 292
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 294
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 296
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 298
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 300
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 302
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 304
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 306
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 308
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 310
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 312
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 314
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 316
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 318
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 320
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 322
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 324
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 326
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 328
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 330
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 332
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 334
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 336
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 338
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 340
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 342
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 344
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 346
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 348
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 350
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 352
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 354
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 356
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 358
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 360
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 362
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 364
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 366
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 368
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 370
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 372
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 374
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 376
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 378
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 380
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 382
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 384
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 386
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 388
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 390
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 392
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 394
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 396
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 398
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 400
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 402
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 404
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 406
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 408
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 410
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 412
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 414
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 416
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 418
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 420
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 422
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 424
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 426
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 428
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 430
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 432
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 434
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 436
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 438
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 440
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 442
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 444
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 446
+    },
+    {
+      "episode": "shuffled_01",
+      "camera": "dev000",
+      "frame_idx": 448
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 0
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 2
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 4
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 6
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 8
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 10
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 12
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 14
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 16
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 18
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 20
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 22
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 24
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 26
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 28
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 30
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 32
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 34
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 36
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 38
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 40
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 42
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 44
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 46
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 48
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 50
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 52
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 54
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 56
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 58
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 60
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 62
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 64
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 66
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 68
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 70
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 72
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 74
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 76
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 78
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 80
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 82
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 84
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 86
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 88
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 90
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 92
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 94
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 96
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 98
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 100
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 102
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 104
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 106
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 108
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 110
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 112
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 114
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 116
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 118
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 120
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 122
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 124
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 126
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 128
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 130
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 132
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 134
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 136
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 138
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 140
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 142
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 144
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 146
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 148
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 150
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 152
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 154
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 156
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 158
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 160
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 162
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 164
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 166
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 168
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 170
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 172
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 174
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 176
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 178
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 180
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 182
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 184
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 186
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 188
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 190
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 192
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 194
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 196
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 198
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 200
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 202
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 204
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 206
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 208
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 210
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 212
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 214
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 216
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 218
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 220
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 222
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 224
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 226
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 228
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 230
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 232
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 234
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 236
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 238
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 240
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 242
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 244
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 246
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 248
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 250
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 252
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 254
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 256
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 258
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 260
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 262
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 264
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 266
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 268
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 270
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 272
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 280
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 282
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 284
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 286
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 288
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 290
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 292
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 294
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 296
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 298
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 300
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 302
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 304
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 306
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 308
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 310
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 312
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 314
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 316
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 318
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 320
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 322
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 324
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 326
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 328
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 330
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 332
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 334
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 336
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 338
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 340
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 342
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 344
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 346
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 348
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 350
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 352
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 354
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 356
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 358
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 360
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 362
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 364
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 366
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 368
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 370
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 372
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 374
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 376
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 378
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 380
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 382
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 384
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 386
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 388
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 390
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 392
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 394
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 396
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 398
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 400
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 402
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 404
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 406
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 408
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 410
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 412
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 414
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 416
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 418
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 420
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 422
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 424
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 426
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 428
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 430
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 432
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 434
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 436
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 438
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 440
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 442
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 444
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 446
+    },
+    {
+      "episode": "shuffled_02",
+      "camera": "dev000",
+      "frame_idx": 448
+    }
+  ]
+}

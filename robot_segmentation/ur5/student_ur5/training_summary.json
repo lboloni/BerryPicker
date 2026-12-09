@@ -1,0 +1,4144 @@
+{
+  "arch": "yolo26_semantic",
+  "arch_kwargs": {
+    "weights_or_cfg": "/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_proprio_transfer/segmentation_models/yolo26n-seg.pt",
+    "decoder_channels": 32
+  },
+  "camera_id": "image",
+  "input_size": 256,
+  "best_val_confident_iou": 0.8698709086409703,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.33605768867567476,
+      "val_loss": 0.3002687692642212,
+      "val_confident_iou": 0.7504498900818439
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.21537555286697313,
+      "val_loss": 0.1894988715648651,
+      "val_confident_iou": 0.7926731063698331
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.165860886667289,
+      "val_loss": 0.14714206296664017,
+      "val_confident_iou": 0.8241474602564074
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.13552096120867074,
+      "val_loss": 0.13746467175392005,
+      "val_confident_iou": 0.8425770124596927
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.11335898979621775,
+      "val_loss": 0.11794949552187553,
+      "val_confident_iou": 0.8403367283721737
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.10133347470386356,
+      "val_loss": 0.11278275572336637,
+      "val_confident_iou": 0.8533404849055741
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.09615535011478499,
+      "val_loss": 0.13103275746107101,
+      "val_confident_iou": 0.8509558228637116
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.08777038884513519,
+      "val_loss": 0.09086864986098729,
+      "val_confident_iou": 0.8672912137134526
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.0790531871219476,
+      "val_loss": 0.09422553531252421,
+      "val_confident_iou": 0.8509307553465372
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.07461791595115382,
+      "val_loss": 0.0941916386095377,
+      "val_confident_iou": 0.8501331941475139
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.07353533548759479,
+      "val_loss": 0.08743729814887047,
+      "val_confident_iou": 0.8682264458399354
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.07112205773591995,
+      "val_loss": 0.09018138222969495,
+      "val_confident_iou": 0.8585872416639025
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.06910428536288879,
+      "val_loss": 0.08051609591795848,
+      "val_confident_iou": 0.8698709086409703
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.06719859061287899,
+      "val_loss": 0.08516889753249976,
+      "val_confident_iou": 0.8626429923708707
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.06800588687845305,
+      "val_loss": 0.0844618331354398,
+      "val_confident_iou": 0.8626770756423576
+    }
+  ],
+  "train_records": [
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00000",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00020",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00040",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00060",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00080",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 114
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 116
+    },
+    {
+      "episode": "episode_00100",
+      "camera": "image",
+      "frame_idx": 118
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00120",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00140",
+      "camera": "image",
+      "frame_idx": 114
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00160",
+      "camera": "image",
+      "frame_idx": 114
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00180",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 114
+    },
+    {
+      "episode": "episode_00200",
+      "camera": "image",
+      "frame_idx": 116
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00220",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00240",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00260",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 74
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 76
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 78
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 80
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 82
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 84
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 86
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 88
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 90
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 92
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 94
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 96
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 98
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 100
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 102
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 104
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 106
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 108
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 110
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 112
+    },
+    {
+      "episode": "episode_00280",
+      "camera": "image",
+      "frame_idx": 114
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 0
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 2
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 4
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 6
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 8
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 10
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 12
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 14
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 16
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 18
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 20
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 22
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 24
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 26
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 28
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 30
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 32
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 34
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 36
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 38
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 40
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 42
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 44
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 46
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 48
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 50
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 52
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 54
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 56
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 58
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 60
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 62
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 64
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 66
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 68
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 70
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 72
+    },
+    {
+      "episode": "episode_00300",
+      "camera": "image",
+      "frame_idx": 74
+    }
+  ]
+}

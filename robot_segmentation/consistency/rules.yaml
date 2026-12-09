@@ -1,0 +1,70 @@
+# What "the robot" is, per configuration (PLAN-ConsistentSegmentation.md). Coordinates are
+# fractions of the image: x to the right, y down. Each entry says why.
+#   static_include: the static pixels of the mask (temporal std < 6) keep their majority
+#                   label (true: the base is visible and part of the robot), or are never the
+#                   robot (false: the base is outside the frame; what is static is scenery)
+#   static_per_episode: the camera or the scene changes between episodes (step 0), so the
+#                   real-time static map is computed from the first 30 frames of each episode
+#   exclude:        polygons that are never the robot
+#   exclude_pcb:    the AL5D circuit board, from pcb_mask.npz of the night
+#   objects:        text prompts of objects that are never the robot, even held (offline only)
+#   keep:           which connected components stay: "large" (default: every component of at
+#                   least 0.5 % of the image, the largest, and those on the core, the pixels in the
+#                   mask in > 80 % of the frames), "edge_left" (those touching the left border)
+#   static_std:     the threshold of the static pixels (default 6 gray levels)
+al5d-real:
+  static_include: true      # the base is in view and part of the robot
+  static_per_episode: false # medians of the episodes correlate >= 0.94
+  exclude_pcb: true         # the circuit board next to the base: consistent, but not the robot
+  exclude: []
+  objects: []
+al5d-oct-sim:
+  static_include: true
+  static_per_episode: false
+  exclude: []
+  objects: []
+so101-side:
+  static_include: true      # the base must be in every frame (SAM 3.1 dropped it)
+  static_per_episode: false # medians >= 0.95
+  exclude: []
+  objects: ["small red block"]  # the red brick, in the mask whenever it is held ("lego brick" also took robot parts and a box)
+koch-laptop:
+  static_include: true      # the base, behind the links
+  static_per_episode: true  # medians down to 0.64: bricks and the operator change per episode
+  exclude:
+    - [[0.90, 0.25], [1.0, 0.25], [1.0, 0.80], [0.90, 0.80]]   # the second arm at the right edge
+    - [[0.0, 0.25], [0.10, 0.25], [0.10, 0.50], [0.0, 0.50]]   # the objects at the left edge
+  objects: ["yellow brick"] # the yellow bricks, held or on the table ("lego brick" took the Lego baseplate: 48 % of the image)
+aloha-high:
+  static_include: false     # the arm bases are outside the frame; static = the coffee machine, the table
+  static_per_episode: false # medians >= 0.91
+  exclude: []               # no polygon: the arms cross the middle when they reach
+  keep: edge_left           # step 0b: the left arm moves the image-left half (corr 0.73, right half -0.08),
+                            # and it enters from the left border; the right arm is dropped this way
+  objects: []
+panda:
+  static_include: true      # the pedestal
+  static_per_episode: false # medians >= 0.96
+  exclude: []
+  objects: []
+g1:
+  static_include: true      # majority vote: the torso and head are in the mask in few frames, so they
+                            # go; "never" (false) cut the arm, which is white on white and barely
+                            # changes its pixels when it moves
+  static_per_episode: false # medians >= 0.99
+  static_std: 1.0           # a noise-free render: the torso has std ~0, while the white arm moving
+                            # over white changes its pixels a little, but more than 1
+  exclude:                  # the parts of the body the left arm never reaches (the medians and
+                            # the mask frequency, 10 episodes); the middle of the torso, which the
+                            # arm passes in front of, cannot be cut this way
+    - [[0.60, 0.0], [0.92, 0.0], [0.92, 0.17], [0.60, 0.17]]    # the head
+    - [[0.60, 0.80], [0.92, 0.80], [0.92, 1.0], [0.60, 1.0]]    # the legs
+    - [[0.85, 0.38], [0.92, 0.38], [0.92, 0.80], [0.85, 0.80]]  # the back of the torso, below and right of the shoulder
+  objects: []
+ur5:
+  static_include: true      # majority vote. The "upright" at the right is the UR5's own upper-arm
+                            # link (UR logo; pixel std as high as the forearm's), and the blue disc
+                            # below it a joint cap: both are the robot and must stay in every frame
+  static_per_episode: true  # medians down to 0.77: the objects change per episode
+  exclude: []
+  objects: []
