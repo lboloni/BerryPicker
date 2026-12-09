@@ -5,7 +5,7 @@ The summary of a VLM proprioception comparison run: SUMMARY.md with the figures
 embedded as PNG (relative links), and SUMMARY.pdf, the same document with the
 pictures, made with markdown-pdf (pip only: PyMuPDF and markdown-it-py; no LaTeX).
 
-For every target (paper repository, design/DESIGN-VLM-Evaluation.md):
+For every target (paper repository, design/historic/DESIGN-VLM-Evaluation.md):
 - the estimators: the mean normalized RMSE over the fields, its spread over the
   seeds, the ratios to the mean of the training set and to the better R1, and the
   copy rate and the stand-in scores of the VLMs;

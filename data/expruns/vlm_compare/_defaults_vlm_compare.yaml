@@ -5,5 +5,5 @@
 input-to-notebook:
   - _experimental/_2026_12_08_vlm_proprioception/Compare_VLM.ipynb
 # the paired ratios: [numerator, denominator, question] estimator (condition) IDs; SUCCESS when
-# the ratio is below 1 in the mean over the seeds and in every seed (design/DESIGN-VLM-Evaluation.md)
+# the ratio is below 1 in the mean over the seeds and in every seed (design/historic/DESIGN-VLM-Evaluation.md)
 pairs: []

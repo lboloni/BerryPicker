@@ -13,7 +13,7 @@
 
 The runs are `PLAN-VLMComparison-Norris.md` and `PLAN-VLMTransfer-Norris.md` in the same folder. `select_examples.py` here is the comparison of the selection methods of `DESIGN-VLM-ExampleSelection.md`.
 
-**Origin:** idea 2 of the whiteboard of 2026-12-08 in Cluj: *"Regular latents don't transfer, but LLM context does (?)"*. The idea is transcribed in the paper repository, `paper-RAS2027-ProprioTransfer/design/IDEA-2026-12-08-2-VLMContextTransfer.md`. The night run of 2026-12-08 found that no encoder trained on one robot beats the generic encoder R1 on another (`paper-RAS2027-ProprioTransfer/results/night_2026-12-08/RESULTS.md`).
+**Origin:** idea 2 of the whiteboard of 2026-12-08 in Cluj: *"Regular latents don't transfer, but LLM context does (?)"*. The idea is transcribed in the paper repository, `paper-RAS2027-ProprioTransfer/design/historic/IDEA-2026-12-08-2-VLMContextTransfer.md`. The night run of 2026-12-08 found that no encoder trained on one robot beats the generic encoder R1 on another (`paper-RAS2027-ProprioTransfer/results/night_2026-12-08/RESULTS.md`).
 
 **The method.** A vision-language model (VLM) is shown a small number of labelled examples: images of a robot, each with its pose values. It is then asked for the pose in one new image. There is no training and no encoder or regressor. The pose is estimated in context, one image per query.
 
@@ -318,7 +318,7 @@ New folder `src/_experimental/_2026_12_08_vlm_proprioception/`, following `_2026
 
 ## Implementation status of the best-practice designs (S0b, 2026-12-08)
 
-Step S0b of `paper-RAS2027-ProprioTransfer/design/PLAN-VLMComparison-Norris.md` is implemented:
+Step S0b of `paper-RAS2027-ProprioTransfer/design/historic/PLAN-VLMComparison-Norris.md` is implemented:
 
 | Item | Where |
 |---|---|

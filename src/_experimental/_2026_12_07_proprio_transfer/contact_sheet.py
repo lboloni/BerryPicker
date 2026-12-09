@@ -1,7 +1,7 @@
 """Contact sheets of the robots of the ProprioTransfer paper.
 
 For each robot: sample frames in different poses, each with its position at
-the representation levels of the paper (design/DESIGN-RedesignedPaper-Cluj-2026-12.md):
+the representation levels of the paper (design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md):
 - L0 motor commands (servo pulses);
 - L1 joint angles;
 - L2 robot-specific IK parameters;

@@ -2,7 +2,7 @@
 
 **Status:** implemented (2026-12-07); the smoke test passed on szenes (`BerryPicker-Flows/SelfVP_smoke_00`). The full runs are planned for Norris in `PLAN-Norris.md`.
 
-**Goal.** For each robot, each camera configuration and each representation level of the ProprioTransfer redesign (L0 motor commands, L1 joint angles, L2 IK parameters, L3 end-effector pose; `design/DESIGN-RedesignedPaper-Cluj-2026-12.md` in the paper repository), train visual proprioception on the robot itself and measure the error along every dimension of that representation. Four estimators are compared:
+**Goal.** For each robot, each camera configuration and each representation level of the ProprioTransfer redesign (L0 motor commands, L1 joint angles, L2 IK parameters, L3 end-effector pose; `design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md` in the paper repository), train visual proprioception on the robot itself and measure the error along every dimension of that representation. Four estimators are compared:
 
 | Estimator | What it is |
 |---|---|

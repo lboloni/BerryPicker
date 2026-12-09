@@ -7,7 +7,7 @@ them into an end-effector pose with the fields of ``WidowXPose``
 (x, y, z, roll, pitch, yaw) plus the gripper opening, in metres and radians.
 
 The plan is in the paper repository (paper-RAS2027-ProprioTransfer),
-``design/DESIGN-RedesignedPaper-Cluj-2026-12.md``, section "Plan: the
+``design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md``, section "Plan: the
 end-effector pose of the AL5D".
 
 The module does not import BerryPicker. It reads the field dictionaries as

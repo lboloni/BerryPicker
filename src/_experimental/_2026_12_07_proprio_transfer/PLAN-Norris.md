@@ -57,7 +57,7 @@ python check_access.py --out <flows_path>/ProprioTransfer_norris_00 --repos ~/WO
 - `PLAN-SelfVisualProprioception.md`: the self flow, implemented, smoke test passed on szenes;
 - `segmentation_study.py`, `Segmentation_ContactSheets.ipynb`: the segmentation study, run on szenes for `al5d-real` and `al5d-oct-sim`;
 - `_2026_12_07_lerobot_import/`: the importer of LeRobot datasets, used for the SO-101;
-- in the paper repository: `design/DESIGN-RedesignedPaper-Cluj-2026-12.md` (the baselines B1–B4 and the protocol) and `design/DESIGN-GuessingWhichCouldWork.md` (which transfers could work).
+- in the paper repository: `design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md` (the baselines B1–B4 and the protocol) and `design/historic/DESIGN-GuessingWhichCouldWork.md` (which transfers could work).
 
 ## The rules of the experiments
 

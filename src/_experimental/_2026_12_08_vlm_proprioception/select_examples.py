@@ -1,5 +1,5 @@
 """Compare the ways of choosing the N in-context examples of the VLM by their stand-in scores
-(paper repository, design/DESIGN-VLM-ExampleSelection.md), for the configuration, level and
+(paper repository, design/historic/DESIGN-VLM-ExampleSelection.md), for the configuration, level and
 frame_step of a vlm_proprioception run of a flow: random (20 seeds), kmedoids on all the
 training frames, and, for each given seed, the random, kmedoids (on the 80% subsample of the
 seed) and pose_spread sets of the stages.

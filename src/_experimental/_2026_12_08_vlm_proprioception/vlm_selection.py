@@ -2,7 +2,7 @@
 vlm_selection.py
 
 The choice of the N labelled examples in the context of the VLM
-(paper-RAS2027-ProprioTransfer/design/DESIGN-VLM-ExampleSelection.md):
+(paper-RAS2027-ProprioTransfer/design/historic/DESIGN-VLM-ExampleSelection.md):
 - random: kshot_rows(n, N, seed), the examples of the P0 runs;
 - kmedoids (the default): k-medoids on the ImageNet ViT-B/16 features of the
   training images, on a random 80% of the training frames drawn with the seed;

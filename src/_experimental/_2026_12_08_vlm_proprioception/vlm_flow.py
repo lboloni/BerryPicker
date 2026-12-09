@@ -11,7 +11,7 @@ writes into the flow workspace:
 - one vlm_proprioception stage per VLM backend (vlm) and number of examples
   (n_examples) in the context, on the same test frames (the same frame_step);
   or, with vlm_conditions, one stage per condition and seed of the condition,
-  after all the baselines (paper repository, design/PLAN-VLMComparison-Norris.md);
+  after all the baselines (paper repository, design/historic/PLAN-VLMComparison-Norris.md);
 - one vlm_compare run over all of them.
 
 The robot description of a configuration and level is prompts/robots/<configuration>_<level>.md.

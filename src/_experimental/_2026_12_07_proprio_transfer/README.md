@@ -2,7 +2,7 @@
 
 Experimental code for the paper *Transfer Proprioception Across Embodiments*, which the group plans to submit to Robotics and Autonomous Systems (paper repository: `lboloni/paper-RAS2027-ProprioTransfer`).
 
-**Design:** `design/DESIGN-RedesignedPaper-Cluj-2026-12.md` in the paper repository, from the whiteboard meeting of 2026-12-07. It has two steps:
+**Design:** `design/historic/DESIGN-RedesignedPaper-Cluj-2026-12.md` in the paper repository, from the whiteboard meeting of 2026-12-07. It has two steps:
 1. datasets with the pose in several representations: motor commands, joint angles, robot-specific IK parameters, end-effector pose;
 2. the search for a convincing positive result: an encoder trained on one robot that beats, on another robot, the random and average guesses, a generic pretrained encoder with a random projection, and an encoder trained on only about 100 target poses.
 
