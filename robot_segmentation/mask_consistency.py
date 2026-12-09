@@ -6,7 +6,8 @@ the share of them that flicker (included in 10-90 % of the frames), and the fram
 change of the included static area."""
 import pathlib, sys, json
 import numpy as np, cv2
-D = pathlib.Path("/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks/ProprioTransfer")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "consistency"))
+from common import DEMOPACKS as D  # noqa: E402
 CFG = {"al5d-real": ("random-both-cameras-video", "dev2"), "al5d-oct-sim": ("al5d-simandreal-random-video", "dev039"),
        "so101-side": ("so101-svla-pickplace", "side"), "koch-laptop": ("koch-pickplace-lego", "laptop"),
        "aloha-high": ("aloha-static-coffee-left", "high"), "panda": ("panda-dream-freeform-shuffled", "dev000"),

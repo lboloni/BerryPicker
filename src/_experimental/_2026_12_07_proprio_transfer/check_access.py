@@ -98,7 +98,10 @@ def run_all(repo_dirs):
 
     @check(f"Free disk (at least {MIN_FREE_GB} GB)", True, "free space, or point flows_path to another disk")
     def _():
-        free = shutil.disk_usage(PACK_ZIP.parent if PACK_ZIP.parent.exists() else "/").free / 1e9
+        import yaml
+        main = yaml.safe_load(open(pathlib.Path.home() / ".config/BerryPicker/mainsettings.yaml"))
+        flows = yaml.safe_load(open(pathlib.Path(main["configpath"]).expanduser()))["flows_path"]
+        free = shutil.disk_usage(pathlib.Path(flows).expanduser()).free / 1e9
         if free < MIN_FREE_GB:
             raise RuntimeError(f"{free:.0f} GB free")
         return f"{free:.0f} GB free"

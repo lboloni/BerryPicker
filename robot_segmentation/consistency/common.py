@@ -5,10 +5,19 @@ import pathlib
 
 import cv2
 import numpy as np
+import yaml
 
-DEMOPACKS = pathlib.Path("/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Demopacks/ProprioTransfer")
-FLOWS = pathlib.Path("/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_proprio_transfer")
-MODELS = FLOWS / "segmentation_models"
+
+def setting(key):
+    """A path of this machine's BerryPicker settings (~/.config/BerryPicker/mainsettings.yaml)."""
+    main = yaml.safe_load(open(pathlib.Path.home() / ".config/BerryPicker/mainsettings.yaml"))
+    settings = yaml.safe_load(open(pathlib.Path(main["configpath"]).expanduser()))
+    return pathlib.Path(settings[key]).expanduser()
+
+
+DEMOPACKS = setting("demopacks_path") / "ProprioTransfer"
+FLOWS = setting("flows_path")
+MODELS = setting("segmentation_models_path")
 WORK = FLOWS / "robot_segmentation_work"   # large intermediate files (not in git)
 HERE = pathlib.Path(__file__).resolve().parent
 BERRYPICKER_SRC = HERE.parents[1] / "src"
