@@ -47,9 +47,11 @@ def keep_moving(states, min_change):
 
 def convert(dataset: LeRobotDataset, pack_dir, episodes, cameras, fps=10, size=256,
             robot_exp="robot_so101", robot_run="follower_00", comment="", units="",
-            min_change=0.0):
+            min_change=0.0, rename=None):
     """Write the pack. ``cameras`` maps the dataset's video keys to BerryPicker
-    camera names, e.g. {"observation.images.side": "side"}. Returns a summary."""
+    camera names, e.g. {"observation.images.side": "side"}. ``rename`` maps the
+    dataset's joint names to the names written (e.g. the Koch's motor_0 ->
+    shoulder_pan); it is recorded in the pack yaml. Returns a summary."""
     pack_dir = pathlib.Path(pack_dir)
     if pack_dir.exists() and any(pack_dir.iterdir()):
         raise FileExistsError(f"{pack_dir} exists and is not empty")
@@ -58,8 +60,9 @@ def convert(dataset: LeRobotDataset, pack_dir, episodes, cameras, fps=10, size=2
     if abs(step - round(step)) > 1e-6:
         raise ValueError(f"the dataset rate {dataset.fps} is not a multiple of {fps}")
     step = int(round(step))
-    state_names = [_short(n) for n in dataset.names("observation.state")]
-    action_names = [_short(n) for n in dataset.names("action")] \
+    rename = rename or {}
+    state_names = [rename.get(_short(n), _short(n)) for n in dataset.names("observation.state")]
+    action_names = [rename.get(_short(n), _short(n)) for n in dataset.names("action")] \
         if "action" in dataset.info["features"] else None
 
     demo_dirs, all_states, kept_index = {}, [], {}
@@ -134,7 +137,8 @@ def convert(dataset: LeRobotDataset, pack_dir, episodes, cameras, fps=10, size=2
             "units": units,
             "every_kth_frame": step,
             "min_change": min_change,
-            "imported": datetime.date.today().isoformat(),
+            "renamed_joints": dict(rename),
+            "imported":datetime.date.today().isoformat(),
             "made_by": "src/_experimental/_2026_12_07_lerobot_import/to_demopack.py",
         },
     }

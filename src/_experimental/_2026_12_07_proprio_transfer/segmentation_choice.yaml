@@ -1,0 +1,27 @@
+# The segmenter of each configuration (PLAN-Norris.md, B4 and B5), used by
+# build_segmented_packs.py. offline: the segmenter of the source frames, chosen
+# for quality; realtime: the segmenter of the target frames, which must run at
+# 10 Hz or faster on one GPU (rule 2). realtime is only used for the targets.
+#
+# The segmenters:
+#   sam3       SAM 3.1 with the prompt of segmentation_study.CONFIGS; an empty
+#              mask is replaced by the mask of the nearest earlier frame
+#   yolo_al5d  the YOLO26 student of the AL5D (B4a), <segmentation_models_path>/al5d_dev2
+#   yolo_own   a YOLO26 student trained on SAM 3.1 labels of the configuration's
+#              sp_training frames (B4), <segmentation_models_path>/<configuration>
+#
+# These are the defaults of the plan. When the segmentation study (B4)
+# contradicts a default, the study wins: change the entry and write the reason
+# next to it.
+configs:
+  al5d-real: {offline: yolo_al5d, realtime: yolo_al5d}
+  al5d-oct-sim: {offline: yolo_al5d, realtime: yolo_al5d}
+  so101-side: {offline: sam3, realtime: yolo_own}
+  koch-laptop: {offline: sam3, realtime: yolo_own}
+  aloha-high: {offline: sam3, realtime: yolo_own}
+  panda: {offline: sam3, realtime: yolo_own}
+  g1: {offline: sam3, realtime: yolo_own}
+  ur5: {offline: sam3, realtime: yolo_own}
+# the configurations that are targets of T1-T5 or of the reserve: they also get
+# the real-time segmented video
+targets: [so101-side, koch-laptop, al5d-real, panda, ur5]

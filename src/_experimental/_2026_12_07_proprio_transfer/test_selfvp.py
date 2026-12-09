@@ -101,5 +101,131 @@ class TestLevelRunsCoverData(unittest.TestCase):
                 self.assertLessEqual(normalized.max(), 1.0)
 
 
+class TestSelfVPFlowPartA(unittest.TestCase):
+    """The R1 and transfer stages and pending_only of SelfVPFlow (PLAN-Norris.md, A1),
+    generated into a temporary flow workspace. The packs are not imported: the
+    groups are set directly."""
+
+    def setUp(self):
+        import tempfile
+        from exp_run_config import Config
+        from flow import setup_flow
+        from selfvp_flow import FAMILIES
+        self.saved = Config().get_exprun_path(), Config().get_results_path()
+        self.tmp = tempfile.TemporaryDirectory()
+        setup_flow("selfvp_test", FAMILIES, flows_path=self.tmp.name)
+
+    def tearDown(self):
+        from exp_run_config import Config
+        Config().set_exprun_path(self.saved[0])
+        Config().set_results_path(pathlib.Path(self.saved[1]).expanduser())
+        self.tmp.cleanup()
+
+    def builder(self, **params):
+        from selfvp_flow import SelfVPFlow
+        p = {"flow_name": "selfvp_test", "datasets_run": "proprio_transfer_szenes",
+             "configs": ["al5d-real", "so101-side", "al5d-oct-sim"], "levels": ["L1"], "encoders": ["vgg19"],
+             "seeds": [0], "k_shots": [100, None], "frame_step": 2, "epochs_sp": 1, "sp_max_demos": None,
+             "regressor_steps": 10, "creation_style": "exist-ok", "r1": ["vgg19"],
+             "transfers": [["so101-side", "al5d-real", "L1"], ["al5d-real", "so101-side", "L1"]]}
+        p.update(params)
+        builder = SelfVPFlow(p)
+        groups = {g: [f"{g}_{i}" for i in range(2)] for g in
+                  ["sp_training", "sp_validation", "vp_training", "vp_testing"]}
+        builder.selections = {c["pack"]: groups for c in builder.configs.values()}
+        return builder
+
+    def test_stages(self):
+        builder = self.builder()
+        entries, compare_run = builder.build()
+        runs = [e["run"] for e in entries]
+        self.assertEqual(len(runs), len(set(runs)))  # every encoder trained once
+        self.assertEqual(sum(r.startswith("pt_vgg19") for r in runs), 3)
+        self.assertIn("selfvp_r1-vgg19_al5d-real_L1_s0", runs)
+        transfer = "selfvp_transfer_vgg19_so101-side_to_al5d-real_L1_s0"
+        self.assertLess(runs.index("pt_vgg19_128_so101-side_L1_s0"), runs.index(transfer))
+        self.assertEqual(builder.cells[transfer],
+                         {"config": "al5d-real", "level": "L1", "encoder": "transfer-vgg19-from-so101-side",
+                          "seed": 0})
+        from exp_run_config import Config
+        exp = Config().get_experiment("visual_proprioception_transfer", transfer, create_data_dir=False)
+        self.assertEqual(exp["sp_run"], "pt_vgg19_128_so101-side_L1_s0")
+        self.assertEqual(exp["robot_run"], "al5d_real_L1")  # the target's labels
+        self.assertEqual(exp["testing_data"][0], ["random-both-cameras-video", "vp_testing_0", "dev2"])
+        r1 = Config().get_experiment("visual_proprioception_transfer", "selfvp_r1-vgg19_so101-side_L1_s0",
+                                     create_data_dir=False)
+        self.assertEqual((r1["sp_experiment"], r1["sp_run"]),
+                         ("sensorprocessing_random_projection_cnn", "rp_vgg19_pool4_128_s0"))
+        self.assertEqual(runs[-2], compare_run)
+        self.assertEqual(entries[-1]["experiment"], "selfvp_transfer_compare")
+
+    def test_phased(self):
+        builder = self.builder()
+        entries, compare_run = builder.build()
+        phased = builder.phased()
+        self.assertEqual(sorted(e["run"] for e in phased), sorted(e["run"] for e in entries))
+        phases = [e.get("phase") for e in phased]
+        self.assertEqual(phases, sorted(phases[:-2], key=["sp", "vp"].index) + [None, None])
+        self.assertEqual(phases.count("sp"), 3)
+        self.assertEqual(phased[-2]["run"], compare_run)
+
+    def norris(self, **params):
+        values = {"datasets_run": "proprio_transfer_norris", "r1": [], "transfers": [],
+                  "configs": ["koch-laptop", "koch-laptop-seg", "so101-side", "so101-side-seg", "so101-side-segrt"]}
+        return self.builder(**dict(values, **params))
+
+    def test_rule_2(self):
+        allowed = [["koch-laptop", "so101-side", "L1"], ["koch-laptop-seg", "so101-side", "L1"],
+                   ["koch-laptop-seg", "so101-side-segrt", "L1"]]
+        entries, _ = self.norris(transfers=allowed).build()
+        runs = [e["run"] for e in entries]
+        self.assertIn("selfvp_transfer_vgg19_koch-laptop-seg_to_so101-side-segrt_L1_s0", runs)
+        for refused in [["koch-laptop", "so101-side-segrt", "L1"],  # cluttered source, segmented target
+                        ["koch-laptop-seg", "so101-side-seg", "L1"]]:  # offline segmentation as a target
+            with self.subTest(transfer=refused), self.assertRaises(ValueError):
+                self.norris(transfers=[refused]).build()
+
+    def test_seg_self_and_b4(self):
+        builder = self.norris(seg_self=[["so101-side-seg", "so101-side", "L1"],
+                                        ["so101-side-seg", "so101-side-segrt", "L1"]], b4=["so101-side"])
+        entries, _ = builder.build()
+        runs = [e["run"] for e in entries]
+        self.assertIn("selfvp_self_vgg19_so101-side-seg_to_so101-side_L1_s0", runs)
+        self.assertEqual(builder.cells["selfvp_b4-vgg19_so101-side_L1_s0"]["encoder"], "B4-vgg19")
+        from exp_run_config import Config
+        b4 = Config().get_experiment("sensorprocessing_propriotuned_cnn", "pt_vgg19_128_so101-side_L1_k100_s0",
+                                     create_data_dir=False)
+        self.assertEqual(b4["training_frames"], 100)
+        self.assertEqual(b4["training_data"],
+                         Config().get_experiment("sensorprocessing_propriotuned_cnn", "pt_vgg19_128_so101-side_L1_s0",
+                                                 create_data_dir=False)["training_data"])
+        with self.assertRaises(ValueError):  # seg_self stays on its camera
+            self.norris(configs=["so101-side-seg", "koch-laptop"],
+                        seg_self=[["so101-side-seg", "koch-laptop", "L1"]]).build()
+
+    def test_same_robot_refused(self):
+        with self.assertRaises(ValueError):
+            self.builder(transfers=[["al5d-oct-sim", "al5d-real", "L1"]]).build()
+
+    def test_pending_only(self):
+        from exp_run_config import Config
+        done = "pt_vgg19_128_so101-side_L1_s0"
+        path = pathlib.Path(Config().get_results_path(), "sensorprocessing_propriotuned_cnn", done)
+        path.mkdir(parents=True)
+        yaml.dump({Config.TIME_DONE: "now"}, open(path / "exprun.yaml", "w"))
+        # a started stage without time_done is still pending
+        started = pathlib.Path(Config().get_results_path(), "visual_proprioception_transfer",
+                               "selfvp_r1-vgg19_al5d-real_L1_s0")
+        started.mkdir(parents=True)
+        yaml.dump({"run": "started"}, open(started / "exprun.yaml", "w"))
+        builder = self.builder(pending_only=True)
+        entries, compare_run = builder.build()
+        runs = [e["run"] for e in entries]
+        self.assertNotIn(done, runs)
+        self.assertIn("selfvp_r1-vgg19_al5d-real_L1_s0", runs)
+        self.assertEqual(runs[-2], compare_run)  # the comparisons always rerun
+        self.assertEqual(len(builder.all_entries), len(entries) + 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,160 @@
+# The configurations of the ProprioTransfer runs on Norris (src/_experimental/
+# _2026_12_07_proprio_transfer/PLAN-Norris.md): the configurations of
+# proprio_transfer_szenes.yaml and the new robots (Koch, ALOHA, UR5).
+# A configuration is a pack of <demopacks_path>/ProprioTransfer and a camera;
+# levels maps each representation level to its robot exp/run.
+packs: {}
+configs:
+  # the real AL5D, March 2025; L0, L1, L2 recorded, L3 computed
+  al5d-real:
+    pack: ProprioTransfer/random-both-cameras-video
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  # the AL5D of October 2025, simulator view dev039; L1 and L3 computed from L2
+  al5d-oct-sim:
+    pack: ProprioTransfer/al5d-simandreal-random-video
+    camera: dev039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  # the same motion, physical camera devR039
+  al5d-oct-real:
+    pack: ProprioTransfer/al5d-simandreal-random-video
+    camera: devR039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  panda:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
+  g1:
+    pack: ProprioTransfer/g1-left-arm-freeform
+    camera: dev000
+    levels:
+      L1: [robot_g1, left_arm]
+  hand:
+    pack: ProprioTransfer/inspire-hand-freeform-6dof
+    camera: dev000
+    levels:
+      L1: [robot_inspire_hand, hand_6dof]
+  so101-side:
+    pack: ProprioTransfer/so101-svla-pickplace
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
+  so101-up:
+    pack: ProprioTransfer/so101-svla-pickplace
+    camera: up
+    levels:
+      L1: [robot_levels, so101_L1]
+  # the Koch v1.1 of lerobot/koch_pick_place_5_lego; L1 recorded, in degrees
+  koch-laptop:
+    pack: ProprioTransfer/koch-pickplace-lego
+    camera: laptop
+    levels:
+      L1: [robot_levels, koch_L1]
+  koch-phone:
+    pack: ProprioTransfer/koch-pickplace-lego
+    camera: phone
+    levels:
+      L1: [robot_levels, koch_L1]
+  # the static ALOHA of lerobot/aloha_static_coffee: the left arm (ViperX 300), L1 recorded, in radians
+  aloha-high:
+    pack: ProprioTransfer/aloha-static-coffee-left
+    camera: high
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  aloha-low:
+    pack: ProprioTransfer/aloha-static-coffee-left
+    camera: low
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  # the UR5 of lerobot/berkeley_autolab_ur5: the recorded end-effector pose only (L3)
+  ur5:
+    pack: ProprioTransfer/ur5-berkeley-autolab
+    camera: image
+    levels:
+      L3: [robot_levels, ur5_L3]
+  # the segmented frames (PLAN-Norris.md, B5; build_segmented_packs.py): <configuration>-seg is
+  # the offline segmentation (sources), <configuration>-segrt the real-time one (targets)
+  al5d-real-seg:
+    pack: ProprioTransfer/random-both-cameras-video-seg
+    camera: dev2_offline
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  al5d-real-segrt:
+    pack: ProprioTransfer/random-both-cameras-video-seg
+    camera: dev2_realtime
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  al5d-oct-sim-seg:
+    pack: ProprioTransfer/al5d-simandreal-random-video-seg
+    camera: dev039_offline
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  so101-side-seg:
+    pack: ProprioTransfer/so101-svla-pickplace-seg
+    camera: side_offline
+    levels:
+      L1: [robot_levels, so101_L1]
+  so101-side-segrt:
+    pack: ProprioTransfer/so101-svla-pickplace-seg
+    camera: side_realtime
+    levels:
+      L1: [robot_levels, so101_L1]
+  koch-laptop-seg:
+    pack: ProprioTransfer/koch-pickplace-lego-seg
+    camera: laptop_offline
+    levels:
+      L1: [robot_levels, koch_L1]
+  koch-laptop-segrt:
+    pack: ProprioTransfer/koch-pickplace-lego-seg
+    camera: laptop_realtime
+    levels:
+      L1: [robot_levels, koch_L1]
+  aloha-high-seg:
+    pack: ProprioTransfer/aloha-static-coffee-left-seg
+    camera: high_offline
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  panda-seg:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled-seg
+    camera: dev000_offline
+    levels:
+      L1: [robot_franka, panda]
+  panda-segrt:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled-seg
+    camera: dev000_realtime
+    levels:
+      L1: [robot_franka, panda]
+  g1-seg:
+    pack: ProprioTransfer/g1-left-arm-freeform-seg
+    camera: dev000_offline
+    levels:
+      L1: [robot_g1, left_arm]
+  ur5-seg:
+    pack: ProprioTransfer/ur5-berkeley-autolab-seg
+    camera: image_offline
+    levels:
+      L3: [robot_levels, ur5_L3]
+  ur5-segrt:
+    pack: ProprioTransfer/ur5-berkeley-autolab-seg
+    camera: image_realtime
+    levels:
+      L3: [robot_levels, ur5_L3]

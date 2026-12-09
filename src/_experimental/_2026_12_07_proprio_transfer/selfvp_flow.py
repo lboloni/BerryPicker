@@ -13,6 +13,24 @@ seed, SelfVPFlow writes into the flow workspace:
   mean and median baselines;
 - one selfvp_compare run over all the regressor stages.
 
+Optionally (PLAN-Norris.md, Part A):
+- r1: the generic encoders R1 (random projection of VGG-19 or ViT features)
+  as regressor stages on every (configuration, level, seed);
+- transfers: [source, target, level] triples; the regressor stage on the
+  target uses the source's own encoder. Source and target must be different
+  robots (the robot is the configuration name up to the first "-");
+- pending_only: the queue keeps only the stages whose results have no
+  time_done, and the comparison; all_entries keeps the full queue.
+- b4: configurations that also get B4, the own encoder trained on 100 of
+  their sp_training frames (estimator B4-<encoder>);
+- seg_self: [segmented source, target, level] on the same camera: the
+  segmented encoder tested on the original or real-time segmented frames.
+
+Segmented frames are configurations of their own: <configuration>-seg (the
+offline segmentation, for sources) and <configuration>-segrt (the real-time
+one, for targets), on the packs of build_segmented_packs.py. Rule 2 of
+PLAN-Norris.md is checked in transfer().
+
 The configurations come from a run of transfer_datasets, e.g.
 transfer_datasets/proprio_transfer_szenes.yaml.
 """
@@ -33,7 +51,7 @@ from visual_proprioception.transfer.transfer_flow import FAMILIES as TRANSFER_FA
 # the families the flow copies into its workspace
 FAMILIES = TRANSFER_FAMILIES + [
     "robot_levels", "sensorprocessing_propriotuned_cnn", "sensorprocessing_propriotuned_Vit",
-    "selfvp_compare"]
+    "selfvp_compare", "selfvp_transfer_compare"]
 
 ENCODERS = ["vgg19", "vit"]
 
@@ -51,6 +69,33 @@ VIT = {"class": "Vit", "vit_model": "vit_b_16", "vit_weights": "DEFAULT", "vit_o
        "regressor_hidden_size_2": 64, "encoding_size": 128, "resume": None}
 
 
+def base_config(name):
+    """The configuration without its segmentation suffix (-seg: offline, -segrt: real time)"""
+    for suffix in ("-segrt", "-seg"):
+        if name.endswith(suffix):
+            return name[:-len(suffix)]
+    return name
+
+
+def gpu_runner(gpus):
+    """A notebook_runner of run_flow that runs each stage on a free GPU, with
+    the kernel berrypicker-gpu<i> (the BerryPicker kernel with
+    CUDA_VISIBLE_DEVICES=<i>); use it with workers=len(gpus)."""
+    import queue
+    from exprunflow.flow import run_notebook
+    free = queue.Queue()
+    for gpu in gpus:
+        free.put(gpu)
+
+    def runner(entry, *args, **kwargs):
+        gpu = free.get()
+        try:
+            return run_notebook(entry, *args, kernel_name=f"berrypicker-gpu{gpu}", **kwargs)
+        finally:
+            free.put(gpu)
+    return runner
+
+
 class SelfVPFlow:
     """Generates the exp/runs and the flow entries of the self visual proprioception flow.
 
@@ -58,7 +103,8 @@ class SelfVPFlow:
         flow_name, datasets_run, configs, levels (None: all the levels of a
         configuration), encoders, seeds, k_shots, frame_step, epochs_sp,
         sp_max_demos (None: all the sp_training demonstrations), regressor_steps,
-        creation_style
+        creation_style; optional: r1 (default []), transfers (default []),
+        pending_only (default False), b4 (default []), seg_self (default [])
     """
 
     def __init__(self, params):
@@ -68,6 +114,7 @@ class SelfVPFlow:
         self.entries = []
         self.vp_runs = []
         self.cells = {}
+        self.trained = set()
 
     # -- packs ---------------------------------------------------------------
 
@@ -119,17 +166,64 @@ class SelfVPFlow:
             family, run = "sensorprocessing_propriotuned_cnn", f"pt_vgg19_128_{name}_{level}_s{seed}"
         else:
             family, run = "sensorprocessing_propriotuned_Vit", f"pt_vit_128_{name}_{level}_s{seed}"
-        self.write(family, run, values)
-        self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
+        if run not in self.trained:
+            self.write(family, run, values)
+            self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
+            self.trained.add(run)
         return family, run
 
-    def vp(self, kind, sp, name, level, seed):
-        """The regressor stage of an encoder; it also computes mean and median"""
+    def randproj(self, kind, seed):
+        """The generic encoder R1 (as TransferFlow.randproj_cnn / randproj_vit); not trained"""
+        if kind == "vgg19":
+            family, run = "sensorprocessing_random_projection_cnn", f"rp_vgg19_pool4_128_s{seed}"
+            values = {"model": "VGG19RandomProjection", "latent_size": 128,
+                      "feature_pool_size": [4, 4], "projection_seed": 41983 + seed}
+        else:
+            family, run = "sensorprocessing_transfer_randproj_vit", f"rp_vit_b_16_128_s{seed}"
+            values = {"latent_size": 128, "projection_seed": 52817 + seed}
+        self.write(family, run, values)
+        return family, run
+
+    def transfer(self, kind, source, target, level, seed, same_robot=False):
+        """The regressor stage on the target with the own encoder of the source.
+        Rule 1: source and target are different robots, unless same_robot (a
+        segmented encoder tested on its own camera: seg_self). Rule 2: a
+        segmented target (-segrt, real-time) needs a segmented source (-seg,
+        offline); offline-segmented frames are never a target."""
+        if same_robot != (source.split("-")[0] == target.split("-")[0]):
+            raise ValueError(f"{source} -> {target}: a transfer must be between different robots")
+        if same_robot and base_config(source) != base_config(target):
+            raise ValueError(f"{source} -> {target}: seg_self must stay on the same camera")
+        if target.endswith("-seg") or source.endswith("-segrt"):
+            raise ValueError(f"{source} -> {target}: sources are segmented offline, targets in real time")
+        if target.endswith("-segrt") and not source.endswith("-seg"):
+            raise ValueError(f"{source} -> {target}: rule 2, never a cluttered source with a segmented target")
+        prefix = "self" if same_robot else "transfer"
+        self.vp(kind, self.encoder(kind, source, level, seed), target, level, seed,
+                estimator=f"{prefix}-{kind}-from-{source}",
+                run=f"selfvp_{prefix}_{kind}_{source}_to_{target}_{level}_s{seed}")
+
+    def b4(self, kind, name, level, seed):
+        """B4: the own encoder of the configuration trained on 100 of its sp_training frames"""
+        family, run = self.encoder(kind, name, level, seed)
+        values = yaml.safe_load(open(pathlib.Path(Config().get_exprun_path(), family, run + ".yaml")))
+        run = run.replace(f"_{level}_s{seed}", f"_{level}_k100_s{seed}")
+        if run not in self.trained:
+            self.write(family, run, dict(values, training_frames=100))
+            self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
+            self.trained.add(run)
+        self.vp(kind, (family, run), name, level, seed, estimator=f"B4-{kind}",
+                run=f"selfvp_b4-{kind}_{name}_{level}_s{seed}")
+
+    def vp(self, kind, sp, name, level, seed, estimator=None, run=None):
+        """The regressor stage of an encoder on a configuration; it also computes
+        mean and median. estimator: the name in the comparison (default: kind)."""
         sp_family, sp_run = sp
         robot_exp, robot_run = self.configs[name]["levels"][level]
-        run = f"selfvp_{kind}_{name}_{level}_s{seed}"
+        run = run or f"selfvp_{kind}_{name}_{level}_s{seed}"
+        estimator = estimator or kind
         self.write("visual_proprioception_transfer", run, {
-            "method": kind, "target": f"{name}_{level}", "seed": seed,
+            "method": estimator, "target": f"{name}_{level}", "seed": seed,
             "sp_experiment": sp_family, "sp_run": sp_run,
             "robot_exp": robot_exp, "robot_run": robot_run,
             "training_data": self.items(name, "vp_training"),
@@ -139,20 +233,64 @@ class SelfVPFlow:
         self.entries.append(flow_entry(f"VP_{run}", "visual_proprioception_transfer", run, 0,
                                        self.p["creation_style"]))
         self.vp_runs.append(run)
-        self.cells[run] = {"config": name, "level": level, "encoder": kind, "seed": seed}
+        self.cells[run] = {"config": name, "level": level, "encoder": estimator, "seed": seed}
 
     def compare(self):
+        """The comparison of all the regressor stages; with transfers, then the
+        comparison of the transfers with R1 and their success marks"""
         run = f"compare_{self.p['flow_name']}"
         self.write("selfvp_compare", run, {"tocompare": self.vp_runs, "cells": self.cells})
         self.entries.append(flow_entry(f"Compare_{run}", "selfvp_compare", run, 0, self.p["creation_style"]))
+        if self.p.get("transfers"):
+            transfers = f"transfers_{self.p['flow_name']}"
+            self.write("selfvp_transfer_compare", transfers, {"compare_run": run})
+            self.entries.append(flow_entry(f"CompareTransfers_{transfers}", "selfvp_transfer_compare", transfers, 0,
+                                           self.p["creation_style"]))
         return run
+
+    def pending(self, entries):
+        """The entries whose results directory has no time_done in its exprun.yaml
+        (the test of get_flow_report)"""
+        results = pathlib.Path(Config().get_results_path())
+        def done(entry):
+            path = results / entry["experiment"] / entry["run"] / "exprun.yaml"
+            return path.exists() and Config.TIME_DONE in (yaml.safe_load(open(path)) or {})
+        return [entry for entry in entries if not done(entry)]
+
+    def phased(self):
+        """The queue in two parallel phases, the encoders ("sp"), then the
+        regressor stages ("vp"); the comparisons alone, last"""
+        stages = [e for e in self.entries if not e["name"].startswith("Compare")]
+        sp = [dict(e, phase="sp") for e in stages if e["name"].startswith("Train_")]
+        vp = [dict(e, phase="vp") for e in stages if not e["name"].startswith("Train_")]
+        self.entries = sp + vp + [e for e in self.entries if e["name"].startswith("Compare")]
+        return self.entries
 
     def build(self):
         """All the entries, in order: each encoder before its regressor stage,
-        the comparison last"""
+        the R1 and transfer stages of a seed after its own encoders, the
+        comparison last. With pending_only, the finished stages are dropped
+        (the comparison always reruns); all_entries keeps them."""
         for seed in self.p["seeds"]:
             for name in self.configs:
                 for level in self.levels(name):
                     for kind in self.p["encoders"]:
                         self.vp(kind, self.encoder(kind, name, level, seed), name, level, seed)
-        return self.entries, self.compare()
+                    for kind in self.p.get("r1", []):
+                        self.vp(kind, self.randproj(kind, seed), name, level, seed, estimator=f"R1-{kind}",
+                                run=f"selfvp_r1-{kind}_{name}_{level}_s{seed}")
+                    if name in self.p.get("b4", []):
+                        for kind in self.p["encoders"]:
+                            self.b4(kind, name, level, seed)
+            for source, target, level in self.p.get("transfers", []):
+                for kind in self.p["encoders"]:
+                    self.transfer(kind, source, target, level, seed)
+            for source, target, level in self.p.get("seg_self", []):
+                for kind in self.p["encoders"]:
+                    self.transfer(kind, source, target, level, seed, same_robot=True)
+        stages = len(self.entries)
+        compare_run = self.compare()
+        self.all_entries = list(self.entries)
+        if self.p.get("pending_only", False):
+            self.entries = self.pending(self.entries[:stages]) + self.entries[stages:]
+        return self.entries, compare_run

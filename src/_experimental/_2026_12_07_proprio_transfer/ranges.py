@@ -40,7 +40,7 @@ LEVEL_NAMES = {
 # Units of the components, as shown, and the span below which a component
 # counts as static. A component is narrow if its span is below NARROW_FACTOR
 # times this tolerance. The span is the 1st to 99th percentile over all frames.
-TOLERANCE = {"us": 5.0, "deg": 0.5, "in": 0.05, "cm": 0.2, "": 0.01, "lerobot": 0.5}
+TOLERANCE = {"us": 5.0, "deg": 0.5, "in": 0.05, "cm": 0.2, "": 0.01, "lerobot": 0.5, "rad": 0.01, "m": 0.002}
 NARROW_FACTOR = 10.0
 
 SPLIT_GROUPS = ("sp_training", "vp_training", "vp_testing")
@@ -81,11 +81,11 @@ def _al5d_rows(action):
 
 
 def _joint_rows(action, joint_units="rad"):
-    """Joint positions in radians (converted to degrees), or in LeRobot's
-    normalized units (arm joints [-100, 100], gripper [0, 100]), kept as is."""
+    """Joint positions in radians (converted to degrees), or in degrees or
+    LeRobot's normalized units (arm joints [-100, 100], gripper [0, 100]), kept as is."""
     joints = action["joint-position"]
-    if joint_units == "lerobot":
-        return {"L1": {k: (float(v), "lerobot", "recorded") for k, v in joints.items()}}
+    if joint_units in ("lerobot", "deg"):
+        return {"L1": {k: (float(v), joint_units, "recorded") for k, v in joints.items()}}
     return {"L1": {k: (float(np.degrees(v)), "deg", "recorded") for k, v in joints.items()}}
 
 
@@ -102,8 +102,13 @@ def load_components(robot, root=None):
         group = split_of(i, len(demos))
         actions = load_actions(demo)
         for frame, action in enumerate(actions):
-            rows = _al5d_rows(action) if robot["kind"] == "al5d" \
-                else _joint_rows(action, robot.get("joint_units", "rad"))
+            if robot["kind"] == "al5d":
+                rows = _al5d_rows(action)
+            elif robot["kind"] == "pose":  # a recorded end-effector pose (the UR5)
+                rows = {"L3": {k: (float(v), robot["pose_units"][k], "recorded")
+                               for k, v in action["joint-position"].items()}}
+            else:
+                rows = _joint_rows(action, robot.get("joint_units", "rad"))
             for level, comps in rows.items():
                 for comp, (value, unit, source) in comps.items():
                     records.append((demo.name, group, frame, level, comp, value, unit, source))

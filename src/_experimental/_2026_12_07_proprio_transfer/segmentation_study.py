@@ -84,6 +84,11 @@ CONFIGS = [
     ("hand", "inspire-hand-freeform-6dof", "dev000", "joint-position", "robot hand"),
     ("so101-side", "so101-svla-pickplace", "side", "joint-position", "robot arm"),
     ("so101-up", "so101-svla-pickplace", "up", "joint-position", "robot arm"),
+    # the robots imported on Norris (PLAN-Norris.md, B1); the ALOHA labels are the 14 joints of both arms
+    ("koch-laptop", "koch-pickplace-lego", "laptop", "joint-position", "robot arm"),
+    ("koch-phone", "koch-pickplace-lego", "phone", "joint-position", "robot arm"),
+    ("aloha-high", "aloha-static-coffee-left", "high", "joint-position", "robot arm"),
+    ("ur5", "ur5-berkeley-autolab", "image", "joint-position", "robot arm"),
 ]
 CONFIG_NAMES = [c[0] for c in CONFIGS]
 METHODS = ["median_bg", "unet_al5d", "yolo_al5d", "sam3"]
@@ -304,7 +309,12 @@ def ridge_rmse(z_train, y_train, z_test, y_test, folds, lambdas=(1e1, 1e2, 1e3, 
 def usefulness(data):
     """Normalized test RMSE (mean over the labels) of the ridge on VGG-19
     features, for the original frames and for each segmentation, and the mean
-    baseline. Labels that do not move in training are left out."""
+    baseline. Labels that do not move in training are left out.
+
+    The three variants of rule 2 of PLAN-Norris.md: "original" (trained and
+    tested on the original frames), "<method>" (segmented -> segmented) and
+    "<method>->original" (trained on the segmented frames, tested on the
+    original ones). Original -> segmented is not measured."""
     # no encoder is trained here, so the regressor may use sp_training as well
     train = np.isin(data["groups"], ["sp_training", "vp_training"])
     test = data["groups"] == "vp_testing"
@@ -318,6 +328,11 @@ def usefulness(data):
         rmse, lam, base = ridge_rmse(z_train, y[train][:, moving], z_test, y[test][:, moving],
                                      data["demos"][train])
         rows[variant] = {"rmse": rmse.mean(), "lambda": lam, "per_label": rmse}
+        if variant != "original":
+            z_test = vgg_features(data["images"][test])
+            rmse, lam, _ = ridge_rmse(z_train, y[train][:, moving], z_test, y[test][:, moving],
+                                      data["demos"][train])
+            rows[f"{variant}->original"] = {"rmse": rmse.mean(), "lambda": lam, "per_label": rmse}
     rows["mean baseline"] = {"rmse": base.mean(), "lambda": None, "per_label": base}
     return rows
 

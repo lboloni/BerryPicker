@@ -42,6 +42,15 @@ LEVEL_RUNS = [
     ("so101_L1", "so101-svla-pickplace", "L1", "joint-position",
      list(SO101_FIELDS), "lerobot",
      "joints in LeRobot's normalized units (arm [-100, 100], gripper [0, 100])"),
+    ("koch_L1", "koch-pickplace-lego", "L1", "joint-position",
+     list(SO101_FIELDS), "deg",
+     "joints in degrees (the dataset's motor_0..5, renamed in the order of the SO-101)"),
+    ("aloha_left_L1", "aloha-static-coffee-left", "L1", "joint-position",
+     ["left_waist", "left_shoulder", "left_elbow", "left_forearm_roll", "left_wrist_angle",
+      "left_wrist_rotate", "left_gripper"], "rad", "the joints of the left arm (ViperX 300), in radians"),
+    ("ur5_L3", "ur5-berkeley-autolab", "L3", "joint-position",
+     ["x", "y", "z", "q0", "q1", "q2", "q3", "gripper"], {"x": "m", "y": "m", "z": "m", "q0": "", "q1": "", "q2": "", "q3": "", "gripper": ""},
+     "the recorded end-effector pose: x, y, z in m, a unit quaternion (order not documented), the gripper"),
 ]
 
 

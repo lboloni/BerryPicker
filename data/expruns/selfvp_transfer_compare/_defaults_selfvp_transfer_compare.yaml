@@ -1,0 +1,7 @@
+# The comparison of the transfers between robots (PLAN-Norris.md, B8): reads the
+# all_results.csv of a selfvp_compare run (compare_run) and marks a transfer
+# SUCCESS when it is below the better of R1-vgg19 and R1-vit on the same target
+# frames, in the mean over the seeds and in every seed. The generated runs set compare_run.
+compare_experiment: selfvp_compare
+input-to-notebook:
+  - _experimental/_2026_12_07_proprio_transfer/Compare_Transfers.ipynb

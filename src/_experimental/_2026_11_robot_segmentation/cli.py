@@ -161,6 +161,7 @@ def cmd_label(args: argparse.Namespace) -> None:
                 train_res, train_frms, bg, pcb_mask=pcb_mask
             )
             results_by_ep.update(gated_train)
+            (out / "teachers").mkdir(parents=True, exist_ok=True)
             np.savez_compressed(
                 out / "teachers" / f"sam3_static_consensus_{args.camera}.npz",
                 static_freq=freq,

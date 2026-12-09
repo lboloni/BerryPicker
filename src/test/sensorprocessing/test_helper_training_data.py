@@ -816,5 +816,30 @@ class TestMultiviewHelperTrainingData(unittest.TestCase):
                 )
 
 
+class TestProprioceptionTrainingFrames(unittest.TestCase):
+    """training_frames keeps a subset of the cached frames, chosen with the seed"""
+
+    def load(self, directory, **values):
+        exp = {"data_dir": directory, "proprioception_input_file": "in.pt",
+               "proprioception_target_file": "out.pt", **values}
+        return helper_training_data.load_images_as_proprioception_training(
+            exp, None, generator=torch.Generator().manual_seed(0))
+
+    def test_subset_of_the_cache(self):
+        with tempfile.TemporaryDirectory() as directory:
+            torch.save(torch.arange(20.0).view(20, 1), Path(directory, "in.pt"))
+            torch.save(torch.arange(20.0).view(20, 1), Path(directory, "out.pt"))
+            full = self.load(directory)
+            self.assertEqual(len(full["inputs"]), 20)
+            part = self.load(directory, training_frames=5, seed=3)
+            self.assertEqual(len(part["inputs"]), 5)
+            self.assertEqual(len(part["inputs_training"]) + len(part["inputs_validation"]), 5)
+            torch.testing.assert_close(part["inputs"], part["targets"])  # pairs kept together
+            again = self.load(directory, training_frames=5, seed=3)
+            torch.testing.assert_close(part["inputs"], again["inputs"])
+            other = self.load(directory, training_frames=5, seed=4)
+            self.assertFalse(torch.equal(part["inputs"], other["inputs"]))
+
+
 if __name__ == "__main__":
     unittest.main()

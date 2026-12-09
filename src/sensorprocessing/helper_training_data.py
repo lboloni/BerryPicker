@@ -377,6 +377,13 @@ def load_images_as_proprioception_training(
             "proprioception inputs and targets contain different sample counts"
         )
 
+    # optionally, only training_frames frames, chosen with the seed of the run
+    # (the cache keeps all of them; PLAN-Norris.md, B4: the own encoder on 100 poses)
+    if exp.get("training_frames") is not None:
+        subset = torch.randperm(inputs.size(0), generator=torch.Generator().manual_seed(exp["seed"]))
+        subset = subset[:exp["training_frames"]]
+        inputs, targets = inputs[subset], targets[subset]
+
     length = inputs.size(0)
     rows = torch.randperm(length, generator=generator)
     shuffled_inputs = inputs[rows]

@@ -46,6 +46,14 @@ ROBOTS = [
      "cameras": ["dev000"], "kind": "joints", "no_l3": True},
     {"robot": "SO-101 (LeRobot, svla_so101_pickplace)", "pack": "so101-svla-pickplace",
      "cameras": ["side", "up"], "kind": "joints", "joint_units": "lerobot"},
+    {"robot": "Koch v1.1 (LeRobot, koch_pick_place_5_lego)", "pack": "koch-pickplace-lego",
+     "cameras": ["laptop", "phone"], "kind": "joints", "joint_units": "deg"},
+    {"robot": "ViperX 300 (static ALOHA, both arms; the left one is used)", "pack": "aloha-static-coffee-left",
+     "cameras": ["high", "low"], "kind": "joints"},
+    # the UR5 records the end-effector pose (written under joint-position), not joint angles
+    {"robot": "UR5 (berkeley_autolab_ur5)", "pack": "ur5-berkeley-autolab",
+     "cameras": ["image"], "kind": "pose",
+     "pose_units": {"x": "m", "y": "m", "z": "m", "q0": "", "q1": "", "q2": "", "q3": "", "gripper": ""}},
 ]
 
 
@@ -123,10 +131,12 @@ def al5d_levels(action):
 
 def joint_levels(action, no_l3=False, joint_units="rad"):
     """The levels of a robot recorded as joint positions: in radians (shown in
-    degrees), or in LeRobot's normalized units (arm joints [-100, 100],
-    gripper [0, 100], shown as recorded)."""
+    degrees), in degrees, or in LeRobot's normalized units (arm joints
+    [-100, 100], gripper [0, 100], shown as recorded)."""
     joints = action["joint-position"]
     convert = np.degrees if joint_units == "rad" else (lambda v: v)
+    if joint_units == "deg":
+        joint_units = "rad"  # shown as degrees, as the converted radians
     short = {k.replace("left_", "").replace("panda_", "").replace("L_", "")
              .replace("_joint", ""): convert(v) for k, v in joints.items()}
     return {
@@ -153,6 +163,9 @@ def contact_sheet(robot, root=None, n=6, seed=0, levels=("L0", "L1", "L2", "L3")
         action = load_actions(demo)[idx]
         if robot["kind"] == "al5d":
             lv = al5d_levels(action)
+        elif robot["kind"] == "pose":
+            lv = {"L0": "not available", "L1": "not recorded\n(pose only)", "L2": "none for this robot",
+                  "L3": _fmt(action["joint-position"], digits=3) + "\n(m; quaternion; gripper)"}
         else:
             lv = joint_levels(action, robot.get("no_l3", False),
                               robot.get("joint_units", "rad"))
