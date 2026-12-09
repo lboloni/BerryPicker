@@ -6,6 +6,10 @@ standard output and to check_access.json in the given directory.
 
     python check_access.py --out <flows_path>/ProprioTransfer_norris_00
 
+With PLAN-Norris-2026-12-09.md (phase 0, step 8), it also checks the inputs of
+that plan: the packs of the 13 configurations, the fixed masks, the fitted
+cameras, the MuJoCo models, the ImageNet weights and the night's workspace.
+
 Exit status 0 if every blocking check passed, 1 otherwise. Non-blocking
 failures (marked "warn") have a fallback in the plan.
 """
@@ -32,6 +36,14 @@ PACK_ZIP = pathlib.Path("/mnt/vm_external_5TB_2/robi/iros/BerryPicker-Flows_late
 PACKAGES = ["torch", "torchvision", "ultralytics", "av", "huggingface_hub", "papermill",
             "nbformat", "pyarrow", "cv2", "pandas", "yaml", "matplotlib"]
 MIN_FREE_GB = 100
+# PLAN-Norris-2026-12-09.md, section 2.2
+ALL13 = ["al5d-real", "al5d-oct-sim", "al5d-oct-real", "panda", "g1", "hand", "so101-side", "so101-up",
+         "koch-laptop", "koch-phone", "aloha-high", "aloha-low", "ur5"]
+REAL5 = ["al5d-real", "so101-side", "koch-laptop", "panda", "aloha-high"]
+EIGHT = ["al5d-real", "al5d-oct-sim", "so101-side", "koch-laptop", "aloha-high", "panda", "g1", "ur5"]
+FITTED = ["panda", "g1", "so101-side", "aloha-high", "koch-laptop"]
+WEIGHTS = ["VGG19", "ViT_B_16", "ViT_L_16", "ResNet50"]
+BERRYPICKER = pathlib.Path(__file__).resolve().parents[3]
 
 results = []
 
@@ -49,6 +61,13 @@ def check(name, blocking, remedy):
                         "detail": str(detail)[:300], "remedy": remedy if status != "ok" else ""})
         return function
     return wrap
+
+
+def setting(key):
+    """A path of this machine's BerryPicker settings (~/.config/BerryPicker/mainsettings.yaml)."""
+    import yaml
+    main = yaml.safe_load(open(pathlib.Path.home() / ".config/BerryPicker/mainsettings.yaml"))
+    return pathlib.Path(yaml.safe_load(open(pathlib.Path(main["configpath"]).expanduser()))[key]).expanduser()
 
 
 def head(url, timeout=20):
@@ -98,10 +117,7 @@ def run_all(repo_dirs):
 
     @check(f"Free disk (at least {MIN_FREE_GB} GB)", True, "free space, or point flows_path to another disk")
     def _():
-        import yaml
-        main = yaml.safe_load(open(pathlib.Path.home() / ".config/BerryPicker/mainsettings.yaml"))
-        flows = yaml.safe_load(open(pathlib.Path(main["configpath"]).expanduser()))["flows_path"]
-        free = shutil.disk_usage(pathlib.Path(flows).expanduser()).free / 1e9
+        free = shutil.disk_usage(setting("flows_path")).free / 1e9
         if free < MIN_FREE_GB:
             raise RuntimeError(f"{free:.0f} GB free")
         return f"{free:.0f} GB free"
@@ -151,6 +167,68 @@ def run_all(repo_dirs):
         return head("https://pypi.org/simple/ultralytics/")
 
 
+def run_inputs():
+    """The inputs of PLAN-Norris-2026-12-09.md (phase 0, step 8), one line each."""
+    import yaml
+    flows, demopacks = setting("flows_path"), setting("demopacks_path")
+    configs = yaml.safe_load(open(BERRYPICKER / "data/expruns/transfer_datasets/proprio_transfer_norris.yaml"))["configs"]
+
+    def demos(name):
+        pack = demopacks / configs[name]["pack"]
+        return sorted(d for d in pack.iterdir() if (d / "_metadata.yaml").exists())
+
+    for name in ALL13:
+        @check(f"Pack of {name}", name in REAL5,
+               "the configuration is removed from every later phase (a REAL5 configuration: STOP)")
+        def _(name=name):
+            camera = configs[name]["camera"]
+            metas = [yaml.safe_load(open(d / "_metadata.yaml")) for d in demos(name)]
+            if not metas or any(camera not in m["cameras"] for m in metas):
+                raise RuntimeError(f"no demonstrations, or camera {camera} missing")
+            return f"{configs[name]['pack']} / {camera}: {len(metas)} demonstrations, " \
+                   f"{sum(m['maxsteps'] for m in metas)} frames"
+
+    for name in EIGHT:
+        @check(f"Fixed offline masks of {name}", False,
+               "rerun fix_segmentation.py for the configuration, or remove it from the derived datasets")
+        def _(name=name):
+            fixed = flows / "robot_segmentation_work/fixed" / name
+            missing = [d.name for d in demos(name) if not (fixed / f"{d.name}_offline.npz").exists()]
+            if missing:
+                raise FileNotFoundError(f"{len(missing)} episodes without masks: {missing[:3]}")
+            return f"{len(demos(name))} episodes"
+
+    for name in FITTED:
+        @check(f"Fitted camera of {name}", False, "the extended dataset of the configuration keeps a white margin")
+        def _(name=name):
+            path = flows / "robot_segmentation_work/extension" / name / "camera.yaml"
+            if not path.exists():
+                raise FileNotFoundError(path)
+            return str(path)
+
+    @check("MuJoCo Menagerie models", False, "clone mujoco_menagerie into ~/WORK/robot_models")
+    def _():
+        import mujoco
+        sys.path[:0] = [str(BERRYPICKER / "robot_segmentation/consistency"),
+                        str(BERRYPICKER / "robot_segmentation/extension")]
+        from robots import MENAGERIE, ROBOTS
+        for robot in ROBOTS.values():
+            mujoco.MjModel.from_xml_path(str(MENAGERIE / robot["xml"]))
+        return f"{len(ROBOTS)} models load from {MENAGERIE}"
+
+    for weights in WEIGHTS:
+        @check(f"ImageNet weights {weights}", True, "check the network; torchvision downloads the weights")
+        def _(weights=weights):
+            import torchvision
+            state = torchvision.models.get_weight(f"{weights}_Weights.DEFAULT").get_state_dict(progress=False)
+            return f"{sum(v.numel() for v in state.values()) / 1e6:.0f} M parameters"
+
+    @check("The night's workspace ProprioTransfer_norris_01", False, "phase 3 is skipped")
+    def _():
+        night = flows / "ProprioTransfer_norris_01"
+        return f"{night}: {sum(1 for _ in night.rglob('latents_testing_data.pt'))} latents_testing_data.pt"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--out", default=".", help="directory for check_access.json")
@@ -160,6 +238,7 @@ def main():
     root = pathlib.Path(args.repos)
     repo_dirs = {name: root / name for name in REPOS if (root / name).exists()}
     run_all(repo_dirs)
+    run_inputs()
     width = max(len(r["check"]) for r in results)
     for r in results:
         print(f"{r['status']:4}  {r['check']:{width}}  {r['detail']}")
