@@ -276,6 +276,9 @@ class TestUnits(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
+    def test_units_yaml_can_be_written(self):
+        yaml.safe_dump(self.units)
+
     def test_names_and_needs(self):
         names = [u["name"] for u in self.units]
         self.assertEqual(len(names), len(set(names)))

@@ -225,6 +225,7 @@ class Units:
                  expects=[out / "SUMMARY.md"])
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
+            unit["command"] = [str(c) for c in unit["command"]]      # paths: units.yaml is safe_dump
         return self.units
 
 
