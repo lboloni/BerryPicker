@@ -2,13 +2,18 @@
 # DESIGN-Transfer.md): encode the training_data and testing_data of the target
 # with the SP (sp_experiment, sp_run); for every K of k_shots fit each of
 # regressors on K random training frames; evaluate on testing_data. Writes
-# results.csv. The trivial baseline mean is always computed.
+# results.csv, and predictions.pt (the test predictions of every K and regressor,
+# with the demo_index and frame_index of each test frame). The trivial
+# baselines mean and median are always computed.
 # The generated runs set method, target, seed, sp_experiment, sp_run,
 # robot_exp, robot_run, training_data and testing_data.
 # null in k_shots: all the training frames
 k_shots: [5, 10, 20, 50, 100, 200, null]
-# mlp, ridge (standardized latents) and ridge_meta (raw latents, the lambda of a MetaRidge SP)
-regressors: [mlp, ridge]
+# mlp, ridge, knn (standardized latents; knn: the mean of the min(5, K) nearest)
+# and ridge_meta (raw latents, the lambda of a MetaRidge SP)
+regressors: [mlp, ridge, knn]
+# [sp_experiment, sp_run] pairs whose latents are concatenated to those of sp_run
+extra_sp: []
 regressor_steps: 3000
 regressor_hidden_size: 64
 batch_size: 64

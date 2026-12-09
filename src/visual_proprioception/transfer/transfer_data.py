@@ -30,22 +30,26 @@ def load_frames(items, image_size, exp_robot=None, frame_step=1):
 
     Returns a dict with "images" (uint8 [N, 3, H, W]), "targets" (float32
     [N, k], the normalized positions of exp_robot, or None when exp_robot is
-    None) and "demo_index" (long [N], the index of the item of each frame).
+    None), "demo_index" (long [N], the index of the item of each frame) and
+    "frame_index" (long [N], the position of the frame within its
+    demonstration, after frame_step).
     """
     transform = get_transform_to_sp({"image_size": image_size})
-    images, targets, demo_index = [], [], []
+    images, targets, demo_index, frame_index = [], [], [], []
     for index, (pack, demo_name, camera) in enumerate(items):
         demo = Demonstration(Config().get_experiment("demonstration", pack), demo_name)
-        for i in range(0, demo.metadata["maxsteps"], frame_step):
+        for step, i in enumerate(range(0, demo.metadata["maxsteps"], frame_step)):
             sensor_readings, _ = demo.get_image(i, camera=camera, transform=transform)
             images.append((sensor_readings[0].cpu() * 255).round().to(torch.uint8))
             if exp_robot is not None:
                 position = demo.get_action(i, action_key(exp_robot), exp_robot)
                 targets.append(torch.from_numpy(position.to_normalized_vector(exp_robot)).float())
             demo_index.append(index)
+            frame_index.append(step)
     return {"images": torch.stack(images),
             "targets": torch.stack(targets) if targets else None,
-            "demo_index": torch.tensor(demo_index)}
+            "demo_index": torch.tensor(demo_index),
+            "frame_index": torch.tensor(frame_index)}
 
 
 def to_float(images):

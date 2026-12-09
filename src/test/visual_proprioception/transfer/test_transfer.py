@@ -226,5 +226,62 @@ class TestTransferFlow(unittest.TestCase):
             self.assertIn(method, methods)
 
 
+class TestRegressorStage(unittest.TestCase):
+    """W1 of PLAN-Norris-2026-12-09: knn, predictions.pt, the latent cache, extra_sp"""
+    EXP = {"target": "t", "method": "m", "sp_run": "r", "k_shots": [3, None],
+           "regressors": ["mlp", "ridge", "knn"], "regressor_steps": 20, "regressor_hidden_size": 8,
+           "batch_size": 4, "learning_rate": 0.001, "ridge_lambda": 1.0}
+    ROBOT = {"robot_name": "g1_arm", "JOINTS": ["j1", "j2"],
+             "POS_MIN": {"j1": 0.0, "j2": 0.0}, "POS_MAX": {"j1": 1.0, "j2": 1.0}}
+
+    def split(self, n, generator):
+        return {"z": torch.randn(n, 6, generator=generator), "y": torch.rand(n, 2, generator=generator),
+                "demo_index": torch.arange(n) // 5, "frame_index": torch.arange(n) % 5}
+
+    def test_knn_with_one_frame_returns_its_label(self):
+        from visual_proprioception.transfer.transfer_regressor import fit_predict, knn_predict
+        generator = torch.Generator().manual_seed(0)
+        z, y = torch.randn(10, 4, generator=generator), torch.rand(10, 2, generator=generator)
+        torch.testing.assert_close(knn_predict(z, y, z[[3, 7]], 1), y[[3, 7]])
+        prediction = fit_predict("knn", z[[4]], y[[4]], z[[4]], self.EXP, 0, "cpu")
+        torch.testing.assert_close(prediction, y[[4]])
+
+    def test_predictions_reproduce_the_results(self):
+        from visual_proprioception.transfer.transfer_regressor import run_regressors
+        generator = torch.Generator().manual_seed(0)
+        training, testing = self.split(20, generator), self.split(10, generator)
+        results, predictions = run_regressors(training, testing, self.EXP, self.ROBOT, ["j1", "j2"], 0, "cpu")
+        self.assertEqual(set(predictions["pred"]), {f"{k}|{r}" for k in ["3", "all"]
+                                                    for r in ["mean", "median", "mlp", "ridge", "knn"]})
+        torch.testing.assert_close(predictions["frame_index"], testing["frame_index"])
+        for row in results.itertuples():
+            key = f'{"all" if row.k_all else row.k}|{row.regressor}'
+            joint = ["j1", "j2"].index(row.joint)
+            rmse = ((predictions["pred"][key][:, joint] - predictions["y"][:, joint]) ** 2).mean().sqrt()
+            self.assertAlmostEqual(rmse.item(), row.rmse, places=6)
+
+    def test_cache_concatenates_extra_sp_and_recomputes_old_caches(self):
+        from visual_proprioception.transfer.transfer_regressor import cached_latents
+        frames = {"images": torch.zeros(6, 3, 4, 4), "targets": torch.rand(6, 2),
+                  "demo_index": torch.tensor([0, 0, 0, 1, 1, 1]), "frame_index": torch.tensor([0, 1, 2, 0, 1, 2])}
+        loads = []
+
+        def load(image_size):
+            loads.append(tuple(image_size))
+            return frames
+        with tempfile.TemporaryDirectory() as directory:
+            main, extra = pathlib.Path(directory, "main.pt"), pathlib.Path(directory, "extra.pt")
+            torch.save({"z": torch.zeros(6, 4), "y": frames["targets"]}, main)   # an old cache
+            caches = [(main, [4, 4], lambda f: torch.ones(6, 4)), (extra, [4, 4], lambda f: torch.ones(6, 3))]
+            value = cached_latents(caches, load)
+            self.assertEqual(tuple(value["z"].shape), (6, 7))
+            self.assertTrue((value["z"] == 1).all())    # the old cache was recomputed
+            torch.testing.assert_close(value["frame_index"], frames["frame_index"])
+            self.assertEqual(loads, [(4, 4)])           # the frames are loaded once
+            cached_latents(caches, load)
+            self.assertEqual(loads, [(4, 4)])           # and not again from the caches
+            self.assertEqual(tuple(cached_latents(caches[:1], load)["z"].shape), (6, 4))   # no extra_sp
+
+
 if __name__ == "__main__":
     unittest.main()
