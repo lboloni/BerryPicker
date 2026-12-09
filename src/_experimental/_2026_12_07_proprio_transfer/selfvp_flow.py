@@ -31,6 +31,13 @@ offline segmentation, for sources) and <configuration>-segrt (the real-time
 one, for targets), on the packs of build_segmented_packs.py. Rule 2 of
 PLAN-Norris.md is checked in transfer().
 
+The work items of PLAN-Norris-2026-12-09 add: the recipe in the encoder names
+(W2), the selection stages (W3), the generic variants (W4), the VAEs (W6), and
+(W7) the encoder kinds ft-vgg19, ft-vit, vae-neo, vae-gan, the dataset
+variants of a transfer (VARIANTS: <config>-segmented, -exthidden, -extended),
+the controls C1 (half), C2 and C3 (controls), C4 (nonrobot_vae), the
+concatenated latents T-C (concat) and the warm start T-W (warm).
+
 The configurations come from a run of transfer_datasets, e.g.
 transfer_datasets/proprio_transfer_szenes.yaml.
 """
@@ -94,18 +101,30 @@ VAE_FAMILY = {"vae-neo": "sensorprocessing_conv_vae_neo", "vae-gan": "sensorproc
 VAE_GAN = {"image_size": [128, 128], "pixel_weight": 300, "epochs": 300, "latent_size": 128}
 
 
+# the dataset variants of a transfer (DESIGN-Transfers.md, rule 2): the
+# suffixes of the source and the target configurations
+VARIANTS = {"orig->orig": ("", ""), "seg->orig": ("-segmented", ""), "seg->seg": ("-segmented", "-segmented"),
+            "exth->exth": ("-exthidden", "-exthidden"), "ext->ext": ("-extended", "-extended")}
+# the suffixes of the derived configurations, and the (source, target) pairs of
+# suffixes a transfer may have: the variants, and the -seg/-segrt of the night
+SUFFIXES = ["-segmented", "-exthidden", "-extended", "-background", "-segrt", "-seg"]
+ALLOWED = set(VARIANTS.values()) | {("-seg", ""), ("-seg", "-segrt")}
+
+
 def recipe_name(recipe):
     """The recipe of an encoder run in its name: e<epochs>_lr<learning rate>_fz<1 or 0>"""
     lr = f'{recipe["learning_rate"]:.10f}'.rstrip("0").rstrip(".")
     return f'e{recipe["epochs"]}_lr{lr}_fz{int(recipe["freeze"])}'
 
 
+def suffix_of(name):
+    """The dataset suffix of a configuration (one of SUFFIXES), or "" for the original frames"""
+    return next((suffix for suffix in SUFFIXES if name.endswith(suffix)), "")
+
+
 def base_config(name):
-    """The configuration without its segmentation suffix (-seg: offline, -segrt: real time)"""
-    for suffix in ("-segrt", "-seg"):
-        if name.endswith(suffix):
-            return name[:-len(suffix)]
-    return name
+    """The configuration on the original frames (without its dataset suffix)"""
+    return name[:len(name) - len(suffix_of(name))]
 
 
 def gpu_runner(gpus):
@@ -141,13 +160,23 @@ class SelfVPFlow:
         with a regressor stage per level), epochs_vae (default None: the
         epochs of the settings),
         selection (default False: with it, every regressor stage gets a
-        selection stage <run>_sel, listed in sel_runs, not compared)
+        selection stage <run>_sel, listed in sel_runs, not compared),
+        recipes (default {}: the recipe of each kind vgg19, vit, ft-vgg19,
+        ft-vit; an ft kind is not frozen), transfer_kinds (default: encoders),
+        transfers may have a fourth element, the variant (VARIANTS),
+        half (C1: configurations), controls (C2, C3: [source, target, level]),
+        concat (T-C: backbones), warm (T-W: backbones), nonrobot_vae (C4:
+        targets) with stl10_dir (None: no STL-10 VAE) and bg_sources
+        (configurations whose -background packs are pooled)
+
+    Every configuration of the datasets run can be used; the loops over
+    configurations go over configs. A pack is imported when it is first used.
     """
 
     def __init__(self, params):
         self.p = params
         datasets = Config().get_experiment("transfer_datasets", params["datasets_run"], create_data_dir=False)
-        self.configs = {name: datasets["configs"][name] for name in params["configs"]}
+        self.configs = datasets["configs"]
         self.entries = []
         self.vp_runs = []
         self.sel_runs = []
@@ -157,19 +186,25 @@ class SelfVPFlow:
     # -- packs ---------------------------------------------------------------
 
     def import_packs(self):
-        """Imports every pack once and records its groups"""
-        selections = {}
-        for config in self.configs.values():
-            if config["pack"] not in selections:
-                path = pathlib.Path(Config()["demopacks_path"], config["pack"]).expanduser()
-                selections[config["pack"]] = import_demopack(path, group_chooser_sp_vp_standard)
-        self.selections = selections
+        """Imports the packs of configs and records their groups; the packs of
+        the other configurations are imported when first used (selection)"""
+        self.selections = {}
+        for name in self.p["configs"]:
+            self.selection(name)
+
+    def selection(self, name):
+        """The groups of the pack of a configuration; imports the pack once"""
+        pack = self.configs[name]["pack"]
+        if pack not in self.selections:
+            path = pathlib.Path(Config()["demopacks_path"], pack).expanduser()
+            self.selections[pack] = import_demopack(path, group_chooser_sp_vp_standard)
+        return self.selections[pack]
 
     def items(self, name, group, max_demos=None):
         """The [demonstration run, demonstration, camera] items of a group. The
         demonstration run is the stem of the pack path (import_demopack)."""
         config = self.configs[name]
-        demos = self.selections[config["pack"]][group]
+        demos = self.selection(name)[group]
         if max_demos is not None:
             demos = demos[:max_demos]
         stem = pathlib.Path(config["pack"]).name
@@ -197,9 +232,12 @@ class SelfVPFlow:
                    "learning_rate": (VGG19 if kind == "vgg19" else VIT)["learning_rate"], "freeze": True}
         return dict(default, **(recipe or {}))
 
-    def encoder(self, kind, name, level, seed, recipe=None):
+    def encoder(self, kind, name, level, seed, recipe=None, max_demos=None, tag=""):
         """A proprioception-tuned encoder of one (configuration, level, seed),
-        with its recipe (self.recipe) in the run name"""
+        with its recipe (self.recipe) in the run name. max_demos (default
+        sp_max_demos) limits the sp_training demonstrations; tag is added to
+        the run name before the seed."""
+        max_demos = max_demos or self.p["sp_max_demos"]
         robot_exp, robot_run = self.configs[name]["levels"][level]
         output_size = robot_output_size(Config().get_experiment(robot_exp, robot_run, create_data_dir=False))
         recipe = self.recipe(kind, recipe)
@@ -208,21 +246,33 @@ class SelfVPFlow:
             "name": f"{kind}-128", "robot_exp": robot_exp, "robot_run": robot_run,
             "output_size": output_size, "epochs": recipe["epochs"], "seed": seed,
             "learning_rate": recipe["learning_rate"], "freeze_feature_extractor": recipe["freeze"],
-            "training_data": self.items(name, "sp_training", self.p["sp_max_demos"]),
+            "training_data": self.items(name, "sp_training", max_demos),
             "validation_data": self.items(name, "sp_validation", self.p["sp_max_demos"])})
         if kind == "vgg19":
-            family, run = "sensorprocessing_propriotuned_cnn", f"pt_vgg19_128_{name}_{level}_{recipe_name(recipe)}_s{seed}"
+            family, run = "sensorprocessing_propriotuned_cnn", f"pt_vgg19_128_{name}_{level}_{recipe_name(recipe)}{tag}_s{seed}"
         else:
-            family, run = "sensorprocessing_propriotuned_Vit", f"pt_vit_128_{name}_{level}_{recipe_name(recipe)}_s{seed}"
+            family, run = "sensorprocessing_propriotuned_Vit", f"pt_vit_128_{name}_{level}_{recipe_name(recipe)}{tag}_s{seed}"
         if run not in self.trained:
             self.write(family, run, values)
             self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
             self.trained.add(run)
         return family, run
 
+    def own(self, kind, name, level, seed, max_demos=None, tag=""):
+        """The own encoder of a kind on a configuration: vgg19, vit (frozen
+        recipe), ft-vgg19, ft-vit (fully fine-tuned), vae-neo, vae-gan; the
+        recipe comes from the flow parameter recipes"""
+        if kind in VAE_FAMILY:
+            return self.vae(kind, name, seed)
+        recipe = dict(self.p.get("recipes", {}).get(kind) or {})
+        if kind.startswith("ft-"):
+            recipe.setdefault("freeze", False)
+        return self.encoder(kind.removeprefix("ft-"), name, level, seed, recipe, max_demos, tag)
+
     def randproj(self, kind, seed, variant=None):
         """The generic encoder R1 (as TransferFlow.randproj_cnn / randproj_vit), or
-        one of its GENERIC variants (run gen_<variant>_s<seed>); not trained"""
+        one of its GENERIC variants (run gen_<variant>_s<seed>), or R1b (the R1
+        with the projection seed + 1000); not trained"""
         if kind == "vgg19":
             family, run = "sensorprocessing_random_projection_cnn", f"rp_vgg19_pool4_128_s{seed}"
             values = {"model": "VGG19RandomProjection", "latent_size": 128,
@@ -230,33 +280,44 @@ class SelfVPFlow:
         else:
             family, run = "sensorprocessing_transfer_randproj_vit", f"rp_vit_b_16_128_s{seed}"
             values = {"latent_size": 128, "projection_seed": 52817 + seed}
-        if variant is not None:
+        if variant == "R1b":
+            run = run.replace(f"_s{seed}", f"_r1b_s{seed}")
+            values["projection_seed"] += 1000
+        elif variant is not None:
             run = f"gen_{variant}_s{seed}"
             values.update(GENERIC[variant][1])
         self.write(family, run, values)
+        return family, run
+
+    def vae_settings(self, kind, seed):
+        """The settings of a VAE run of a kind (section 2.3), with epochs_vae"""
+        if kind == "vae-neo":
+            path = pathlib.Path(Config().get_exprun_path(), VAE_FAMILY[kind], "sp_vae_neo_128_128px.yaml")
+            values = yaml.safe_load(open(path))
+        else:
+            values = dict(VAE_GAN)
+        values["random_seed"] = 73017 + seed
+        if self.p.get("epochs_vae"):
+            values["epochs"] = self.p["epochs_vae"]
+        return values
+
+    def train_vae(self, kind, run, values):
+        """Writes the VAE run and its training stage, once"""
+        family = VAE_FAMILY[kind]
+        if run not in self.trained:
+            self.write(family, run, values)
+            self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
+            self.trained.add(run)
         return family, run
 
     def vae(self, kind, name, seed):
         """A VAE (kind vae-neo or vae-gan) of one (configuration, seed), trained on
         sp_training and validated on sp_validation. Its run name has no level:
         every level of the configuration uses the same VAE."""
-        family = VAE_FAMILY[kind]
-        if kind == "vae-neo":
-            path = pathlib.Path(Config().get_exprun_path(), family, "sp_vae_neo_128_128px.yaml")
-            values = yaml.safe_load(open(path))
-        else:
-            values = dict(VAE_GAN)
-        values.update({"random_seed": 73017 + seed,
-                       "training_data": self.items(name, "sp_training", self.p["sp_max_demos"]),
-                       "validation_data": self.items(name, "sp_validation", self.p["sp_max_demos"])})
-        if self.p.get("epochs_vae"):
-            values["epochs"] = self.p["epochs_vae"]
-        run = f"{kind}_128_{name}_s{seed}"
-        if run not in self.trained:
-            self.write(family, run, values)
-            self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
-            self.trained.add(run)
-        return family, run
+        return self.train_vae(kind, f"{kind}_128_{name}_s{seed}", dict(
+            self.vae_settings(kind, seed),
+            training_data=self.items(name, "sp_training", self.p["sp_max_demos"]),
+            validation_data=self.items(name, "sp_validation", self.p["sp_max_demos"])))
 
     def generic(self, name, level, seed):
         """The regressor stages of the GENERIC variants on a configuration"""
@@ -264,40 +325,98 @@ class SelfVPFlow:
             self.vp(kind, self.randproj(kind, seed, variant), name, level, seed, estimator=variant,
                     run=f"selfvp_{variant}_{name}_{level}_s{seed}")
 
-    def transfer(self, kind, source, target, level, seed, same_robot=False):
+    def transfer(self, kind, source, target, level, seed, role="transfer"):
         """The regressor stage on the target with the own encoder of the source.
-        Rule 1: source and target are different robots, unless same_robot (a
-        segmented encoder tested on its own camera: seg_self). Rule 2: a
-        segmented target (-segrt, real-time) needs a segmented source (-seg,
-        offline); offline-segmented frames are never a target."""
-        if same_robot != (source.split("-")[0] == target.split("-")[0]):
-            raise ValueError(f"{source} -> {target}: a transfer must be between different robots")
-        if same_robot and base_config(source) != base_config(target):
-            raise ValueError(f"{source} -> {target}: seg_self must stay on the same camera")
-        if target.endswith("-seg") or source.endswith("-segrt"):
-            raise ValueError(f"{source} -> {target}: sources are segmented offline, targets in real time")
-        if target.endswith("-segrt") and not source.endswith("-seg"):
-            raise ValueError(f"{source} -> {target}: rule 2, never a cluttered source with a segmented target")
-        prefix = "self" if same_robot else "transfer"
-        self.vp(kind, self.encoder(kind, source, level, seed), target, level, seed,
-                estimator=f"{prefix}-{kind}-from-{source}",
-                run=f"selfvp_{prefix}_{kind}_{source}_to_{target}_{level}_s{seed}")
+        Rule 1: a transfer is between different robots; a control (C2, C3) is
+        on the same robot with another camera or domain; seg_self ("self") is
+        a segmented encoder on its own camera. Rule 2: the (source, target)
+        dataset suffixes are one of ALLOWED: never an original source with a
+        segmented or extended target."""
+        same_robot = source.split("-")[0] == target.split("-")[0]
+        if same_robot != (role != "transfer"):
+            raise ValueError(f"{source} -> {target}: a transfer is between different robots, a control on one")
+        if (role == "self") != (base_config(source) == base_config(target)):
+            raise ValueError(f"{source} -> {target}: only seg_self stays on the same camera")
+        if (suffix_of(source), suffix_of(target)) not in ALLOWED:
+            raise ValueError(f"{source} -> {target}: rule 2, the target is never prepared offline")
+        estimator = f"{kind}-from-{source}" if kind in VAE_FAMILY else f"{role}-{kind}-from-{source}"
+        self.vp(kind, self.own(kind, source, level, seed), target, level, seed, estimator=estimator,
+                run=f"selfvp_{role}_{kind}_{source}_to_{target}_{level}_s{seed}")
+
+    def half(self, kind, name, level, seed):
+        """C1: the own encoder trained on the first half of the sp_training
+        demonstrations, on the same configuration"""
+        count = len(self.items(name, "sp_training", self.p["sp_max_demos"]))
+        sp = self.own(kind, name, level, seed, max_demos=(count + 1) // 2, tag="_half")
+        self.vp(kind, sp, name, level, seed, estimator=f"half-{kind}",
+                run=f"selfvp_half-{kind}_{name}_{level}_s{seed}")
+
+    def concat(self, backbone, source, target, level, seed):
+        """T-C: the R1 of the backbone with the latent of the source's encoder"""
+        self.vp(backbone, self.randproj(backbone, seed), target, level, seed,
+                estimator=f"concat-R1+transfer-{backbone}-from-{source}",
+                run=f"selfvp_concat-R1+transfer-{backbone}_{source}_to_{target}_{level}_s{seed}",
+                extra_sp=[list(self.own(backbone, source, level, seed))])
+
+    def concat_references(self, backbone, target, level, seed):
+        """The references of T-C on a target: the R1 with a second R1 (R1b), and
+        the R1 with the target's own frozen-recipe encoder"""
+        for name, extra in [("R1b", self.randproj(backbone, seed, "R1b")),
+                            ("own", self.own(backbone, target, level, seed))]:
+            run = f"selfvp_concat-R1+{name}-{backbone}_{target}_{level}_s{seed}"
+            if run not in self.cells:
+                self.vp(backbone, self.randproj(backbone, seed), target, level, seed,
+                        estimator=f"concat-R1+{name}-{backbone}", run=run, extra_sp=[list(extra)])
+
+    def warm(self, backbone, source, target, level, seed):
+        """T-W: B4 of the target, with its encoder started from the source's
+        frozen-recipe encoder of the backbone (init_from). It trains in the
+        phase sp2, after the source encoder (phased)."""
+        source_sp = self.own(backbone, source, level, seed)
+        family, run, values = self.b4_encoder(backbone, target, level, seed)
+        run = run[:-len(f"_s{seed}")] + f"_from-{source}_s{seed}"
+        if run not in self.trained:
+            self.write(family, run, dict(values, init_from=list(source_sp)))
+            self.entries.append(flow_entry(f"TrainWarm_{run}", family, run, 0, self.p["creation_style"]))
+            self.trained.add(run)
+        self.vp(backbone, (family, run), target, level, seed, estimator=f"warm-{backbone}-from-{source}",
+                run=f"selfvp_warm-{backbone}-from-{source}_{target}_{level}_s{seed}")
+
+    def nonrobot_vae(self, kind, data, seed):
+        """C4: a VAE that never saw a robot, trained on the STL-10 set (data
+        "stl": stl10_dir/training, stl10_dir/validation) or on the pooled
+        -background packs of bg_sources (data "bg"), every second frame"""
+        if data == "stl":
+            stl = pathlib.Path(self.p["stl10_dir"])
+            source = {"training_images_dir": str(stl / "training"), "validation_images_dir": str(stl / "validation")}
+        else:
+            names = [f"{name}-background" for name in self.p["bg_sources"]]
+            source = {"training_data": [item for name in names for item in self.items(name, "sp_training")],
+                      "validation_data": [item for name in names for item in self.items(name, "sp_validation")],
+                      "frame_stride": 2}
+        return self.train_vae(kind, f"{kind}_128_{data}_s{seed}", dict(self.vae_settings(kind, seed), **source))
+
+    def b4_encoder(self, kind, name, level, seed):
+        """The encoder run of B4: the own frozen-recipe encoder of the
+        configuration, trained on 100 of its sp_training frames"""
+        family, run = self.own(kind, name, level, seed)
+        values = yaml.safe_load(open(pathlib.Path(Config().get_exprun_path(), family, run + ".yaml")))
+        return family, run[:-len(f"_s{seed}")] + f"_k100_s{seed}", dict(values, training_frames=100)
 
     def b4(self, kind, name, level, seed):
         """B4: the own encoder of the configuration trained on 100 of its sp_training frames"""
-        family, run = self.encoder(kind, name, level, seed)
-        values = yaml.safe_load(open(pathlib.Path(Config().get_exprun_path(), family, run + ".yaml")))
-        run = run[:-len(f"_s{seed}")] + f"_k100_s{seed}"
+        family, run, values = self.b4_encoder(kind, name, level, seed)
         if run not in self.trained:
-            self.write(family, run, dict(values, training_frames=100))
+            self.write(family, run, values)
             self.entries.append(flow_entry(f"Train_{run}", family, run, 0, self.p["creation_style"]))
             self.trained.add(run)
         self.vp(kind, (family, run), name, level, seed, estimator=f"B4-{kind}",
                 run=f"selfvp_b4-{kind}_{name}_{level}_s{seed}")
 
-    def vp(self, kind, sp, name, level, seed, estimator=None, run=None):
+    def vp(self, kind, sp, name, level, seed, estimator=None, run=None, extra_sp=None):
         """The regressor stage of an encoder on a configuration; it also computes
-        mean and median. estimator: the name in the comparison (default: kind)."""
+        mean and median. estimator: the name in the comparison (default: kind);
+        extra_sp: [sp_experiment, sp_run] pairs whose latents are concatenated."""
         sp_family, sp_run = sp
         robot_exp, robot_run = self.configs[name]["levels"][level]
         run = run or f"selfvp_{kind}_{name}_{level}_s{seed}"
@@ -309,7 +428,7 @@ class SelfVPFlow:
             "training_data": self.items(name, "vp_training"),
             "testing_data": self.items(name, "vp_testing"),
             "frame_step": self.p["frame_step"], "k_shots": self.p["k_shots"],
-            "regressors": ["mlp"], "regressor_steps": self.p["regressor_steps"]})
+            "regressors": ["mlp"], "regressor_steps": self.p["regressor_steps"], "extra_sp": extra_sp or []})
         self.entries.append(flow_entry(f"VP_{run}", "visual_proprioception_transfer", run, 0,
                                        self.p["creation_style"]))
         self.vp_runs.append(run)
@@ -360,12 +479,14 @@ class SelfVPFlow:
         return [entry for entry in entries if not done(entry)]
 
     def phased(self):
-        """The queue in two parallel phases, the encoders ("sp"), then the
-        regressor stages ("vp"); the comparisons alone, last"""
+        """The queue in parallel phases: the encoders ("sp"), the encoders
+        started from another encoder ("sp2", T-W), then the regressor stages
+        ("vp"); the comparisons alone, last"""
         stages = [e for e in self.entries if not e["name"].startswith("Compare")]
         sp = [dict(e, phase="sp") for e in stages if e["name"].startswith("Train_")]
-        vp = [dict(e, phase="vp") for e in stages if not e["name"].startswith("Train_")]
-        self.entries = sp + vp + [e for e in self.entries if e["name"].startswith("Compare")]
+        sp2 = [dict(e, phase="sp2") for e in stages if e["name"].startswith("TrainWarm_")]
+        vp = [dict(e, phase="vp") for e in stages if not e["name"].startswith("Train")]
+        self.entries = sp + sp2 + vp + [e for e in self.entries if e["name"].startswith("Compare")]
         return self.entries
 
     def build(self):
@@ -373,11 +494,12 @@ class SelfVPFlow:
         the R1 and transfer stages of a seed after its own encoders, the
         comparison last. With pending_only, the finished stages are dropped
         (the comparison always reruns); all_entries keeps them."""
+        kinds = self.p.get("transfer_kinds", self.p["encoders"])
         for seed in self.p["seeds"]:
-            for name in self.configs:
+            for name in self.p["configs"]:
                 for level in self.levels(name):
                     for kind in self.p["encoders"]:
-                        self.vp(kind, self.encoder(kind, name, level, seed), name, level, seed)
+                        self.vp(kind, self.own(kind, name, level, seed), name, level, seed)
                     for kind in self.p.get("r1", []):
                         self.vp(kind, self.randproj(kind, seed), name, level, seed, estimator=f"R1-{kind}",
                                 run=f"selfvp_r1-{kind}_{name}_{level}_s{seed}")
@@ -387,14 +509,36 @@ class SelfVPFlow:
                     if name in self.p.get("generic", []):
                         self.generic(name, level, seed)
                     if name in self.p.get("b4", []):
-                        for kind in self.p["encoders"]:
+                        for kind in [kind for kind in self.p["encoders"] if kind in ENCODERS]:
                             self.b4(kind, name, level, seed)
-            for source, target, level in self.p.get("transfers", []):
-                for kind in self.p["encoders"]:
-                    self.transfer(kind, source, target, level, seed)
+            for name in self.p.get("half", []):
+                for level in self.levels(name):
+                    for kind in kinds:
+                        self.half(kind, name, level, seed)
+            for transfer in self.p.get("transfers", []):
+                source, target, level = transfer[:3]
+                variant = transfer[3] if len(transfer) > 3 else "orig->orig"
+                source_suffix, target_suffix = VARIANTS[variant]
+                for kind in kinds:
+                    self.transfer(kind, source + source_suffix, target + target_suffix, level, seed)
+                if variant == "orig->orig":
+                    for backbone in self.p.get("concat", []):
+                        self.concat(backbone, source, target, level, seed)
+                        self.concat_references(backbone, target, level, seed)
+                    for backbone in self.p.get("warm", []):
+                        self.warm(backbone, source, target, level, seed)
+            for source, target, level in self.p.get("controls", []):
+                for kind in kinds:
+                    self.transfer(kind, source, target, level, seed, role="control")
             for source, target, level in self.p.get("seg_self", []):
                 for kind in self.p["encoders"]:
-                    self.transfer(kind, source, target, level, seed, same_robot=True)
+                    self.transfer(kind, source, target, level, seed, role="self")
+            for target in self.p.get("nonrobot_vae", []):
+                for level in self.levels(target):
+                    for kind in VAE_FAMILY:
+                        for data in (["stl"] if self.p.get("stl10_dir") else []) + ["bg"]:
+                            self.vp(kind, self.nonrobot_vae(kind, data, seed), target, level, seed,
+                                    estimator=f"{kind}-{data}", run=f"selfvp_{kind}-{data}_{target}_{level}_s{seed}")
         stages = len(self.entries)
         compare_run = self.compare()
         self.all_entries = list(self.entries)

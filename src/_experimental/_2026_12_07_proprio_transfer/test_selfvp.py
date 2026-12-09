@@ -319,6 +319,99 @@ class TestSelfVPFlowPartA(unittest.TestCase):
                     train(exp, epochs=1)
                     self.assertTrue(any(data_dir.rglob("*.pt*")))
 
+    def w7(self, **params):
+        """A Norris builder for W7, with 10 demonstrations per pack"""
+        from demonstration.demopack import group_chooser_sp_vp_standard
+        values = {"datasets_run": "proprio_transfer_norris", "r1": [], "transfers": [], "configs": [],
+                  "encoders": ["vgg19"]}
+        builder = self.builder(**dict(values, **params))
+        sources, selection = group_chooser_sp_vp_standard([f"d{i}" for i in range(1, 11)])
+        builder.selections = {c["pack"]: dict(selection, _sources=sources) for c in builder.configs.values()}
+        return builder
+
+    def vp_exp(self, run):
+        from exp_run_config import Config
+        return Config().get_experiment("visual_proprioception_transfer", run, create_data_dir=False)
+
+    def test_transfer_variants(self):
+        """W7: seg->orig reads the encoder of the segmented source and the original target frames"""
+        from exp_run_config import Config
+        builder = self.w7(transfers=[["koch-laptop", "so101-side", "L1", "seg->orig"],
+                                     ["koch-laptop", "so101-side", "L1", "exth->exth"]],
+                          transfer_kinds=["vgg19", "ft-vit"])
+        builder.build()
+        exp = self.vp_exp("selfvp_transfer_vgg19_koch-laptop-segmented_to_so101-side_L1_s0")
+        self.assertEqual(exp["method"], "transfer-vgg19-from-koch-laptop-segmented")
+        self.assertTrue(exp["sp_run"].startswith("pt_vgg19_128_koch-laptop-segmented_L1_"))
+        encoder = Config().get_experiment(exp["sp_experiment"], exp["sp_run"], create_data_dir=False)
+        self.assertEqual(encoder["training_data"][0][0], "koch-pickplace-lego-segmented")
+        self.assertEqual(exp["testing_data"][0], ["so101-svla-pickplace", "vp_testing_00000", "side"])
+        ft = self.vp_exp("selfvp_transfer_ft-vit_koch-laptop-exthidden_to_so101-side-exthidden_L1_s0")
+        self.assertIn("_fz0_", ft["sp_run"])
+        self.assertEqual(ft["testing_data"][0][0], "so101-svla-pickplace-exthidden")
+        with self.assertRaises(ValueError):   # an original source with a segmented target
+            self.w7().transfer("vgg19", "koch-laptop", "so101-side-segmented", "L1", 0)
+        with self.assertRaises(ValueError):   # rule 1: a control is not a transfer between robots
+            self.w7().transfer("vgg19", "koch-laptop", "so101-side", "L1", 0, role="control")
+
+    def test_controls(self):
+        """W7: C1 on a pack of 10 demonstrations trains on 2; C2 between two cameras"""
+        from exp_run_config import Config
+        builder = self.w7(half=["so101-side"], controls=[["so101-side", "so101-up", "L1"]],
+                          transfer_kinds=["vgg19", "ft-vgg19"])
+        builder.build()
+        half = self.vp_exp("selfvp_half-ft-vgg19_so101-side_L1_s0")
+        self.assertEqual(half["method"], "half-ft-vgg19")
+        encoder = Config().get_experiment(half["sp_experiment"], half["sp_run"], create_data_dir=False)
+        self.assertEqual(len(encoder["training_data"]), 2)
+        self.assertTrue(half["sp_run"].endswith("_half_s0"))
+        control = self.vp_exp("selfvp_control_vgg19_so101-side_to_so101-up_L1_s0")
+        self.assertEqual(control["testing_data"][0][2], "up")
+
+    def test_concat_and_warm(self):
+        """W7: T-C concatenates through extra_sp; T-W starts from the source and trains after it"""
+        from exp_run_config import Config
+        builder = self.w7(transfers=[["koch-laptop", "so101-side", "L1"], ["al5d-real", "so101-side", "L1"]],
+                          concat=["vgg19"], warm=["vit"])
+        builder.build()
+        concat = self.vp_exp("selfvp_concat-R1+transfer-vgg19_koch-laptop_to_so101-side_L1_s0")
+        self.assertEqual(concat["sp_run"], "rp_vgg19_pool4_128_s0")
+        self.assertTrue(concat["extra_sp"][0][1].startswith("pt_vgg19_128_koch-laptop_L1_"))
+        r1b = self.vp_exp("selfvp_concat-R1+R1b-vgg19_so101-side_L1_s0")
+        second = Config().get_experiment(*r1b["extra_sp"][0], create_data_dir=False)
+        self.assertEqual(second["projection_seed"], 41983 + 1000)
+        self.assertTrue(self.vp_exp("selfvp_concat-R1+own-vgg19_so101-side_L1_s0")["extra_sp"][0][1]
+                        .startswith("pt_vgg19_128_so101-side_L1_"))
+        self.assertEqual(sum(run.startswith("selfvp_concat-R1+R1b") for run in builder.vp_runs), 1)   # once per target
+        warm = self.vp_exp("selfvp_warm-vit-from-koch-laptop_so101-side_L1_s0")
+        encoder = Config().get_experiment(warm["sp_experiment"], warm["sp_run"], create_data_dir=False)
+        self.assertEqual(encoder["training_frames"], 100)
+        self.assertEqual(encoder["init_from"][0], "sensorprocessing_propriotuned_Vit")
+        self.assertTrue(encoder["init_from"][1].startswith("pt_vit_128_koch-laptop_L1_"))
+        phases = {e["run"]: e.get("phase") for e in builder.phased()}
+        self.assertEqual(phases[encoder["init_from"][1]], "sp")
+        self.assertEqual(phases[warm["sp_run"]], "sp2")
+
+    def test_nonrobot_vaes(self):
+        """W7, C4: the VAEs on the STL-10 set and on the pooled backgrounds"""
+        from exp_run_config import Config
+        builder = self.w7(nonrobot_vae=["g1"], stl10_dir="/stl", bg_sources=["al5d-real", "ur5"], epochs_vae=1)
+        builder.build()
+        stl_stage = self.vp_exp("selfvp_vae-gan-stl_g1_L1_s0")
+        self.assertEqual((stl_stage["sp_experiment"], stl_stage["sp_run"]),
+                         ("sensorprocessing_vae_gan", "vae-gan_128_stl_s0"))
+        stl = Config().get_experiment("sensorprocessing_vae_gan", "vae-gan_128_stl_s0", create_data_dir=False)
+        self.assertEqual((stl["training_images_dir"], stl["validation_images_dir"]),
+                         ("/stl/training", "/stl/validation"))
+        bg = Config().get_experiment("sensorprocessing_conv_vae_neo", "vae-neo_128_bg_s0", create_data_dir=False)
+        self.assertEqual({item[0] for item in bg["training_data"]},
+                         {"random-both-cameras-video-background", "ur5-berkeley-autolab-background"})
+        self.assertEqual(bg["frame_stride"], 2)
+        self.assertEqual(self.vp_exp("selfvp_vae-neo-bg_g1_L1_s0")["method"], "vae-neo-bg")
+        without = self.w7(nonrobot_vae=["g1"], bg_sources=["ur5"])
+        without.build()
+        self.assertFalse(any("-stl_" in run for run in without.vp_runs))
+
     def test_same_robot_refused(self):
         with self.assertRaises(ValueError):
             self.builder(transfers=[["al5d-oct-sim", "al5d-real", "L1"]]).build()

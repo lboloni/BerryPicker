@@ -158,3 +158,186 @@ configs:
     camera: image_realtime
     levels:
       L3: [robot_levels, ur5_L3]
+  # the derived datasets of DESIGN-Datasets.md (PLAN-SegmentedDatasets.md) for the
+  # eight configurations of PLAN-Norris-2026-12-09: <pack>-segmented, -extended,
+  # -exthidden and -background, on the same camera and levels
+  al5d-real-segmented:
+    pack: ProprioTransfer/random-both-cameras-video-segmented
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  al5d-real-extended:
+    pack: ProprioTransfer/random-both-cameras-video-extended
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  al5d-real-exthidden:
+    pack: ProprioTransfer/random-both-cameras-video-exthidden
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  al5d-real-background:
+    pack: ProprioTransfer/random-both-cameras-video-background
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  al5d-oct-sim-segmented:
+    pack: ProprioTransfer/al5d-simandreal-random-video-segmented
+    camera: dev039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  al5d-oct-sim-extended:
+    pack: ProprioTransfer/al5d-simandreal-random-video-extended
+    camera: dev039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  al5d-oct-sim-exthidden:
+    pack: ProprioTransfer/al5d-simandreal-random-video-exthidden
+    camera: dev039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  al5d-oct-sim-background:
+    pack: ProprioTransfer/al5d-simandreal-random-video-background
+    camera: dev039
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  so101-side-segmented:
+    pack: ProprioTransfer/so101-svla-pickplace-segmented
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
+  so101-side-extended:
+    pack: ProprioTransfer/so101-svla-pickplace-extended
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
+  so101-side-exthidden:
+    pack: ProprioTransfer/so101-svla-pickplace-exthidden
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
+  so101-side-background:
+    pack: ProprioTransfer/so101-svla-pickplace-background
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
+  koch-laptop-segmented:
+    pack: ProprioTransfer/koch-pickplace-lego-segmented
+    camera: laptop
+    levels:
+      L1: [robot_levels, koch_L1]
+  koch-laptop-extended:
+    pack: ProprioTransfer/koch-pickplace-lego-extended
+    camera: laptop
+    levels:
+      L1: [robot_levels, koch_L1]
+  koch-laptop-exthidden:
+    pack: ProprioTransfer/koch-pickplace-lego-exthidden
+    camera: laptop
+    levels:
+      L1: [robot_levels, koch_L1]
+  koch-laptop-background:
+    pack: ProprioTransfer/koch-pickplace-lego-background
+    camera: laptop
+    levels:
+      L1: [robot_levels, koch_L1]
+  aloha-high-segmented:
+    pack: ProprioTransfer/aloha-static-coffee-left-segmented
+    camera: high
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  aloha-high-extended:
+    pack: ProprioTransfer/aloha-static-coffee-left-extended
+    camera: high
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  aloha-high-exthidden:
+    pack: ProprioTransfer/aloha-static-coffee-left-exthidden
+    camera: high
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  aloha-high-background:
+    pack: ProprioTransfer/aloha-static-coffee-left-background
+    camera: high
+    levels:
+      L1: [robot_levels, aloha_left_L1]
+  panda-segmented:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled-segmented
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
+  panda-extended:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled-extended
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
+  panda-exthidden:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled-exthidden
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
+  panda-background:
+    pack: ProprioTransfer/panda-dream-freeform-shuffled-background
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
+  g1-segmented:
+    pack: ProprioTransfer/g1-left-arm-freeform-segmented
+    camera: dev000
+    levels:
+      L1: [robot_g1, left_arm]
+  g1-extended:
+    pack: ProprioTransfer/g1-left-arm-freeform-extended
+    camera: dev000
+    levels:
+      L1: [robot_g1, left_arm]
+  g1-exthidden:
+    pack: ProprioTransfer/g1-left-arm-freeform-exthidden
+    camera: dev000
+    levels:
+      L1: [robot_g1, left_arm]
+  g1-background:
+    pack: ProprioTransfer/g1-left-arm-freeform-background
+    camera: dev000
+    levels:
+      L1: [robot_g1, left_arm]
+  ur5-segmented:
+    pack: ProprioTransfer/ur5-berkeley-autolab-segmented
+    camera: image
+    levels:
+      L3: [robot_levels, ur5_L3]
+  ur5-extended:
+    pack: ProprioTransfer/ur5-berkeley-autolab-extended
+    camera: image
+    levels:
+      L3: [robot_levels, ur5_L3]
+  ur5-exthidden:
+    pack: ProprioTransfer/ur5-berkeley-autolab-exthidden
+    camera: image
+    levels:
+      L3: [robot_levels, ur5_L3]
+  ur5-background:
+    pack: ProprioTransfer/ur5-berkeley-autolab-background
+    camera: image
+    levels:
+      L3: [robot_levels, ur5_L3]
