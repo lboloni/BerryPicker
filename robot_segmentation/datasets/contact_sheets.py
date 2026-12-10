@@ -28,7 +28,7 @@ def read_frame(pack_dir, demo, camera, i):
     from demonstration.demonstration import Demonstration
     from sensorprocessing.sp_helper import get_transform_to_sp
     exp = bd.PackExp(pack_dir)
-    size = exp["cameras"][camera]
+    size = exp["cameras"].get(camera, exp["cameras"].get("all"))   # a pack may give one entry "all"
     transform = get_transform_to_sp({"image_size": [size["height"], size["width"]]})
     tensor, _ = Demonstration(exp, demo).get_image(i, camera=camera, transform=transform)
     return (tensor[0].permute(1, 2, 0).cpu().numpy() * 255).round().astype(np.uint8)

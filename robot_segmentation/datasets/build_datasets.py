@@ -135,6 +135,16 @@ def finished(dst, demo, camera):
     return path.exists() and video_frames(path) == maxsteps(dst / demo)
 
 
+def video_metadata(demo_dir):
+    """the copied _metadata.yaml of an original stored as images (panda, g1) would make Demonstration
+    read jpg files that are not there: the derived demonstration is stored as video"""
+    path = demo_dir / "_metadata.yaml"
+    meta = yaml.safe_load(open(path))
+    if meta.get("stored_as_images") or not meta.get("stored_as_video"):
+        meta.update(stored_as_images=False, stored_as_video=True)
+        path.write_text(yaml.safe_dump(meta, sort_keys=False))
+
+
 def write_demo(src, dst, demo, camera, images, masks, synth=None):
     """copies the yaml files, writes the frames as jpg files, turns them into the video
     with Demonstration's own conversion, and saves the masks (and synth)"""
@@ -146,6 +156,7 @@ def write_demo(src, dst, demo, camera, images, masks, synth=None):
         cv2.imwrite(str(dst / demo / f"{i:05d}_{camera}.jpg"), cv2.cvtColor(image, cv2.COLOR_RGB2BGR),
                     [cv2.IMWRITE_JPEG_QUALITY, 100])
     Demonstration(PackExp(dst), demo)._move_to_video_per_camera(camera, delete_img_files=True)
+    video_metadata(dst / demo)
     save_masks(dst / demo / f"masks_{camera}.npz", masks)
     if synth is not None:
         save_masks(dst / demo / f"synth_{camera}.npz", synth)
