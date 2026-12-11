@@ -114,6 +114,22 @@ class TestLoop(DriverCase):
             nd.Driver(self.root / "work", self.out, paper=self.root / "paper", git=False, units=[],
                       settings=dict(nd.SETTINGS, seeds=[0]))
 
+    def test_reset_retries_a_skipped_unit_and_its_dependents(self):
+        flag = self.root / "fixed"
+        units = [unit("flaky", ["test", "-e", str(flag)]), unit("dependent", ["true"], needs=["flaky"])]
+        d = self.driver(units)
+        d.loop()
+        self.assertEqual(d.ledger.state("dependent"), "skipped-dependency")
+        flag.touch()
+        d.reset(["flaky"], "fixed by hand")
+        d = self.driver(units)                 # a new start reads the ledger again
+        self.assertEqual(d.ledger.state("flaky"), None)
+        self.assertEqual(d.ledger.state("dependent"), None)
+        d.loop()
+        self.assertEqual({u: d.ledger.state(u) for u in ("flaky", "dependent")}, {"flaky": "done", "dependent": "done"})
+        self.assertEqual(d.ledger.attempts("flaky"), 1)
+        self.assertEqual(sum(e["unit"] == "flaky" and e["event"] == "failed" for e in d.ledger.events), 3)
+
     def test_five_skipped_units_stop_the_driver(self):
         d = self.driver([unit(f"f{i}", ["false"]) for i in range(6)])
         with self.assertRaises(SystemExit):

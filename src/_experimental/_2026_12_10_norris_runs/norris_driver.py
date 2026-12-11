@@ -243,8 +243,13 @@ class Ledger:
             f.write(json.dumps(record, default=str) + "\n")
         return record
 
+    def current(self):
+        """the events not superseded by a later "reset" of their unit (deviation 42)"""
+        last_reset = {e["unit"]: i for i, e in enumerate(self.events) if e["event"] == "reset"}
+        return [e for i, e in enumerate(self.events) if i > last_reset.get(e["unit"], -1)]
+
     def of(self, unit):
-        return [e for e in self.events if e["unit"] == unit]
+        return [e for e in self.current() if e["unit"] == unit]
 
     def state(self, unit):
         events = [e for e in self.of(unit) if e["event"] != "push-failed"]
@@ -493,6 +498,15 @@ class Driver:
         self.after(unit, event)
         return event
 
+    def reset(self, names, reason):
+        """gives the units in names a new start (their earlier events stay in the ledger, ignored), and with
+        them every unit skipped for a dependency, which the next pass decides again"""
+        for name in names:
+            self.ledger.write(name, "reset", reason=reason)
+        for unit in self.units:
+            if self.ledger.state(unit["name"]) == "skipped-dependency":
+                self.ledger.write(unit["name"], "reset", reason=f"a dependency was reset: {', '.join(names)}")
+
     def stop(self, reason):
         self.waiting_for_person = reason
         self.progress()
@@ -500,7 +514,7 @@ class Driver:
         raise SystemExit(f"WAITING FOR A PERSON: {reason}")
 
     def check_stops(self):
-        ran = [e for e in self.ledger.events if e["event"] == "done" or e.get("after_failures")][-5:]
+        ran = [e for e in self.ledger.current() if e["event"] == "done" or e.get("after_failures")][-5:]
         if len(ran) == 5 and all(e.get("after_failures") for e in ran):
             errors = [self.ledger.of(e["unit"])[-2].get("log", [""])[-1:] for e in ran]
             self.stop(f"five units in a row skipped after three failed attempts; their last lines: {errors}")
@@ -571,7 +585,7 @@ class Driver:
         path = self.paper / "design" / "PROGRESS-Norris.md"
         kept = keep_sections(path.read_text() if path.exists() else "")
         states = {u["name"]: self.ledger.state(u["name"]) for u in self.units}
-        running = [e for e in self.ledger.events if e["event"] == "started" and states.get(e["unit"]) == "started"]
+        running = [e for e in self.ledger.current() if e["event"] == "started" and states.get(e["unit"]) == "started"]
         open_units = [u for u in self.units if states[u["name"]] not in FINAL]
         current = open_units[0] if open_units else None
         lines = ["# PROGRESS-Norris: the run of PLAN-Norris-2026-12-09", ""]
@@ -757,5 +771,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", default=str(PAPER / "results" / "norris_02"))
     parser.add_argument("--no-git", action="store_true")
     parser.add_argument("--once", action="store_true")
+    parser.add_argument("--reset", nargs="+", metavar="UNIT", help="retry these units (and the units skipped for "
+                        "a dependency) at the next start, then exit")
+    parser.add_argument("--reason", default="reset by hand")
     a = parser.parse_args()
-    Driver(a.work, a.out, git=not a.no_git).loop(once=a.once)
+    driver = Driver(a.work, a.out, git=not a.no_git)
+    if a.reset:
+        driver.reset(a.reset, a.reason)
+    else:
+        driver.loop(once=a.once)
