@@ -130,6 +130,16 @@ class TestLoop(DriverCase):
         self.assertEqual(d.ledger.attempts("flaky"), 1)
         self.assertEqual(sum(e["unit"] == "flaky" and e["event"] == "failed" for e in d.ledger.events), 3)
 
+    def test_a_report_runs_after_a_skipped_dependency(self):
+        """deviation 44: a report runs on what exists, after its needs are done or skipped"""
+        flag = self.root / "reported"
+        d = self.driver([unit("fails", ["false"]), unit("works", ["true"]),
+                         unit("p1-report", ["touch", str(flag)], needs=["fails", "works"], expects=[flag]),
+                         unit("dependent", ["true"], needs=["fails"])])
+        d.loop()
+        self.assertEqual(d.ledger.state("p1-report"), "done")
+        self.assertEqual(d.ledger.state("dependent"), "skipped-dependency")
+
     def test_five_skipped_units_stop_the_driver(self):
         d = self.driver([unit(f"f{i}", ["false"]) for i in range(6)])
         with self.assertRaises(SystemExit):

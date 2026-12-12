@@ -231,6 +231,11 @@ class Units:
 
 # ---- 6.2 the ledger
 
+def is_report(unit):
+    """a report unit runs once each of its needs is final (done, skipped, or failed three times), on what exists"""
+    return unit["name"].endswith("-report") or "-report-" in unit["name"]
+
+
 class Ledger:
     def __init__(self, path):
         self.path = pathlib.Path(path)
@@ -476,6 +481,10 @@ class Driver:
             return self.ledger.write(name, "skipped", reason=f"{unit['requires_path']} does not exist")
         for need in unit["needs"]:
             need_state = self.ledger.state(need)
+            if is_report(unit):                # deviation 44: a report covers what was skipped (phase 14)
+                if need_state not in FINAL and self.ledger.failed_attempts(need) < 3:
+                    return None
+                continue
             if need_state in ("skipped", "skipped-dependency") or self.ledger.failed_attempts(need) >= 3:
                 return self.ledger.write(name, "skipped-dependency", dependency=need)
             if need_state != "done":
