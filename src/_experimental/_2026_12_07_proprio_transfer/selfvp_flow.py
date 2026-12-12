@@ -163,7 +163,8 @@ class SelfVPFlow:
         generic (default []: the configurations that get the GENERIC variants),
         vae (default []: the configurations that get a VAE Neo and a VAE-GAN,
         with a regressor stage per level), epochs_vae (default None: the
-        epochs of the settings),
+        epochs of the settings), epochs_vae_max (default {}: the most epochs
+        of a VAE of each kind, rule 9.1 of PLAN-Norris-2026-12-09),
         selection (default False: with it, every regressor stage gets a
         selection stage <run>_sel, listed in sel_runs, not compared),
         recipes (default {}: the recipe of each kind vgg19, vit, ft-vgg19,
@@ -306,6 +307,9 @@ class SelfVPFlow:
         values["random_seed"] = 73017 + seed
         if self.p.get("epochs_vae"):
             values["epochs"] = self.p["epochs_vae"]
+        cap = (self.p.get("epochs_vae_max") or {}).get(kind)
+        if cap:
+            values["epochs"] = min(values["epochs"], cap)
         return values
 
     def train_vae(self, kind, run, values):

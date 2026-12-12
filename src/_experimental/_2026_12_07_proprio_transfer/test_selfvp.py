@@ -290,6 +290,17 @@ class TestSelfVPFlowPartA(unittest.TestCase):
         gan = Config().get_experiment("sensorprocessing_vae_gan", "vae-gan_128_al5d-real_s0", create_data_dir=False)
         self.assertEqual(gan["pixel_weight"], 300)
 
+    def test_vae_epochs_capped_per_kind(self):
+        """rule 9.1 of PLAN-Norris-2026-12-09: epochs_vae_max caps the epochs of one kind of VAE"""
+        from exp_run_config import Config
+        builder = self.builder(vae=["al5d-real"], levels=None, transfers=[], configs=["al5d-real"],
+                               epochs_vae=300, epochs_vae_max={"vae-gan": 180})
+        builder.build()
+        epochs = {family: Config().get_experiment(family, f"{kind}_128_al5d-real_s0", create_data_dir=False)["epochs"]
+                  for kind, family in [("vae-neo", "sensorprocessing_conv_vae_neo"),
+                                       ("vae-gan", "sensorprocessing_vae_gan")]}
+        self.assertEqual(epochs, {"sensorprocessing_conv_vae_neo": 300, "sensorprocessing_vae_gan": 180})
+
     def test_vae_trains_on_a_directory_of_png_files(self):
         """W6: a VAE trains for 1 epoch on a directory of 8 PNG files"""
         import tempfile
