@@ -110,20 +110,20 @@ A third description, `H`, is [descriptions/al5d-real_L2_H.md](descriptions/al5d-
 
 ## Part 2: reading a frame
 
-One query per frame, as before. The system message holds the task, the description, the fields and the answer format. The user message holds the N examples and the new image. The core of the new prompt, P2:
+One query per frame, as before. The system message holds the task, the description, the fields and the answer format. The user message holds the N examples and the new image. The core of the new prompt, P2 (shortened; the full text is `prompts/task_P2.md`):
 
 ```
 Work in this order.
 
+0. THE MOST IMPORTANT RULE: say when you cannot see it. null is a good answer; a number not read
+   from the image is the worst answer. Every field starts as not readable.
+
 1. PARTS. For each of base, shoulder, elbow, forearm, wrist, gripper, fingers, write:
-   <part>: visible | partly visible | not visible; at (x, y); recognized by <what you see>
-   Do not give a position for a part you cannot see.
+   <part>: <visible, partly visible or not visible>; at (x, y); recognized by <what you see>
 
 2. FIELDS. For each field, write:
-   <field>: needs <parts>; readable: yes | no; evidence: <what you see in this image>;
+   <field>: needs <parts>; evidence: <the detail and its position, or "none">; readable: <yes or no>;
    compared with the examples: <which are lower, which are higher>; estimate <value or null>
-   If a part that the field needs is not visible, or the image does not show the cue,
-   the field is not readable. Write null. Do not guess.
 
 3. The JSON object. Unreadable fields have the value null.
 ```
@@ -179,6 +179,89 @@ A model that always answers `null` scores the median (0.261) and beats today's V
 **Visibility check:** a person marks the gripper as visible or not in 50 validation frames. This gives the accuracy of the visibility step, on which the fallback depends.
 
 **A field counts as read** if its correlation on answered frames is above 0.3, its error there is below that of the median, and it is answered in at least half of the frames.
+
+## Learning from experience
+
+(Lotzi, 2026-12-17.) The VLM predicts, sees what was wrong, works out why, and writes corrections for itself. The corrections stay in the prompt, so the system develops its own prompt. The implementation plan is [PLAN-LearningFromExperience.md](PLAN-LearningFromExperience.md).
+
+### The loop
+
+```
+read a batch of training frames  ──>  log: parts and positions, evidence, values
+        ^                                        │  + the true pose
+        │                                        v
+corrections in the prompt  <── gate <──  post-mortem: what went wrong, and a correction
+   (kept only if they help on other frames)
+```
+
+**It borrows three things from reinforcement learning:** trial, reward, and improvement of the policy over rounds. It is not reinforcement learning in the strict sense: no weights change, and the "policy" is the text of the prompt.
+
+**The reward,** per field and frame, is how much the answer beats the fallback, in normalized units:
+
+`reward = |fallback - truth| - |estimate - truth|`, and 0 for `null`.
+
+- A good reading earns a positive reward, `null` earns nothing, and a wrong number costs. So the reward itself teaches when to say "I cannot see it".
+- Answering `null` everywhere gives 0. A positive total means real reading.
+
+### The log
+
+For every frame, the log keeps the reasoning in a form that can be checked: where each part was seen, the evidence for each field, the value, the truth, the reward, the diagnosis and the corrections that were used. **The log stays on disk; only the corrections go into the prompt.** A prompt that held the whole log would grow with every frame.
+
+### The post-mortem
+
+The VLM is shown its own answer and the truth. To make the cause visible, it also gets:
+- **the image with its claimed positions drawn on it:** is the point named "gripper" on the gripper?
+- **two comparison frames** from the training set: one whose true value equals what it answered, and one whose true value equals the truth. The question becomes "why does this image look like the second and not the first?";
+- **the error pattern, computed by the code:** for example, "in the last 30 frames your height was 1.2 too high when the true height was below 2". One frame cannot show a systematic error.
+
+It must choose one cause: wrong part; right part but wrong measurement; cue misread; **evidence invented**; should have been `null`; should not have been `null`.
+
+### The corrections
+
+Each is a general rule with a condition, never a fact about one frame:
+
+> **C7 (gripper).** When the wrist is lower than y = 800, the fingers are hidden behind the wrist block. Do not give finger positions: answer null.
+
+- At most 20 corrections. Each keeps count of how often it was used, and whether the reward was then positive.
+- **A correction enters the prompt only if it raises the reward on other labelled frames** (the gate). A plausible explanation is not enough: the VLM that invents evidence can also invent a reason for its error.
+- They are kept apart from the description, so that the gain of each can be measured.
+
+### Would visual chain of thought with such feedback help?
+
+**Probably for some fields, and the two parts do different work.** This is an expectation to be tested, not a result.
+
+- **The visual chain of thought makes the reasoning checkable.** P2 already asks "the gripper is at (x, y)", but nobody looks whether it is. In the visual version the code marks the claimed positions on the image, cuts out and enlarges the region of the wrist and gripper, and gives both back to the VLM, which confirms or corrects before it estimates.
+- **The feedback turns repeated errors into rules.** VLMs are reported to correct themselves poorly without outside feedback ([arXiv 2410.04055](https://arxiv.org/abs/2410.04055)). Here the true pose is that outside feedback.
+- **Together** they let the post-mortem separate "looked at the wrong place" from "looked at the right place and misread it". Without positions, both look like a wrong number.
+
+**What three frames showed** (2026-12-17, validation frames, Gemma 4 31B, the stricter P2 with `H`; an illustration, not a result):
+
+| Frame | What happened | What could fix it |
+|---|---|---|
+| 18, the hand is almost entirely below the image | five correct `null`s; heading -75 against -55 | a correction for steep headings |
+| 55, the fingers are hidden | wrist_rotation `null`; but two finger markers were reported, with table between them, at a place where there is only table | the visual check: the marked point is not on the robot |
+| 27, the gripper is nearly closed (18) | "left marker, right marker, table between them"; answered 75 | the enlarged cut-out; a correction on what counts as a gap |
+
+Strict wording makes the VLM abstain when a part is out of the image. It does not stop it from inventing evidence for small parts. That is the gap this section addresses.
+
+**Where it will not help:** detail that is not in the image. The recordings are 256×256, so enlarging adds no information; it only gives the VLM more tokens for the same pixels. For such fields the loop should learn to answer `null`.
+
+### How it relates to the rest
+
+- **To the supervised description `S`:** its three refinement rounds are a small version of this loop. If the loop works, it replaces them.
+- **To the number of labels:** the loop uses about 200 labelled frames, not 5. It must therefore be compared with the trained regressors *on the same labelled frames*, and is not a few-shot method.
+- **Later, on a running robot:** the robot knows the poses it was commanded to take, so it could keep learning without a person labelling anything.
+
+### Related work on learning through the prompt
+
+From a brief search, read only as search summaries:
+- **[ReflectCAP](https://arxiv.org/html/2604.12357), the closest:** collects a VLM's recurring errors into "structured reflection notes" that steer it later, without training. It is for image captions, not measurement.
+- **[ACE](https://arxiv.org/abs/2510.04618):** keeps the context as a growing list of separate entries. Rewriting the whole text each time was found to lose details, which is why the corrections here are separate entries.
+- **[GEPA](https://arxiv.org/abs/2507.19457):** improves prompts by reflecting on errors, and reports beating reinforcement learning on six tasks with far fewer trials. A [later comparison](https://neurips.cc/virtual/2026/169889) found no gain in some settings, so a null result is possible here too.
+- **[Reflexion](https://arxiv.org/abs/2303.11366):** an early version of verbal feedback between trials (cited from memory, not found in this search).
+- **[Visual Sketchpad](https://arxiv.org/abs/2406.09403):** lets a model draw, crop and zoom while reasoning, with gains on vision tasks, reported mainly for GPT-4o.
+
+I found no work that learns corrections for reading a robot's pose.
 
 ## Implementation
 
@@ -264,4 +347,5 @@ Gemma 4 31B carries the main conditions, because the P1 results exist for it. A 
 - Every answer parsed at the first attempt, in 16-20 s per frame.
 - **Qwen does not really look for the parts.** In the answer inspected with `H`, it gave the wrist the position that `H` states for the base, (710, 500).
 - **Qwen rarely abstains:** 1 of 24 fields with `H`, none with the short description.
-- Whether Gemma does the same is the first thing to check in step 2. If so, take the image positions of the fixed parts out of `H`.
+- **Gemma 4 31B on single frames** (szenes, 2026-12-17) does look for the parts, and its positions are roughly right. Before the stricter wording it answered no `null` on the one frame tried; P2 and `H` were then made stricter about abstaining, the gripper and wrist_rotation. The three frames tried after that are in "Learning from experience".
+- **A rule of `H` to check:** "fingers stick out fully: wrist_angle 0 to -25" did not fit frame 55 (true value -16, fingers hardly visible).

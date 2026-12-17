@@ -43,10 +43,16 @@ THE FIELDS
   gripper shows the value.
   Fingers and their markers stick out fully beyond the white discs: 0 to -25. They stick out only
   a little: -30 to -50. No fingers visible, only the servo box and one white disc: -60 to -90.
-- wrist_rotation: the rotation of the gripper around its own axis. Needs: both fingers. The range is
-  small and the change is very hard to see.
+- wrist_rotation: the rotation of the gripper around its own axis. Needs: both fingers.
+  The answer is almost always null. The range is small (60 to 90), and in most images the change
+  cannot be seen. Give a number only if you see both fingers from above, large and sharp, and can
+  say how the line between their two markers is tilted against the direction of the forearm.
 - gripper: how open the fingers are. Needs: both fingers, seen from above.
-  Finger markers close together: below 30. A clear gap between them: above 70.
+  First find the marker of the left finger and the marker of the right finger, and write the
+  position of each. If you cannot give two different positions, one for each finger, the answer is
+  null. The white discs and the markers of the wrist are not fingers: do not use them.
+  Only then look between the two fingers. The fingers touch or almost touch: below 30. Table is
+  visible between them, as wide as a finger or wider: above 70.
 
 VISIBILITY
 - At a heading below about -50, the wrist and the gripper are often below the image. Then distance,
