@@ -376,3 +376,8 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, xarm7_ucsd_L1]
+  franka-taco:
+    pack: ProprioTransfer/oxe-taco-play
+    camera: image
+    levels:
+      L1: [robot_levels, franka_taco_L1]
