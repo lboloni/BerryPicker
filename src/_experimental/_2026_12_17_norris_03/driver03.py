@@ -219,6 +219,7 @@ class Driver03(Driver):
                 self.progress(note="stopped by the STOP file")
                 self.commit("stopped by the STOP file")
                 return
+            self.ledger = nd.Ledger(self.work / "ledger.jsonl")   # a --reset from outside counts at once
             event = None
             for unit in self.units:
                 event = self.step(unit)

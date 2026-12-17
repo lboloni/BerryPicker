@@ -14,6 +14,7 @@ import sys
 import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parents[1]))                       # src
 sys.path.insert(0, str(HERE.parent / "_2026_12_07_proprio_transfer"))
 from selfvp_flow import recipe_name  # noqa: E402
 

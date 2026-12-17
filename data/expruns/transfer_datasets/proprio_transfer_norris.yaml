@@ -357,3 +357,20 @@ configs:
     camera: image
     levels:
       L3: [robot_levels, ur5_L3]
+  # PLAN-Norris-2026-12-17: the OXE arms, imported from the RLDS originals by rlds_import.py
+  # (src/_experimental/_2026_12_17_norris_03); L1 the joints in rad; added after the label check (check_fk.py)
+  cobotta-lsmo:
+    pack: ProprioTransfer/oxe-tokyo-u-lsmo
+    camera: image
+    levels:
+      L1: [robot_levels, cobotta_lsmo_L1]
+  ur5-asu:
+    pack: ProprioTransfer/oxe-asu-table-top
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_asu_L1]
+  xarm7-ucsd:
+    pack: ProprioTransfer/oxe-ucsd-kitchen
+    camera: image
+    levels:
+      L1: [robot_levels, xarm7_ucsd_L1]
