@@ -51,11 +51,11 @@ Two things are added to P2 with `H`, separately and together. All use Gemma 4 31
 
 Three calls per frame instead of one:
 1. The VLM answers only PARTS.
-2. The code rejects every mark that is not on the robot (`foreground_masks` of `transfer_data.py`, against the median background of the demonstration).
+2. The code rejects every mark of the wrist, white disc, gripper or fingers that is not on the robot (`foreground_masks` of `transfer_data.py`, threshold 0.15, dilation 2, against the median background of the demonstration). The marks of the other parts are not checked this way: the base and the shoulder belong to the background.
 3. **Blind check** of the remaining wrist, gripper and finger marks: an enlarged cut-out around each, all in one new conversation, with "what is in the centre of each image?". A mark whose answer is not the claimed part is rejected.
 4. The VLM gets the image with the accepted marks, the enlarged hand region found from the robot mask (not from its own positions, which may be wrong), and the list of rejected marks. It corrects the parts, then writes FIELDS and the answer.
 
-**Do not ask the VLM whether its own marks are correct.** In the trial of 2026-12-17 it confirmed four marks on the bare table (DESIGN-LearningFromExperience.md, "The check of the positions").
+**Do not ask the VLM whether its own marks are correct.** In the two trials of 2026-12-17 it confirmed every mark it checked, including those on the bare table, and once dropped a good value (DESIGN-LearningFromExperience.md, "The check of the positions").
 
 Both answers are logged, so the log shows whether the second look changed anything, and whether for the better.
 
@@ -100,7 +100,7 @@ Reuse the stage, the backends and the fallback. A run without corrections and wi
 | 0 | Choose the split; check that the gate demonstration covers the range of each field | – | – |
 | 1 | Implement the reward, the log and the drawing; apply them to the validation answers of `G-P2-H`; read 20 of these frames a second time | – | 15 min |
 | 2 | **A person reads 10 post-mortems** beside the images | at least 6 name the true cause | 10 min |
-| 3 | The visual check on 100 validation frames. First compare the rejected marks with what a person sees on 20 frames | keep it if the mean reward rises | about 3 h |
+| 3 | The visual check on 100 validation frames. First compare the rejected marks with what a person sees on 20 frames, and measure the shift of the hand marks | keep it if the mean reward rises | about 3 h |
 | 4 | The loop, seed 0, 5 rounds; then 100 validation frames | `C` beats both `G-P2-H` and `recalibrated` | about 5.5 h + 1 h |
 | 5 | Freeze everything; learn with seeds 1 and 2; the test set, 3 seeds | – | about 11 h + 16 h per condition without `V` |
 

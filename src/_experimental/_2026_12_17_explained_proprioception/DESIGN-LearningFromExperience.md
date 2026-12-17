@@ -79,10 +79,25 @@ Strict wording makes the VLM abstain when a part is out of the image. It does no
 
 ## The check of the positions
 
-**Asking the VLM to check its own marks failed in the one trial made** (2026-12-17, frame 55, Gemma 4 31B). Its positions for the wrist, the white disc, the gripper and the fingers were all on the bare table, up to a tenth of the image away from the hand. It was shown the image with the marks, and the enlarged hand region, and was told that a mark on the bare table is wrong. It answered "correct" for every mark and repeated its six values unchanged.
+**Asking the VLM to check its own marks failed in both trials made** (2026-12-17, validation frames, Gemma 4 31B, one prompt and a second look, no learning). It was shown the image with its marks, and the enlarged hand region, and was told that a mark on the bare table is wrong.
 
-This is one frame, but it agrees with the reported weakness of self-correction. So the check must not depend on the VLM agreeing that it was wrong:
-1. **By the code:** is the mark on the robot at all? The robot is what differs from the median background of the recording (`foreground_masks` in `transfer_data.py`). A mark outside this mask is rejected.
+| | Frame 55, fingers hidden | Frame 39, hand in full view, gripper open |
+|---|---|---|
+| marks on the bare table | wrist, white disc, gripper, fingers | gripper, fingers |
+| marks on another part | – | wrist and white disc, both on the fingers |
+| its verdict | every mark it checked "correct" | every mark it checked "correct" |
+| effect on the answer | none | gripper (80, truth 95) and wrist_rotation changed to `null` |
+| mean error, before and after | 0.167, 0.167 | 0.117, 0.171 |
+| mean error of the median | 0.244 | 0.206 |
+
+- **On frame 39 the second look did harm.** Both finger markers are clearly visible, but it decided that only one was, and dropped a good value.
+- **The marks of the hand are too low in the image,** by about 80 to 170 of 1000, on all three frames where the hand is visible (27, 39 and 55; compared by eye). If this holds on more frames, it is a repeated error that a correction, or a constant shift, could remove.
+
+Two frames are few, but they agree with the reported weakness of self-correction. So the check must not depend on the VLM agreeing that it was wrong:
+1. **By the code, for the hand only** (wrist, white disc, gripper, fingers): is the mark on the robot at all? The robot is what differs from the median background of the recording (`foreground_masks` in `transfer_data.py`). A mark outside this mask is rejected.
+   - **Tried on both frames** (threshold 0.15, dilation 2): it rejected every hand mark that was on the bare table.
+   - **Not for the other parts:** it also rejected correct marks of the base and the shoulder, which hardly move and so belong to the background, and a forearm mark just beside the tube.
+   - **It does not see a mark on the wrong part:** on frame 39 it accepted the wrist and disc marks that were on the fingers. The mask also contains the shadow. Both are left to the blind check.
 2. **Blind:** a small cut-out around each remaining mark goes to the VLM in a new conversation, with "what is in the centre of this image?" and the list of parts plus "bare table". It does not see the name that was claimed, or its earlier answer.
 3. **The VLM then reads again,** and is told which marks were rejected, as a fact and not as a question.
 
