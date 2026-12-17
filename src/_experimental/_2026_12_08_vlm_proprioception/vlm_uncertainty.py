@@ -39,9 +39,11 @@ def mean_predictor_nll(train_targets, truth):
 def reading_metrics(prediction, truth, fell_back, fallback):
     """What one field owes to reading and what to falling back (DESIGN-ExplainedProprioception.md):
     the fallback rate, the error and the correlation on the answered frames only, and the error of
-    the constant fallback value on those same frames and on all the frames"""
+    the constant fallback value on those same frames and on all the frames. mean_reward: by how much
+    the answers beat the fallback value, |fallback - truth| - |prediction - truth|, 0 where fell_back"""
     answered = ~fell_back
     retval = {"fallback_rate": float(fell_back.mean()),
+              "mean_reward": float(np.mean(np.abs(fallback - truth) - np.abs(prediction - truth))),
               "rmse_answered": float("nan"), "correlation_answered": float("nan"),
               "rmse_fallback_on_answered": float("nan"),
               "rmse_fallback": float(np.sqrt(np.mean((fallback - truth) ** 2)))}

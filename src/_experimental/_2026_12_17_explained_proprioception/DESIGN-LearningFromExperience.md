@@ -1,6 +1,6 @@
 # Learning from experience: a VLM that improves its own prompt for proprioception
 
-**Status (2026-12-17): design, nothing is implemented.** The implementation plan is [PLAN-LearningFromExperience.md](PLAN-LearningFromExperience.md).
+**Status (2026-12-17): implemented, not yet run with a model.** The implementation plan is [PLAN-LearningFromExperience.md](PLAN-LearningFromExperience.md).
 
 **Reader:** the authors, and the Claude session that implements it.
 

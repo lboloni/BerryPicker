@@ -19,13 +19,15 @@ import base64
 import json
 import os
 import pathlib
+import queue
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import requests
 
-from _experimental._2026_12_08_vlm_proprioception.vlm_context import ParseFailure, parse_answer
+from _experimental._2026_12_08_vlm_proprioception.vlm_context import ParseFailure, parse_answer, user_parts
 
 def b64(data):
     return base64.standard_b64encode(data).decode()
@@ -79,19 +81,24 @@ class LocalBackend:
         self.usage = {"input_tokens": 0, "output_tokens": 0}
 
     def ask(self, context, png):
-        parts = []
-        for i, (example_png, pose) in enumerate(context["examples"]):
-            parts.append({"type": "text", "text": f"Example {i + 1}:"})
-            parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(example_png)}})
-            parts.append({"type": "text", "text": f"pose: {pose}"})
-        parts.append({"type": "text", "text": context["query_text"]})
-        parts.append({"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(png)}})
-        parts.append({"type": "text", "text": context["final_text"]})
+        return self.chat(context["system"], [("user", user_parts(context, png))])
+
+    def chat(self, system, turns):
+        """A conversation: turns is a list of (role, parts), parts a list of ("text", str) and
+        ("image", PNG bytes) (user_parts in vlm_context.py). Returns the next answer."""
+        def block(kind, value):
+            if kind == "text":
+                return {"type": "text", "text": value}
+            return {"type": "image_url", "image_url": {"url": "data:image/png;base64," + b64(value)}}
+
+        messages = [{"role": "system", "content": system}]
+        for role, parts in turns:
+            # an earlier answer goes back as plain text
+            content = [block(*part) for part in parts] if role == "user" else "".join(value for _, value in parts)
+            messages.append({"role": role, "content": content})
         response = requests.post(self.base_url + "/chat/completions", timeout=self.exp["timeout"], json={
             "model": self.exp["model"], "max_tokens": self.exp["max_tokens"],
-            "temperature": 0, "seed": self.exp["seed"],
-            "messages": [{"role": "system", "content": context["system"]},
-                         {"role": "user", "content": parts}]})
+            "temperature": 0, "seed": self.exp["seed"], "messages": messages})
         response.raise_for_status()
         answer = response.json()
         self.usage["input_tokens"] += answer["usage"]["prompt_tokens"]
@@ -172,6 +179,24 @@ def estimate(backend, context, png):
         except ParseFailure:
             continue
     return None, None, texts
+
+
+def run_on_backends(function, items, backends):
+    """Yields function(backend, item) for every item, in order; with several backends (one per
+    server), the items run in parallel, each on an idle backend"""
+    idle = queue.Queue()
+    for backend in backends:
+        idle.put(backend)
+
+    def run(item):
+        backend = idle.get()
+        try:
+            return function(backend, item)
+        finally:
+            idle.put(backend)
+
+    with ThreadPoolExecutor(len(backends)) as executor:
+        yield from executor.map(run, items)
 
 
 class LocalServer:

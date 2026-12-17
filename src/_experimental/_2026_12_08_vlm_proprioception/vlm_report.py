@@ -168,11 +168,13 @@ def write_report(results_dir, out_dir, title):
                 lines += ["**Reading and falling back,** per field (mean over the seeds), for the VLMs that may "
                           "decline a field: the fraction of frames where the fallback value was used; on the "
                           "answered frames only, the error, the correlation and the error that the fallback "
-                          "value would have had there.", "",
+                          "value would have had there; the mean reward, by how much the answers beat the "
+                          "fallback value (0 where it was used).", "",
                           _plain_table(read.assign(field=read.estimator + ", " + read.joint)
                                        .groupby("field", sort=False)[["fallback_rate", "rmse_answered",
                                                                       "rmse_fallback_on_answered",
-                                                                      "correlation_answered"]].mean().round(3)), ""]
+                                                                      "correlation_answered"]
+                                                                     + ["mean_reward"] * ("mean_reward" in read)].mean().round(3)), ""]
         if statistics:
             lines += ["**The VLM stages** (averaged over the seeds of each estimator):", "",
                       _plain_table(pd.DataFrame(statistics).round(3)), ""]

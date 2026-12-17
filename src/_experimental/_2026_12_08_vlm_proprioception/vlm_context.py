@@ -99,17 +99,39 @@ def system_text(exp, exp_robot, example_values):
     return text
 
 
-def build_context(exp, exp_robot, images, targets):
+def corrections_text(corrections):
+    """The corrections that the VLM learned from its errors (a list of {id, field, text}), for the
+    end of the system message (_2026_12_17_explained_proprioception/DESIGN-LearningFromExperience.md)"""
+    lines = ["", "", "CORRECTIONS FROM EXPERIENCE",
+             "These rules were learned from earlier errors on this robot. Where a rule applies, follow it",
+             "rather than the description above."]
+    lines += [f"{c['id']} ({c['field']}). {c['text']}" for c in corrections]
+    lines += ["After the FIELDS, write one line: corrections used: <the numbers of the rules that applied, or none>"]
+    return "\n".join(lines)
+
+
+def build_context(exp, exp_robot, images, targets, corrections=()):
     """The fixed context of a run: the system text, the N examples and the texts of the query
-    (images uint8 [N, 3, H, W], targets the normalized positions [N, k])"""
+    (images uint8 [N, 3, H, W], targets the normalized positions [N, k]); corrections: see
+    corrections_text"""
     example_values = [to_physical(exp_robot, y.tolist()) for y in targets]
     query_text, final_text = QUERY_TEXTS[exp["prompt_version"]]
-    return {"system": system_text(exp, exp_robot, example_values),
+    system = system_text(exp, exp_robot, example_values) + (corrections_text(corrections) if corrections else "")
+    return {"system": system,
             "examples": [(png_bytes(image), pose_text(values)) for image, values in zip(images, example_values)],
             "example_values": example_values,
             "fields": position_fields(exp_robot),
             "allow_null": exp["prompt_version"] == "P2",
             "query_text": query_text, "final_text": final_text}
+
+
+def user_parts(context, png, final_text=None):
+    """The user message of a query as a list of ("text", str) and ("image", PNG bytes): the
+    examples, the new image and final_text (default: that of the prompt version)"""
+    parts = []
+    for i, (example_png, pose) in enumerate(context["examples"]):
+        parts += [("text", f"Example {i + 1}:"), ("image", example_png), ("text", f"pose: {pose}")]
+    return parts + [("text", context["query_text"]), ("image", png), ("text", final_text or context["final_text"])]
 
 
 def context_markdown(context, example_rows, server_commands=()):
@@ -125,10 +147,8 @@ def context_markdown(context, example_rows, server_commands=()):
     return "\n".join(lines)
 
 
-def parse_answer(text, fields, allow_null=False):
-    """The last JSON object of text that has every field: ({field: value}, {field: sigma}).
-    A field given as a bare number gets sigma nan. With allow_null (P2), a field that is null is
-    not readable: its value and sigma are None. Raises ParseFailure."""
+def last_json(text, keys):
+    """The last JSON object of text that has every key, or None"""
     decoder = json.JSONDecoder()
     found = None
     for start in [i for i, c in enumerate(text) if c == "{"]:
@@ -136,8 +156,16 @@ def parse_answer(text, fields, allow_null=False):
             obj, _ = decoder.raw_decode(text[start:])
         except json.JSONDecodeError:
             continue
-        if isinstance(obj, dict) and all(field in obj for field in fields):
+        if isinstance(obj, dict) and all(key in obj for key in keys):
             found = obj
+    return found
+
+
+def parse_answer(text, fields, allow_null=False):
+    """The last JSON object of text that has every field: ({field: value}, {field: sigma}).
+    A field given as a bare number gets sigma nan. With allow_null (P2), a field that is null is
+    not readable: its value and sigma are None. Raises ParseFailure."""
+    found = last_json(text, fields)
     if found is None:
         raise ParseFailure(f"no JSON object with the fields {fields}")
     values, sigmas = {}, {}

@@ -17,6 +17,11 @@ description: null
 # P2: what replaces a null field: median (of the training set) or middle (of the robot's range,
 # reads no label)
 fallback: median
+# learning from experience (DESIGN-LearningFromExperience.md, same folder): the vlm_experience run
+# whose corrections.json goes into the prompt; null: no corrections
+corrections: null
+# P2, local backends: the marks of the hand are checked before the fields are read
+visual_check: false
 # the choice of the examples (design/historic/DESIGN-VLM-ExampleSelection.md): random (kshot_rows, the
 # P0 runs), kmedoids (image features, no labels; the best practice) or pose_spread (a reference)
 example_selection: random

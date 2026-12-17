@@ -7,3 +7,6 @@ input-to-notebook:
 # the paired ratios: [numerator, denominator, question] estimator (condition) IDs; SUCCESS when
 # the ratio is below 1 in the mean over the seeds and in every seed (design/historic/DESIGN-VLM-Evaluation.md)
 pairs: []
+# [vlm_proprioception run, vlm_experience run]: adds the estimator "<condition>+recalibrated", the
+# answers of the first corrected by the straight lines of the second (DESIGN-LearningFromExperience.md)
+recalibrated: []

@@ -1,0 +1,46 @@
+# One learning stage (src/_experimental/_2026_12_17_explained_proprioception/
+# DESIGN-LearningFromExperience.md, PLAN-LearningFromExperience.md): the VLM reads labelled frames of
+# vp_training, finds out why its answers were wrong, and writes corrections of its prompt; a
+# correction is kept if it raises the reward on the gate frames. Writes corrections.json (read by
+# the vlm_proprioception stages with corrections: <this run>), corrections.md, experience.jsonl,
+# round_<r>.json, post_mortems.md and recalibration.json.
+# The generated runs set target, seed, robot_exp, robot_run, prompt, training_data, frame_step,
+# n_examples and the backend, the same as their reading stage.
+
+# the loop
+rounds: 5
+# stops after this many rounds in which nothing was kept
+patience: 2
+learn_frames: 30
+gate_frames: 60
+# the index in training_data of the demonstration of the gate; the others are for learning
+gate_demo: 2
+# the cases of a post-mortem: the lowest rewards, random other negative ones, needless nulls
+cases_worst: 5
+cases_random: 2
+cases_null: 1
+max_corrections: 20
+# a positive reward counts only if the marks of the hand that the field needs are within this
+# distance (of 1000) of the robot
+mark_tolerance: 60
+
+# the reading: as in _defaults_vlm_proprioception.yaml
+prompt_version: P2
+description: null
+example_selection: random
+fallback: median
+visual_check: false
+corrections: null
+backend: local
+model: none
+effort: high
+max_tokens: 16000
+base_url: http://127.0.0.1:8080/v1
+local_server: null
+timeout: 600
+image_size: [256, 256]
+frame_step: 1
+n_examples: 5
+seed: 0
+input-to-notebook:
+  - _experimental/_2026_12_17_explained_proprioception/Learn_Experience.ipynb
