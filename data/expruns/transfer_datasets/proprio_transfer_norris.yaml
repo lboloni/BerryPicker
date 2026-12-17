@@ -22,6 +22,22 @@ configs:
       L1: [robot_levels, al5d_oct_L1]
       L2: [robot_levels, al5d_oct_L2]
       L3: [robot_levels, al5d_oct_L3]
+  # PLAN-Norris-2026-12-17: the October simulation framed like the real cameras (zoom, roll, crop only;
+  # make_sim2ucf_pack.py): dev2 from the sim view dev082, dev3 from dev084; the actions are the October pack's
+  al5d-sim2-close:
+    pack: ProprioTransfer/sim2ucftransform
+    camera: dev2
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  al5d-sim2-wide:
+    pack: ProprioTransfer/sim2ucftransform
+    camera: dev3
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
   # the same motion, physical camera devR039
   al5d-oct-real:
     pack: ProprioTransfer/al5d-simandreal-random-video
