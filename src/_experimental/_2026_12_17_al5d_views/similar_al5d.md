@@ -166,6 +166,6 @@ In `src/_experimental/_2026_12_17_al5d_views/`:
 - `score_views.py`: the fit, written to `views_<cam>.csv` and `best_<cam>.csv`.
 - `render_examples.py`: the images in `img/`.
 - `cheap_transform.py`: the cheap appearance transform, written to `cheap_<cam>.csv`, `cheap_params.json` and `img/cheap_*.jpg`.
-- `make_sim2ucf_pack.py`: the demopack **`sim2ucftransform`** (`ProprioTransfer/sim2ucftransform/` in the demopacks, 57 MB, not in git). It holds the 10 October demonstrations, 5,088 frames per camera: sim `dev082` → camera `dev2` and sim `dev084` → camera `dev3`, through variant B with the histogram table, fitted on the 5 fit frames as above. The actions are copied unchanged, and the fitted parameters are in `transform_dev2.npz` and `transform_dev3.npz` in the pack. Building it took 1 min 49 s.
+- `make_sim2ucf_pack.py`: the demopack **`sim2ucftransform`** (`ProprioTransfer/sim2ucftransform/` in the demopacks, 13 MB, not in git). It holds the 10 October demonstrations, 5,088 frames per camera: sim `dev082` → camera `dev2` and sim `dev084` → camera `dev3`, with **only the geometric transform** (zoom, roll, crop of the Results table). There is no mask, colour, sharpness or noise step. The actions are copied unchanged, and the transforms are recorded in `sim2ucftransform.yaml`. Building it takes 8 s.
 
 The working folder is `/mnt/vm_external_10TB/robi/berry_things/al5d_views`. I ran it on Norris, GPU 1, with the BerryPicker venv; it takes about 3 + 17 minutes.
