@@ -18,7 +18,6 @@ sys.path.insert(0, str(HERE.parents[1]))
 sys.path.insert(0, str(PREV))
 sys.path.insert(0, str(HERE.parent / "_2026_12_07_proprio_transfer"))
 import bootstrap  # noqa: E402
-import collect  # noqa: E402
 import distance  # noqa: E402
 from selfvp_flow import suffix_of  # noqa: E402
 
@@ -26,10 +25,18 @@ FLOWS = pathlib.Path("/mnt/vm_external_10TB/robi/berry_things/BerryPicker-Flows"
 WORKSPACES = [FLOWS / "Norris_02", FLOWS / "Norris_03"]
 
 
+PAPER = pathlib.Path.home() / "WORK/our_papers/paper-RAS2027-ProprioTransfer"
+TABLES = [PAPER / "results/norris_02/all_results.csv", PAPER / "results/norris_03/all_results.csv"]
+
+
 def latents(method):
+    """the tables are the collected ones (Norris_02 committed, Norris_03 from step 1 of the checkpoint):
+    collecting Norris_02 again over the sshfs mount takes long"""
     out = {}
-    for workspace in WORKSPACES:
-        table = collect.collect(workspace)
+    for workspace, path in zip(WORKSPACES, TABLES):
+        if not path.exists():
+            continue
+        table = pd.read_csv(path, low_memory=False)
         configs = sorted(c for c in table["configuration"].unique() if not suffix_of(c) and c not in out)
         z, _ = distance.r1_latents(workspace, table, method, configs)
         out.update({c: v for c, v in z.items() if len(v) == 3})

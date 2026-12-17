@@ -381,3 +381,14 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, franka_taco_L1]
+  # franka-toto without episode_00384 (joint 6 out of the Panda's limits; the authors' decision of 2026-12-17)
+  franka-toto:
+    pack: ProprioTransfer/oxe-toto
+    camera: image
+    levels:
+      L1: [robot_levels, franka_toto_L1]
+  iiwa-stanford:
+    pack: ProprioTransfer/oxe-stanford-kuka
+    camera: image
+    levels:
+      L1: [robot_levels, iiwa_stanford_L1]
