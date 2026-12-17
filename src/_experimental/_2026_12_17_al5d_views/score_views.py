@@ -92,7 +92,7 @@ def main(out):
             rows.append([view, iou, s, r, u, v])
         rows.sort(key=lambda r: -r[1])
         with open(out / f"views_{cam}.csv", "w", newline="") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(["view", "iou", "zoom", "roll", "u", "v"])
             w.writerows([[r[0], f"{r[1]:.4f}", f"{r[2]:.3f}", r[3], r[4], r[5]] for r in rows])
         refined = []
@@ -105,7 +105,7 @@ def main(out):
             refined.append([view, iou, s, r % 360, u, v, x, y, side])
         refined.sort(key=lambda r: -r[1])
         with open(out / f"best_{cam}.csv", "w", newline="") as f:
-            w = csv.writer(f)
+            w = csv.writer(f, lineterminator="\n")
             w.writerow(["view", "iou", "zoom", "roll", "u", "v", "crop_cx", "crop_cy", "crop_side"])
             w.writerows([[r[0], f"{r[1]:.4f}", f"{r[2]:.3f}", r[3], r[4], r[5],
                           f"{r[6]:.1f}", f"{r[7]:.1f}", f"{r[8]:.1f}"] for r in refined])
