@@ -91,6 +91,67 @@ For each candidate, three example frames. Each row shows the **original** pose-m
 5. `dev054` → `dev3`: zoom 1.67×, roll 0°, crop centre (130, 78), side 153 px, mean IoU 0.482
    ![dev054 to dev3](img/dev3_5_dev054.jpg)
 
+## A cheap appearance transform (lighting, colour, sharpness, noise)
+
+Beyond zoom, roll and crop, `cheap_transform.py` makes the sim images look like the real camera with cheap steps. Each camera's transform is **fitted once on 5 frame pairs** (frames 0, 16, 32, 48, 64, one from each of 5 demonstrations), then **applied unchanged** to every other image. Fitting takes about **0.2 s** per camera and view; applying it about **5–6 ms per image** (measured, on Norris). The scores are on the 75 frames not used for fitting.
+
+The steps, all fitted on the 5 frames:
+
+1. **Geometric:** zoom, roll and crop (the tables above).
+2. **Background (variant B only):** the grey sim background is replaced by one real background image, the median of the 5 real frames where they are not robot, with the hole under the robot base inpainted. The robot is pasted on through the sim mask (row-median threshold, slightly feathered). Variant A uses no mask.
+3. **Colour lookup table** (per channel, 3 × 256). It covers brightness, contrast, gamma and colour cast in one step. For A it is fitted on the whole images, for B on the robot pixels only.
+   - `hist`: full histogram matching.
+   - `line`: a straight line (gain and offset) through the 5th–95th percentiles.
+4. **Sharpness:** a Gaussian blur or unsharp mask of the chosen strength, matched to the variance of the Laplacian around the real robot.
+5. **Noise:** Gaussian noise at the real frames' level, measured as the spread around their median background (std 2.0 of 255 for `dev2`, 1.5 for `dev3`).
+
+**Score:** KID, the kernel inception distance (ResNet-50 features, ×1000), between the 75 transformed sim frames and the 75 real frames; lower is closer. Two halves of the real frames give 0.15 (`dev2`) and −0.11 (`dev3`), i.e. about 0.
+
+| camera | view | geometric only | A mask-free, hist | A mask-free, line | **B real background, hist** | B real background, line |
+|---|---|---|---|---|---|---|
+| dev2 | `dev082` | 283.66 | 498.42 | 327.35 | **199.91** | 222.36 |
+| dev2 | `dev094` | 292.78 | 470.49 | 330.15 | **200.59** | 233.85 |
+| dev2 | `dev070` | 275.12 | 488.92 | 329.90 | **189.75** | 229.88 |
+| dev3 | `dev084` | 311.12 | 499.37 | 437.66 | **124.00** | 153.27 |
+| dev3 | `dev072` | 324.73 | 500.95 | 433.10 | **112.23** | 155.76 |
+| dev3 | `dev096` | 312.52 | 496.94 | 454.79 | **123.27** | 158.40 |
+
+What this shows:
+
+- **The real background is the step that matters.** Variant B with the histogram table brings KID down to about 0.7× of geometry alone for `dev2` (284 → 200 for `dev082`) and about 0.4× for `dev3` (311 → 124 for `dev084`). The gap to real stays large, because the robots themselves differ (see the caveats).
+- **Without a mask, the colour table makes things worse** (A > geometric in every row). The sim image is mostly flat grey, so a whole-image table mostly re-colours the background and blows up its small grey differences.
+- **`hist` versus `line`:** for B, the histogram table scores better and makes the robot as dark as the real one, but speckled. The line is smooth but leaves the robot flat grey.
+- **Sharpness:** with the real background and the histogram table, B needs a light unsharp mask (amount 0.25–1), because the zoomed sim robot is softer than the real one. With the line table, the fit hits the strongest amount tried (3.0): the flat grey robot can't reach the real sharpness.
+
+The fitted parameters of every camera, view and variant are in `cheap_params.json`. That file holds the noise level and the sharpness step in full, but the colour lookup tables only at the values 0, 64, 128, 192 and 255. The full tables are refitted in a fraction of a second by `cheap_transform.py`. The scores are in `cheap_dev2.csv` and `cheap_dev3.csv`, together with the fit time per camera and view (seconds) and the apply time per image (ms).
+
+Examples (held-out frames). Columns: geometric only | A hist | A line | B hist | B line | real target.
+
+- `dev082` → `dev2`
+  ![cheap dev2 dev082](img/cheap_dev2_dev082.jpg)
+
+- `dev094` → `dev2`
+  ![cheap dev2 dev094](img/cheap_dev2_dev094.jpg)
+
+- `dev070` → `dev2`
+  ![cheap dev2 dev070](img/cheap_dev2_dev070.jpg)
+
+- `dev084` → `dev3`
+  ![cheap dev3 dev084](img/cheap_dev3_dev084.jpg)
+
+- `dev072` → `dev3`
+  ![cheap dev3 dev072](img/cheap_dev3_dev072.jpg)
+
+- `dev096` → `dev3`
+  ![cheap dev3 dev096](img/cheap_dev3_dev096.jpg)
+
+Further cheap steps, not tried yet:
+
+- **Shadow:** a blurred, shifted, darkened copy of the robot mask under the robot. The real frames have a soft shadow and the sim has none.
+- **Vignetting and lens distortion:** a radial brightness falloff and a barrel distortion (one `cv2.remap`), with their parameters fitted on the real background.
+- **Video compression:** re-encoding with H.264 at the real bitrate.
+- **Markers:** the real robot carries white ArUco markers and cables. Pasting marker patches onto the links would need the links' positions, so it isn't cheap.
+
 ## Caveats
 
 - **The pose match is approximate.** In some rows the sim arm is bent differently from the real one; the shared transform averages over 80 such pairs.
@@ -104,5 +165,6 @@ In `src/_experimental/_2026_12_17_al5d_views/`:
 - `build_masks.py`: frames, pose matching and masks, written to `<work>/masks.npz`.
 - `score_views.py`: the fit, written to `views_<cam>.csv` and `best_<cam>.csv`.
 - `render_examples.py`: the images in `img/`.
+- `cheap_transform.py`: the cheap appearance transform, written to `cheap_<cam>.csv`, `cheap_params.json` and `img/cheap_*.jpg`.
 
 The working folder is `/mnt/vm_external_10TB/robi/berry_things/al5d_views`. I ran it on Norris, GPU 1, with the BerryPicker venv; it takes about 3 + 17 minutes.

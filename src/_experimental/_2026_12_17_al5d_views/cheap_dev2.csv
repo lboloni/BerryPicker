@@ -1,0 +1,17 @@
+view,transform,KID x1000 (75 held-out),"fit (s, 5 frames)",apply (ms per image)
+real (one half against the other),,0.15,,
+dev082,geometric only,283.66,,
+dev082,"A mask-free, hist",498.42,0.25,4.66
+dev082,"A mask-free, line",327.35,0.22,4.76
+dev082,"B real background, hist",199.91,0.20,5.85
+dev082,"B real background, line",222.36,0.21,5.83
+dev094,geometric only,292.78,,
+dev094,"A mask-free, hist",470.49,0.19,4.42
+dev094,"A mask-free, line",330.15,0.22,4.78
+dev094,"B real background, hist",200.59,0.20,5.77
+dev094,"B real background, line",233.85,0.20,5.92
+dev070,geometric only,275.12,,
+dev070,"A mask-free, hist",488.92,0.19,4.54
+dev070,"A mask-free, line",329.90,0.21,4.82
+dev070,"B real background, hist",189.75,0.19,5.86
+dev070,"B real background, line",229.88,0.20,5.95
