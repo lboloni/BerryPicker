@@ -1,10 +1,10 @@
 # Plan: learning from experience
 
-**Status (2026-12-17): plan, nothing is implemented.** The idea and the reasons are in [DESIGN-ExplainedProprioception.md](DESIGN-ExplainedProprioception.md), "Learning from experience".
+**Status (2026-12-17): plan, nothing is implemented.** The idea and the reasons are in [DESIGN-LearningFromExperience.md](DESIGN-LearningFromExperience.md).
 
 **Reader:** the Claude session that implements and runs it, and the authors.
 
-**Starts after step 2 of the design** (P1, `P2-short` and `P2-H` on about 100 validation frames), because that run gives the errors to learn from. The description is `H`; the loop does not need the automatic descriptions.
+**Starts after step 2 of [DESIGN-ExplainedProprioception.md](DESIGN-ExplainedProprioception.md)** (P1, `P2-short` and `P2-H` on about 100 validation frames), because that run gives the errors to learn from. The description is `H`; the loop does not need the automatic descriptions.
 
 ## What is compared
 
@@ -49,10 +49,13 @@ Two things are added to P2 with `H`, separately and together. All use Gemma 4 31
 
 ## The visual check (`V`)
 
-Two calls per frame instead of one:
+Three calls per frame instead of one:
 1. The VLM answers only PARTS.
-2. The code draws the claimed positions on the image, with their names, and cuts out the square around the wrist, gripper and fingers, enlarged to 512×512. If none of these was seen, there is no cut-out.
-3. The VLM gets both images and the request: "Is each mark on the part it names? Correct the positions, or write not visible. Then write FIELDS and the answer."
+2. The code rejects every mark that is not on the robot (`foreground_masks` of `transfer_data.py`, against the median background of the demonstration).
+3. **Blind check** of the remaining wrist, gripper and finger marks: an enlarged cut-out around each, all in one new conversation, with "what is in the centre of each image?". A mark whose answer is not the claimed part is rejected.
+4. The VLM gets the image with the accepted marks, the enlarged hand region found from the robot mask (not from its own positions, which may be wrong), and the list of rejected marks. It corrects the parts, then writes FIELDS and the answer.
+
+**Do not ask the VLM whether its own marks are correct.** In the trial of 2026-12-17 it confirmed four marks on the bare table (DESIGN-LearningFromExperience.md, "The check of the positions").
 
 Both answers are logged, so the log shows whether the second look changed anything, and whether for the better.
 
@@ -74,7 +77,7 @@ Reuse the stage, the backends and the fallback. A run without corrections and wi
 
 | File | What |
 |---|---|
-| `experience.py` (new) | `reward`, `error_pattern`, `parse_parts`, `draw_parts`, `crop_hand`, `comparison_frames`, `post_mortem`, `propose`, `gate` |
+| `experience.py` (new) | `reward`, `error_pattern`, `parse_parts`, `on_robot`, `draw_parts`, `crop_hand`, `comparison_frames`, `post_mortem`, `propose`, `gate` |
 | `prompts/post_mortem.md`, `prompts/propose.md`, `prompts/visual_check.md` (new) | the three prompts |
 | `Learn_Experience.ipynb` (new) | the loop; exp/run family `vlm_experience` (rounds, frames per round, gate frames, seed); writes the log, `corrections.json` and `corrections.md` |
 | `vlm_context.py` | the stage field `corrections` (a path, default null): the text is added at the end of the system message, numbered, with "name the corrections you used" |
@@ -95,14 +98,14 @@ Reuse the stage, the backends and the fallback. A run without corrections and wi
 | Step | What | Go on if | Estimated time on one A100 |
 |---|---|---|---|
 | 0 | Choose the split; check that the gate demonstration covers the range of each field | – | – |
-| 1 | Implement the reward, the log and the drawing; apply them to the validation answers of `G-P2-H` | – | no VLM calls |
+| 1 | Implement the reward, the log and the drawing; apply them to the validation answers of `G-P2-H`; read 20 of these frames a second time | – | 15 min |
 | 2 | **A person reads 10 post-mortems** beside the images | at least 6 name the true cause | 10 min |
-| 3 | The visual check on 100 validation frames | keep it if the mean reward rises | about 2 h |
+| 3 | The visual check on 100 validation frames. First compare the rejected marks with what a person sees on 20 frames | keep it if the mean reward rises | about 3 h |
 | 4 | The loop, seed 0, 5 rounds; then 100 validation frames | `C` beats both `G-P2-H` and `recalibrated` | about 5.5 h + 1 h |
 | 5 | Freeze everything; learn with seeds 1 and 2; the test set, 3 seeds | – | about 11 h + 16 h per condition without `V` |
 
-- **The times assume 40 s per call,** for Gemma at Q8_0. A round is about 100 calls: 30 read, 8 post-mortems, 1 proposal, 60 gate. With `V` the reading takes about twice as long. Two GPUs halve the times.
-- **Step 2 is the cheapest place to fail.** If Gemma cannot explain its own errors when shown the truth, try the stronger model of the design as the post-mortem writer, with Gemma still reading.
+- **The times assume 40 s per call,** for Gemma at Q8_0. A round is about 100 calls: 30 read, 8 post-mortems, 1 proposal, 60 gate. With `V` the reading takes about two to three times as long. Two GPUs halve the times.
+- **Step 2 is the cheapest place to fail.** If Gemma cannot explain its own errors when shown the truth, try a stronger model ("Models and machines" in DESIGN-ExplainedProprioception.md) as the post-mortem writer, with Gemma still reading.
 
 ## How to read the outcome
 
@@ -120,4 +123,5 @@ Reuse the stage, the backends and the fallback. A run without corrections and wi
 - **Corrections that contradict each other or the description.** The proposal sees all of them, and may delete. The person reads the final list.
 - **A prompt that grows until the rules are ignored.** At most 20 corrections; unused ones are deleted first.
 - **Corrections that fit one robot and camera only.** Expected: they are part of what is acquired per robot. For a second robot the loop runs again from an empty list.
+- **Answers are not fully repeatable,** even at temperature 0: for frame 55 the same prompt gave wrist_rotation `null` in one run and 75 in another. Step 1 reads 20 frames twice, to know how large a change means nothing.
 - **Noisy truth.** The labels are the commanded poses. While the arm moves, a good reading can get a bad reward, so the 8 post-mortem frames are taken where the command has been constant for the last few frames, when possible.
