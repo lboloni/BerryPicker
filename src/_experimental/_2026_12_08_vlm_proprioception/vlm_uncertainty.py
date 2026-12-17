@@ -36,6 +36,22 @@ def mean_predictor_nll(train_targets, truth):
     return gaussian_nll(truth - train_targets.mean(), np.full_like(truth, train_targets.std()))
 
 
+def reading_metrics(prediction, truth, fell_back, fallback):
+    """What one field owes to reading and what to falling back (DESIGN-ExplainedProprioception.md):
+    the fallback rate, the error and the correlation on the answered frames only, and the error of
+    the constant fallback value on those same frames and on all the frames"""
+    answered = ~fell_back
+    retval = {"fallback_rate": float(fell_back.mean()),
+              "rmse_answered": float("nan"), "correlation_answered": float("nan"),
+              "rmse_fallback_on_answered": float("nan"),
+              "rmse_fallback": float(np.sqrt(np.mean((fallback - truth) ** 2)))}
+    if answered.any():
+        retval["rmse_answered"] = float(np.sqrt(np.mean((prediction[answered] - truth[answered]) ** 2)))
+        retval["correlation_answered"] = float(pd.Series(prediction[answered]).corr(pd.Series(truth[answered])))
+        retval["rmse_fallback_on_answered"] = float(np.sqrt(np.mean((fallback - truth[answered]) ** 2)))
+    return retval
+
+
 COPY_TOLERANCE = 0.01   # physical units: the examples are written in the prompt with 2 decimals
 
 
@@ -46,9 +62,11 @@ def copy_check(values, sigmas, example_values, fields):
       COPY_TOLERANCE of the value as written in the prompt;
     - field_copy_rate: per field, the fraction of answers equal to that field of any example;
     - copied_examples: how often each example (1..N) was copied;
-    - distinct_answers, and sigma_spread: the number of distinct sigma vectors."""
+    - distinct_answers, and sigma_spread: the number of distinct sigma vectors.
+    A field that was not read (None) copies nothing; the field copy rates count the answered frames."""
     examples = np.array([[round(example[field], 2) for field in fields] for example in example_values])
-    answers = np.array([[value[field] for field in fields] for value in values])
+    answers = np.array([[value[field] for field in fields] for value in values], dtype=float)   # None: nan
+    read = ~np.isnan(answers)
     equal = np.abs(answers[:, None, :] - examples[None, :, :]) <= COPY_TOLERANCE + 1e-9
     whole = equal.all(axis=2)
     copied = whole.any(axis=1)
@@ -56,7 +74,7 @@ def copy_check(values, sigmas, example_values, fields):
     return {"answers": len(answers),
             "copy_rate": float(copied.mean()),
             "copies": int(copied.sum()),
-            "field_copy_rate": {field: float(rate) for field, rate in zip(fields, equal.any(axis=1).mean(axis=0))},
+            "field_copy_rate": {field: float(rate) for field, rate in zip(fields, equal.any(axis=1).sum(axis=0) / np.maximum(read.sum(axis=0), 1))},
             "copied_examples": {i + 1: int(n) for i, n in enumerate(counts)},
-            "distinct_answers": len(np.unique(answers.round(4), axis=0)),
-            "sigma_spread": len({tuple(round(sigma[field], 4) for field in fields) for sigma in sigmas})}
+            "distinct_answers": len(np.unique(np.where(read, answers, -1e9).round(4), axis=0)),
+            "sigma_spread": len({tuple(None if sigma[field] is None else round(sigma[field], 4) for field in fields) for sigma in sigmas})}

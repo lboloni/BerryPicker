@@ -15,6 +15,7 @@ from PIL import Image
 from robot.position_factory import position_fields
 
 PROMPTS = pathlib.Path(__file__).parent / "prompts"
+EXPERIMENTAL = pathlib.Path(__file__).parents[1]
 
 # the texts of the user message after the examples, per prompt version (DESIGN-VLM-Prompt.md)
 QUERY_TEXTS = {
@@ -22,6 +23,8 @@ QUERY_TEXTS = {
            "Give the pose of the robot in this image, as the JSON object described in the instructions."),
     "P1": ("The new image, to estimate:",
            "Write the line for each field, then the JSON object, as described in the instructions."),
+    "P2": ("The new image, to estimate:",
+           "Write the PARTS, the FIELDS and the JSON object, as described in the instructions."),
 }
 
 
@@ -62,11 +65,11 @@ def pose_text(values):
 
 def field_lines(exp, exp_robot, example_values):
     """The lines of the fields with unit and range. P0: the range of the examples (with no
-    examples, the limits of the robot exp/run); P1: the limits of the robot (POS_MIN/POS_MAX)."""
+    examples, the limits of the robot exp/run); P1 and P2: the limits of the robot (POS_MIN/POS_MAX)."""
     lines = []
     for field in position_fields(exp_robot):
         unit = exp_robot["UNITS"][field]
-        if exp["prompt_version"] == "P1":
+        if exp["prompt_version"] in ["P1", "P2"]:
             low, high = exp_robot["POS_MIN"][field], exp_robot["POS_MAX"][field]
             lines.append(f"- {field} ({unit}): its range on this robot is {low:.2f} to {high:.2f}; "
                          "the examples cover only part of it")
@@ -82,11 +85,13 @@ def field_lines(exp, exp_robot, example_values):
 
 def system_text(exp, exp_robot, example_values):
     """The system message: the task text of the prompt version (prompts/task_<version>.md)
-    with the robot description (prompts/robots/<prompt>), the fields and the answer format"""
+    with the robot description, the fields and the answer format. The description is
+    exp["description"], a path from src/_experimental, or prompts/robots/<prompt> if it is null"""
+    description = EXPERIMENTAL / exp["description"] if exp.get("description") else PROMPTS / "robots" / exp["prompt"]
     fields = position_fields(exp_robot)
     example = json.dumps({field: {"value": "...", "sigma": "..."} for field in fields})
     text = (PROMPTS / f"task_{exp['prompt_version']}.md").read_text().strip()
-    for key, value in [("{robot}", (PROMPTS / "robots" / exp["prompt"]).read_text().strip()),
+    for key, value in [("{robot}", description.read_text().strip()),
                        ("{fields}", field_lines(exp, exp_robot, example_values)),
                        ("{n}", str(len(example_values))), ("{keys}", ", ".join(fields)),
                        ("{example}", example)]:
@@ -103,6 +108,7 @@ def build_context(exp, exp_robot, images, targets):
             "examples": [(png_bytes(image), pose_text(values)) for image, values in zip(images, example_values)],
             "example_values": example_values,
             "fields": position_fields(exp_robot),
+            "allow_null": exp["prompt_version"] == "P2",
             "query_text": query_text, "final_text": final_text}
 
 
@@ -119,9 +125,10 @@ def context_markdown(context, example_rows, server_commands=()):
     return "\n".join(lines)
 
 
-def parse_answer(text, fields):
+def parse_answer(text, fields, allow_null=False):
     """The last JSON object of text that has every field: ({field: value}, {field: sigma}).
-    A field given as a bare number gets sigma nan. Raises ParseFailure."""
+    A field given as a bare number gets sigma nan. With allow_null (P2), a field that is null is
+    not readable: its value and sigma are None. Raises ParseFailure."""
     decoder = json.JSONDecoder()
     found = None
     for start in [i for i, c in enumerate(text) if c == "{"]:
@@ -136,6 +143,10 @@ def parse_answer(text, fields):
     values, sigmas = {}, {}
     for field in fields:
         entry = found[field]
+        value = entry.get("value", "missing") if isinstance(entry, dict) else entry
+        if allow_null and value in (None, "null"):
+            values[field], sigmas[field] = None, None
+            continue
         try:
             if isinstance(entry, dict):
                 values[field], sigmas[field] = float(entry["value"]), float(entry["sigma"])
@@ -144,3 +155,28 @@ def parse_answer(text, fields):
         except (KeyError, TypeError, ValueError) as error:
             raise ParseFailure(f"field {field}: {entry!r}") from error
     return values, sigmas
+
+
+def fallback_estimate(exp, training_targets):
+    """The normalized values and sigmas of the fields that the VLM cannot read (exp["fallback"]):
+    - median: the median and the standard deviation of the training set (reads its labels);
+    - middle: the middle of the range of the robot, and the standard deviation of a uniform
+      distribution over it (reads no label)."""
+    if exp["fallback"] == "median":
+        return np.median(training_targets, axis=0), training_targets.std(axis=0)
+    if exp["fallback"] == "middle":
+        k = training_targets.shape[1]
+        return np.full(k, 0.5), np.full(k, 1 / np.sqrt(12))
+    raise Exception(f"Unknown fallback {exp['fallback']}")
+
+
+def normalized_answer(exp_robot, values, sigmas, fallback):
+    """An answer of parse_answer in normalized units, with the (values, sigmas) of fallback in the
+    fields that are None: (prediction, sigma, fell_back), a list each, in the order of the fields"""
+    fields = position_fields(exp_robot)
+    fell_back = [values[field] is None for field in fields]
+    filled = to_normalized(exp_robot, {field: 0.0 if values[field] is None else values[field] for field in fields})
+    prediction = [float(fallback[0][j]) if fell_back[j] else filled[j] for j in range(len(fields))]
+    sigma = [float(fallback[1][j]) if fell_back[j] else sigmas[field] / span
+             for j, (field, span) in enumerate(zip(fields, spans(exp_robot)))]
+    return prediction, sigma, fell_back

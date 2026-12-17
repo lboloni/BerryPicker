@@ -8,7 +8,9 @@ answer, and accumulates its usage:
 - LocalBackend (backend: local): a VLM behind an OpenAI-compatible chat
   endpoint, e.g. llama.cpp's llama-server with Qwen3-VL on szenes;
 - MeanBackend (backend: fake_mean): answers the mean of the examples, with
-  their standard deviation as sigma; it must reproduce the mean predictor.
+  their standard deviation as sigma; it must reproduce the mean predictor;
+- NullBackend (backend: fake_null): answers null in every field; with P2 it must
+  reproduce the fallback.
 
 The B2 backend (an unattended `claude -p` session on a task folder) is not
 a query backend; it is not implemented yet.
@@ -111,7 +113,18 @@ class MeanBackend:
         return "Fake answer: " + json.dumps(answer)
 
 
-BACKENDS = {"claude_api": ClaudeAPIBackend, "local": LocalBackend, "fake_mean": MeanBackend}
+class NullBackend:
+    """The fake backend that reads nothing: null in every field"""
+
+    def __init__(self, exp):
+        self.usage = {}
+
+    def ask(self, context, png):
+        return "Fake answer: " + json.dumps({field: {"value": None, "sigma": None} for field in context["fields"]})
+
+
+BACKENDS = {"claude_api": ClaudeAPIBackend, "local": LocalBackend, "fake_mean": MeanBackend,
+            "fake_null": NullBackend}
 
 
 PAID_BACKENDS = {"claude_api"}
@@ -154,7 +167,7 @@ def estimate(backend, context, png):
             continue
         texts.append(text)
         try:
-            values, sigmas = parse_answer(text, context["fields"])
+            values, sigmas = parse_answer(text, context["fields"], context["allow_null"])
             return values, sigmas, texts
         except ParseFailure:
             continue

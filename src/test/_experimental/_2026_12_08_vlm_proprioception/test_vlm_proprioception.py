@@ -16,12 +16,12 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from visual_proprioception.transfer.transfer_data import kshot_rows
 from _experimental._2026_12_08_vlm_proprioception.vlm_backends import (
-    CostNotConfirmed, MeanBackend, check_cost, estimate)
+    CostNotConfirmed, MeanBackend, NullBackend, check_cost, estimate)
 from _experimental._2026_12_08_vlm_proprioception.vlm_context import (
-    ParseFailure, build_context, context_markdown, parse_answer, system_text, to_normalized, to_physical)
+    ParseFailure, build_context, context_markdown, fallback_estimate, normalized_answer, parse_answer, system_text, to_normalized, to_physical)
 from _experimental._2026_12_08_vlm_proprioception.vlm_selection import select_examples, stand_in_scores
 from _experimental._2026_12_08_vlm_proprioception.vlm_uncertainty import (
-    copy_check, field_metrics, mean_predictor_nll)
+    copy_check, field_metrics, mean_predictor_nll, reading_metrics)
 
 DATA = Path(__file__).parent / "data"
 # the AL5D at L2 as Config gives it: the defaults of robot_levels, then the run
@@ -215,6 +215,73 @@ class FakeBackendTests(unittest.TestCase):
         values, sigmas, texts = estimate(MeanBackend({}), context, b"")
         np.testing.assert_allclose(to_normalized(ROBOT, values), targets.mean(0).numpy(), atol=1e-6)
         self.assertAlmostEqual(sigmas["heading"], float(np.std([-90.0, 90.0, 0.0])), places=4)
+
+
+class ExplainedTests(unittest.TestCase):
+    """Prompt P2 and the fallback (_2026_12_17_explained_proprioception)"""
+    EXP = {"prompt": "al5d-real_L2.md", "prompt_version": "P2", "fallback": "median",
+           "description": "_2026_12_17_explained_proprioception/descriptions/al5d-real_L2_H.md"}
+    TARGETS = torch.tensor([[0.25, 0.0], [0.75, 1.0], [0.5, 0.2]])
+    NULL = '{"height": {"value": null, "sigma": null}, "heading": {"value": 45, "sigma": 18}}'
+
+    def test_p2_prompt(self):
+        images, targets = torch.zeros(1, 3, 8, 8, dtype=torch.uint8), torch.full((1, 6), 0.5)
+        text = build_context(self.EXP, AL5D_L2, images, targets)["system"]
+        self.assertIn("a thin silver tube with yellow cables", text)
+        self.assertIn("- height (in): its range on this robot is 0.96 to 5.00", text)
+        self.assertNotIn("{", text.split("For every key")[0])   # every placeholder is filled
+        short = build_context({**self.EXP, "description": None}, AL5D_L2, images, targets)["system"]
+        self.assertIn("from the side and", short)
+        self.assertNotIn("silver tube", short)
+
+    def test_null_only_with_allow_null(self):
+        values, sigmas = parse_answer(self.NULL, FIELDS, allow_null=True)
+        self.assertEqual(values, {"height": None, "heading": 45.0})
+        self.assertEqual(sigmas, {"height": None, "heading": 18.0})
+        self.assertIsNone(parse_answer('{"height": null, "heading": 3}', FIELDS, allow_null=True)[0]["height"])
+        with self.assertRaises(ParseFailure):
+            parse_answer(self.NULL, FIELDS)
+        with self.assertRaises(ParseFailure):   # a missing value is not a null
+            parse_answer('{"height": {"sigma": 1}, "heading": 3}', FIELDS, allow_null=True)
+
+    def test_fallback_fills_only_the_null_fields(self):
+        answer = parse_answer(self.NULL, FIELDS, allow_null=True)
+        prediction, sigma, fell_back = normalized_answer(ROBOT, *answer, fallback_estimate(self.EXP, self.TARGETS.numpy()))
+        np.testing.assert_allclose(prediction, [0.5, 0.75])
+        np.testing.assert_allclose(sigma, [np.std([0.25, 0.75, 0.5]), 0.1], rtol=1e-6)
+        self.assertEqual(fell_back, [True, False])
+
+    def test_middle_reads_no_label(self):
+        value, sigma = fallback_estimate({"fallback": "middle"}, np.full((3, 2), np.nan))
+        np.testing.assert_allclose(value, 0.5)
+        np.testing.assert_allclose(sigma, 1 / math.sqrt(12))
+
+    def test_null_backend_reproduces_the_median_predictor(self):
+        context = build_context(self.EXP, ROBOT, torch.zeros(3, 3, 8, 8, dtype=torch.uint8), self.TARGETS)
+        values, sigmas, texts = estimate(NullBackend({}), context, b"")
+        self.assertEqual(len(texts), 1)   # null is an answer: it is not asked again
+        prediction, _, fell_back = normalized_answer(ROBOT, values, sigmas, fallback_estimate(self.EXP, self.TARGETS.numpy()))
+        np.testing.assert_allclose(prediction, np.median(self.TARGETS.numpy(), axis=0))
+        self.assertEqual(fell_back, [True, True])
+
+    def test_reading_metrics_use_the_answered_frames(self):
+        truth = np.array([0.0, 0.5, 1.0, 0.9])
+        metrics = reading_metrics(np.array([0.0, 0.5, 1.0, 0.5]), truth, np.array([False, False, False, True]), 0.5)
+        self.assertEqual(metrics["fallback_rate"], 0.25)
+        self.assertEqual(metrics["rmse_answered"], 0.0)
+        self.assertAlmostEqual(metrics["correlation_answered"], 1.0)
+        self.assertAlmostEqual(metrics["rmse_fallback_on_answered"], math.sqrt(0.5 / 3))
+        self.assertTrue(math.isnan(reading_metrics(truth, truth, np.full(4, True), 0.5)["rmse_answered"]))
+
+    def test_copy_check_with_null(self):
+        examples = [{"height": 1.0, "heading": 0.0}]
+        values = [{"height": None, "heading": 0.0}, {"height": 1.0, "heading": 0.0}, {"height": None, "heading": 0.0}]
+        sigmas = [{"height": None, "heading": 5.0}, {"height": 1.0, "heading": 5.0}, {"height": None, "heading": 5.0}]
+        result = copy_check(values, sigmas, examples, FIELDS)
+        self.assertEqual(result["copies"], 1)
+        self.assertEqual(result["field_copy_rate"], {"height": 1.0, "heading": 1.0})
+        self.assertEqual(result["distinct_answers"], 2)
+        self.assertEqual(result["sigma_spread"], 2)
 
 
 class CostTests(unittest.TestCase):

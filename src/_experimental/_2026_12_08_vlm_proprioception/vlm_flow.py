@@ -34,7 +34,10 @@ class VLMFlow(SelfVPFlow):
     backend fields of a vlm_proprioception run), n_examples (a list of N) and
     max_test_frames (None: all the test frames). vlm_conditions (None: every VLM of vlm with
     the defaults of the stage, P0 and random examples, for every seed): a list of
-    {id, vlm (a name of vlm), prompt_version, example_selection, seeds}; vlm_pairs: the
+    {id, vlm (a name of vlm), prompt_version, example_selection, seeds}, and optionally
+    description (the robot description of P2, a path from src/_experimental where {target} stands
+    for <configuration>_<level>) and fallback (median or middle); vlm_test_group: the frames the
+    VLMs are asked, vp_testing or, to develop a prompt, vp_validation; vlm_pairs: the
     [numerator, denominator, question] condition IDs of the paired ratios of the comparison"""
 
     def __init__(self, params):
@@ -62,11 +65,15 @@ class VLMFlow(SelfVPFlow):
         if condition:
             values.update({"condition": condition["id"], "prompt_version": condition["prompt_version"],
                            "example_selection": condition["example_selection"]})
+            if "description" in condition:
+                values["description"] = condition["description"].format(target=f"{name}_{level}")
+            if "fallback" in condition:
+                values["fallback"] = condition["fallback"]
         values.update({
             "method": condition["id"] if condition else f"T{n}", "target": f"{name}_{level}", "seed": seed,
             "robot_exp": robot_exp, "robot_run": robot_run, "prompt": f"{name}_{level}.md",
             "training_data": self.items(name, "vp_training"),
-            "testing_data": self.items(name, "vp_testing"),
+            "testing_data": self.items(name, self.p["vlm_test_group"]),
             "frame_step": self.p["frame_step"], "n_examples": n,
             "max_test_frames": self.p["max_test_frames"]})
         self.write("vlm_proprioception", run, values)
@@ -84,7 +91,7 @@ class VLMFlow(SelfVPFlow):
     def build(self):
         """The baselines and the VLM stages of every cell, the comparison last"""
         for seed in self.p["seeds"]:
-            for name in self.configs:
+            for name in self.p["configs"]:
                 for level in self.levels(name):
                     for kind in self.p["encoders"]:
                         self.vp(kind, self.encoder(kind, name, level, seed), name, level, seed)
@@ -97,7 +104,7 @@ class VLMFlow(SelfVPFlow):
         specs = {spec["name"]: spec for spec in self.p["vlm"]}
         for condition in self.p["vlm_conditions"] or []:
             for seed in condition["seeds"]:
-                for name in self.configs:
+                for name in self.p["configs"]:
                     for level in self.levels(name):
                         for n in self.p["n_examples"]:
                             self.vlm(specs[condition["vlm"]], name, level, n, seed, condition)

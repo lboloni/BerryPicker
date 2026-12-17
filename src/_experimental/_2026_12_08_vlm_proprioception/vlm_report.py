@@ -163,6 +163,16 @@ def write_report(results_dir, out_dir, title):
                       _plain_table(uncertainty.groupby("estimator")[["coverage_1sigma", "coverage_2sigma",
                                                                     "error_sigma_spearman", "nll", "nll_mean_predictor"]]
                                    .mean().round(3)), ""]
+            if "fallback_rate" in uncertainty and (uncertainty.fallback_rate > 0).any():
+                read = uncertainty[uncertainty.groupby("estimator").fallback_rate.transform("max") > 0]
+                lines += ["**Reading and falling back,** per field (mean over the seeds), for the VLMs that may "
+                          "decline a field: the fraction of frames where the fallback value was used; on the "
+                          "answered frames only, the error, the correlation and the error that the fallback "
+                          "value would have had there.", "",
+                          _plain_table(read.assign(field=read.estimator + ", " + read.joint)
+                                       .groupby("field", sort=False)[["fallback_rate", "rmse_answered",
+                                                                      "rmse_fallback_on_answered",
+                                                                      "correlation_answered"]].mean().round(3)), ""]
         if statistics:
             lines += ["**The VLM stages** (averaged over the seeds of each estimator):", "",
                       _plain_table(pd.DataFrame(statistics).round(3)), ""]
