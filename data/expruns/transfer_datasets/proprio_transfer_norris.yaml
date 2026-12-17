@@ -94,10 +94,12 @@ configs:
     levels:
       L1: [robot_levels, aloha_left_L1]
   # the UR5 of lerobot/berkeley_autolab_ur5: the recorded end-effector pose only (L3)
+  # PLAN-Norris-2026-12-17: the same frames and L3 labels, with the joints of the RLDS original (ur5_joints.py)
   ur5:
-    pack: ProprioTransfer/ur5-berkeley-autolab
+    pack: ProprioTransfer/ur5-berkeley-autolab-j
     camera: image
     levels:
+      L1: [robot_levels, ur5_L1]
       L3: [robot_levels, ur5_L3]
   # the segmented frames (PLAN-Norris.md, B5; build_segmented_packs.py): <configuration>-seg is
   # the offline segmentation (sources), <configuration>-segrt the real-time one (targets)
