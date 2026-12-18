@@ -1,0 +1,72 @@
+# Step 2c: H2, the corrected description (DESIGN-ExplainedProprioception.md, H2), Gemma 4 31B, the same
+# 100 frames; only the new stage and the comparison run (run_only).
+# Step 2b (added to the flow of step 2): Qwen3.5-122B-A10B Q4_K_M, thinking off, one server over the 4 GPUs,
+# P2-short and P2-H on the same frames; only the new stages and the comparison run (run_only).
+# Step 2 of DESIGN-ExplainedProprioception.md (2026-12-18): G-P1, G-P2-short, G-P2-H and its repeat
+# on 100 evenly spaced vp_validation frames, seed 0, Gemma 4 31B Q8, thinking off; the k-medoids
+# examples of VLM_norris_02 (frame_step 2). The rule of step 2 is in step2.csv of the comparison.
+flow_name: VLM_explained_step2
+datasets_run: proprio_transfer_norris
+configs: [al5d-real]
+levels: [L2]
+encoders: []
+r1: []
+seeds: [0]
+k_shots: [null]
+frame_step: 2
+n_examples: [5]
+max_test_frames: 100
+vlm_test_group: vp_validation
+creation_style: exist-ok
+vlm:
+  - name: gemma4-31b-q8
+    backend: local
+    model: gemma-4-31b-q8-nothink
+    local_server:
+      command: /home/robert/WORK/llama.cpp/build/bin/llama-server
+      model: /mnt/ssd2/vlm_models/gemma-4-31B-it-Q8_0.gguf
+      mmproj: /mnt/ssd2/vlm_models/mmproj-gemma-4-31B-it-Q8_0.gguf
+      port: 18090
+      ctx_size: 16384
+      startup_timeout: 900
+      extra_args: ["--reasoning", "off", "-ngl", "99"]
+      gpus: [[0], [1], [2], [3]]
+  - name: qwen35-122b-q4
+    backend: local
+    model: qwen3.5-122b-a10b-q4km-nothink
+    local_server:
+      command: /home/robert/WORK/llama.cpp/build/bin/llama-server
+      model: /mnt/ssd2/vlm_models/qwen35-122b/Q4_K_M/Qwen3.5-122B-A10B-Q4_K_M-00001-of-00003.gguf
+      mmproj: /mnt/ssd2/vlm_models/qwen35-122b/mmproj-F16.gguf
+      port: 18190
+      ctx_size: 16384
+      startup_timeout: 1800
+      extra_args: ["--reasoning", "off", "-ngl", "99"]
+      gpus: [[0, 1, 2, 3]]
+vlm_conditions:
+  - {id: G-P1, vlm: gemma4-31b-q8, prompt_version: P1, example_selection: kmedoids, seeds: [0]}
+  - {id: G-P2-short, vlm: gemma4-31b-q8, prompt_version: P2, example_selection: kmedoids, seeds: [0]}
+  - {id: G-P2-H, vlm: gemma4-31b-q8, prompt_version: P2, example_selection: kmedoids, seeds: [0], description: "_2026_12_17_explained_proprioception/descriptions/{target}_H.md"}
+  - {id: G-P2-H-rep, vlm: gemma4-31b-q8, prompt_version: P2, example_selection: kmedoids, seeds: [0], description: "_2026_12_17_explained_proprioception/descriptions/{target}_H.md"}
+  - {id: G-P2-H2, vlm: gemma4-31b-q8, prompt_version: P2, example_selection: kmedoids, seeds: [0], description: "_2026_12_17_explained_proprioception/descriptions/{target}_H2.md"}
+  - {id: Q35-P2-short, vlm: qwen35-122b-q4, prompt_version: P2, example_selection: kmedoids, seeds: [0]}
+  - {id: Q35-P2-H, vlm: qwen35-122b-q4, prompt_version: P2, example_selection: kmedoids, seeds: [0], description: "_2026_12_17_explained_proprioception/descriptions/{target}_H.md"}
+vlm_pairs:
+  - [G-P2-short, G-P1, "Q1, the reasoning"]
+  - [G-P2-H, G-P2-short, "the possible gain"]
+  - [G-P2-H, G-P1, "H against P1"]
+  - [G-P2-H+positions, G-P2-H, "positions against reading"]
+  - [G-P2-H+positions-fit, G-P2-H, "positions, fitted (upper bound)"]
+  - [G-P1+fallbacks-of-G-P2-H, G-P2-H, "only abstaining?"]
+  - [Q35-P2-H, G-P2-H, "2b, scale, with H"]
+  - [Q35-P2-short, G-P2-short, "2b, scale, short"]
+  - [Q35-P2-H, Q35-P2-short, "2b, the possible gain"]
+  - [Q35-P2-H+positions, Q35-P2-H, "2b, positions against reading"]
+  - [G-P2-H2, G-P2-H, "2c, H2 against H"]
+  - [G-P2-H2, G-P1, "2c, H2 against P1"]
+  - [G-P2-H2, G-P2-short, "2c, H2 against short"]
+  - [G-P2-H2+positions, G-P2-H2, "2c, positions against reading"]
+  - [G-P1+fallbacks-of-G-P2-H2, G-P2-H2, "2c, only abstaining?"]
+vlm_repeats:
+  - [G-P2-H, G-P2-H-rep]
+run_only: [VLM_vlm_G-P2-H2, Compare_]

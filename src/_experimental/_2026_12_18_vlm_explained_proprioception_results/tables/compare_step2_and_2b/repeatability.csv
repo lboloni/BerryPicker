@@ -1,0 +1,7 @@
+target,first,second,field,frames,null_disagreement,both_answered,mean_abs_difference,rmse_a,rmse_b,difference,low,high
+al5d-real_L2,G-P2-H,G-P2-H-rep,height,100,0.0,96,0.0,0.3149845892408283,0.3149845892408283,0.0,0.0,0.0
+al5d-real_L2,G-P2-H,G-P2-H-rep,distance,100,0.0,100,0.0,0.18662542403748997,0.18662542403748997,0.0,0.0,0.0
+al5d-real_L2,G-P2-H,G-P2-H-rep,heading,100,0.0,100,0.0,0.21592412190648583,0.21592412190648583,0.0,0.0,0.0
+al5d-real_L2,G-P2-H,G-P2-H-rep,wrist_angle,100,0.0,99,0.0,0.3001147457072424,0.3001147457072424,0.0,0.0,0.0
+al5d-real_L2,G-P2-H,G-P2-H-rep,wrist_rotation,100,0.0,56,0.0,0.34241049573256455,0.34241049573256455,0.0,0.0,0.0
+al5d-real_L2,G-P2-H,G-P2-H-rep,gripper,100,0.0,90,0.0,0.3880277408952553,0.3880277408952553,0.0,0.0,0.0

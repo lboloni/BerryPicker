@@ -23,9 +23,9 @@ FIELDS = ["height", "distance", "heading", "wrist_angle", "wrist_rotation", "gri
 COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"]
 # a fixed slot per estimator, so that a color means the same estimator in every figure; others
 # take the free slots in order
-SLOTS = {"G-P1": 0, "G-P2-short": 1, "G-P2-H": 2, "vgg19": 3, "vit": 4, "Q35-P2-short": 5, "Q35-P2-H": 6, "R1-vgg19": 7}
+SLOTS = {"G-P1": 0, "G-P2-short": 1, "G-P2-H": 2, "vgg19": 3, "vit": 4, "Q35-P2-short": 5, "Q35-P2-H": 6, "R1-vgg19": 7, "G-P2-H2": 5, "G-P2-H3": 6}
 TEXT, SECONDARY, GRID = "#191919", "#666666", "#e5e5e5"
-NAMES = {"G-P1": "Gemma, P1", "G-P2-short": "Gemma, P2 short", "G-P2-H": "Gemma, P2 + H",
+NAMES = {"G-P1": "Gemma, P1", "G-P2-short": "Gemma, P2 short", "G-P2-H": "Gemma, P2 + H", "G-P2-H2": "Gemma, P2 + H2", "G-P2-H3": "Gemma, P2 + H3",
          "Q35-P2-short": "Qwen3.5, P2 short", "Q35-P2-H": "Qwen3.5, P2 + H",
          "vgg19": "VGG-19, trained", "vit": "ViT, trained", "R1-vgg19": "R1-VGG-19", "R1-vit": "R1-ViT"}
 

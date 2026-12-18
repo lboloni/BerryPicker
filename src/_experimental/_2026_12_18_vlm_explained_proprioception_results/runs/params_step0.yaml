@@ -1,0 +1,33 @@
+# Step 0 of DESIGN-ExplainedProprioception.md (2026-12-18): does Gemma 4 31B locate the parts?
+# P2 with H on 10 evenly spaced vp_validation frames, seed 0; the examples are the k-medoids set of
+# VLM_norris_02 (frame_step 2).
+flow_name: VLM_explained_step0
+datasets_run: proprio_transfer_norris
+configs: [al5d-real]
+levels: [L2]
+encoders: []
+r1: []
+seeds: [0]
+k_shots: [null]
+frame_step: 2
+n_examples: [5]
+max_test_frames: 10
+vlm_test_group: vp_validation
+creation_style: exist-ok
+vlm:
+  - name: gemma4-31b-q8
+    backend: local
+    model: gemma-4-31b-q8-nothink
+    local_server:
+      command: /home/robert/WORK/llama.cpp/build/bin/llama-server
+      model: /mnt/ssd2/vlm_models/gemma-4-31B-it-Q8_0.gguf
+      mmproj: /mnt/ssd2/vlm_models/mmproj-gemma-4-31B-it-Q8_0.gguf
+      port: 18090
+      ctx_size: 16384
+      startup_timeout: 900
+      extra_args: ["--reasoning", "off", "-ngl", "99"]
+      gpus: [[0], [1]]
+vlm_conditions:
+  - {id: G-P2-H, vlm: gemma4-31b-q8, prompt_version: P2, example_selection: kmedoids, seeds: [0], description: "_2026_12_17_explained_proprioception/descriptions/{target}_H.md"}
+vlm_pairs: []
+vlm_repeats: []

@@ -1,0 +1,19 @@
+target,numerator,denominator,question,seeds,ratio,per_seed,success
+al5d-real_L2,G-P2-short,G-P1,"Q1, the reasoning",1,1.0837140980488111,1.084,False
+al5d-real_L2,G-P2-H,G-P2-short,the possible gain,1,0.9439157594558812,0.944,True
+al5d-real_L2,G-P2-H,G-P1,H against P1,1,1.022934815892789,1.023,False
+al5d-real_L2,G-P2-H+positions,G-P2-H,positions against reading,1,1.1029106831984126,1.103,False
+al5d-real_L2,G-P2-H+positions-fit,G-P2-H,"positions, fitted (upper bound)",1,0.9915534209053573,0.992,True
+al5d-real_L2,G-P1+fallbacks-of-G-P2-H,G-P2-H,only abstaining?,1,0.9592906631277657,0.959,True
+al5d-real_L2,Q35-P2-H,G-P2-H,"2b, scale, with H",1,0.9871530850150505,0.987,True
+al5d-real_L2,Q35-P2-short,G-P2-short,"2b, scale, short",1,1.0213088081655186,1.021,False
+al5d-real_L2,Q35-P2-H,Q35-P2-short,"2b, the possible gain",1,0.9123482990564662,0.912,True
+al5d-real_L2,Q35-P2-H+positions,Q35-P2-H,"2b, positions against reading",1,0.9878779687899863,0.988,True
+al5d-real_L2,G-P2-H2,G-P2-H,"2c, H2 against H",1,1.0936473179664523,1.094,False
+al5d-real_L2,G-P2-H2,G-P1,"2c, H2 against P1",1,1.1187299178556553,1.119,False
+al5d-real_L2,G-P2-H2,G-P2-short,"2c, H2 against short",1,1.0323109387151914,1.032,False
+al5d-real_L2,G-P2-H2+positions,G-P2-H2,"2c, positions against reading",1,1.0481914584613572,1.048,False
+al5d-real_L2,G-P1+fallbacks-of-G-P2-H2,G-P2-H2,"2c, only abstaining?",1,0.838322728963517,0.838,True
+al5d-real_L2,G-P2-H3,G-P2-H2,"2d, H3 against H2",1,0.700278226683281,0.700,True
+al5d-real_L2,G-P2-H3,G-P2-H,"2d, H3 against H",1,0.7658574044424735,0.766,True
+al5d-real_L2,G-P2-H3,G-P1,"2d, H3 against P1",1,0.7834222030134909,0.783,True

@@ -1,0 +1,29 @@
+target,estimator,against,read,read_by_p1,new_fields,passes
+al5d-real_L2,G-P1+fallbacks-of-G-P2-H,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P1+fallbacks-of-G-P2-H-rep,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P1+fallbacks-of-G-P2-H2,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P1+fallbacks-of-G-P2-H3,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P1+fallbacks-of-G-P2-short,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P1+fallbacks-of-Q35-P2-H,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P1+fallbacks-of-Q35-P2-short,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P2-H,G-P1,distance,distance heading,–,False
+al5d-real_L2,G-P2-H+positions,G-P1,–,distance heading,–,False
+al5d-real_L2,G-P2-H+positions-fit,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P2-H-rep,G-P1,distance,distance heading,–,False
+al5d-real_L2,G-P2-H-rep+positions,G-P1,–,distance heading,–,False
+al5d-real_L2,G-P2-H-rep+positions-fit,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P2-H2,G-P1,heading,distance heading,–,False
+al5d-real_L2,G-P2-H2+positions,G-P1,–,distance heading,–,False
+al5d-real_L2,G-P2-H2+positions-fit,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P2-H3,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P2-H3+positions,G-P1,distance,distance heading,–,False
+al5d-real_L2,G-P2-H3+positions-fit,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,G-P2-short,G-P1,heading,distance heading,–,False
+al5d-real_L2,G-P2-short+positions,G-P1,heading,distance heading,–,False
+al5d-real_L2,G-P2-short+positions-fit,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,Q35-P2-H,G-P1,heading,distance heading,–,False
+al5d-real_L2,Q35-P2-H+positions,G-P1,distance,distance heading,–,False
+al5d-real_L2,Q35-P2-H+positions-fit,G-P1,distance heading,distance heading,–,False
+al5d-real_L2,Q35-P2-short,G-P1,heading,distance heading,–,False
+al5d-real_L2,Q35-P2-short+positions,G-P1,heading,distance heading,–,False
+al5d-real_L2,Q35-P2-short+positions-fit,G-P1,distance heading,distance heading,–,False
