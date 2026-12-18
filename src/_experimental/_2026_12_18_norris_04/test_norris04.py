@@ -62,3 +62,24 @@ def test_transforms_keep_size():
     assert len(boxes) == 2 and abs(2 * side * side / 256 ** 2 - 0.40) < 0.01
     assert tp.occlusion_boxes(0.25, 3) == tp.occlusion_boxes(0.25, 3)
     assert len(tp.all_packs()) == 93
+
+
+def test_split2_order():
+    import split2
+    names = [f"d{i:02d}" for i in range(10)]
+    order = split2.new_order(names)
+    assert sorted(order) == names and order[4:8] == names[:4]
+    assert not set(order[8:]) & set(names[8:]) and set(order[8:]) <= set(names[4:8])
+    assert len(d4.E0_PAIRS) == 18 and all(c in d4.E0_CONFIGS for p in d4.E0_PAIRS for c in p)
+
+
+def test_techniques():
+    import numpy as np
+    import techniques as te
+    assert len(te.a4_packs()) == 50 and te.a4_packs()[0][2] == "reframe"
+    m = te.reframe_matrix([0.25, 0.25, 0.75, 0.75], [0.0, 0.0, 0.25, 0.25])
+    assert np.allclose(m @ [64, 64, 1], [0, 0]) and np.allclose(m @ [192, 192, 1], [64, 64])
+    rng = np.random.default_rng(0)
+    a = rng.integers(0, 128, (4, 8, 8, 3)).astype(np.uint8)
+    b = rng.integers(128, 256, (4, 8, 8, 3)).astype(np.uint8)
+    assert te.apply_lut(a[0], te.lut(a, b)).min() >= 120

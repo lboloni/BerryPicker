@@ -61,15 +61,17 @@ def next_id(rows):
     return f"C{max(int(r['id'][1:]) for r in rows) + 1:03d}"
 
 
-def register(name, parent, experiment, factor="", strength="", sim_real=None, provenance=None, notes=""):
+def register(name, parent, experiment, factor="", strength="", sim_real=None, provenance=None, notes="",
+             pack_name=None, compare_parent=True):
     path = STORE / "configs.csv"
     rows = list(csv.DictReader(open(path)))
     if any(r["name"] == name for r in rows):
         return next(r["id"] for r in rows if r["name"] == name)
     datasets = yaml.safe_load(open(DATASETS_YAML))["configs"]
     pc = datasets[parent]
-    pack, camera = PACKS / name, pc["camera"]
-    passes, frames, reason = check(pack, camera, PACKS / pathlib.Path(pc["pack"]).name)
+    pack_name = pack_name or name
+    pack, camera = PACKS / pack_name, pc["camera"]
+    passes, frames, reason = check(pack, camera, PACKS / pathlib.Path(pc["pack"]).name if compare_parent else None)
     (OUT / "datasets").mkdir(parents=True, exist_ok=True)
     checks = OUT / "datasets" / "pack_checks.csv"
     new_file = not checks.exists()
@@ -77,19 +79,19 @@ def register(name, parent, experiment, factor="", strength="", sim_real=None, pr
         w = csv.writer(f)
         if new_file:
             w.writerow(["configuration", "pack", "frames", "passes", "reason"])
-        w.writerow([name, name, frames, passes, reason])
+        w.writerow([name, pack_name, frames, passes, reason])
     if passes:
         with open(DATASETS_YAML, "a") as f:
-            f.write(f"  # PLAN-Norris-2026-12-18-Weekend, {experiment}: {parent} with {factor} {strength}\n"
-                    f"  {name}:\n    pack: ProprioTransfer/{name}\n    camera: {camera}\n    levels:\n")
+            f.write(f"  # PLAN-Norris-2026-12-18-Weekend, {experiment}: {parent} {notes or f'with {factor} {strength}'}\n"
+                    f"  {name}:\n    pack: ProprioTransfer/{pack_name}\n    camera: {camera}\n    levels:\n")
             for level, run in pc["levels"].items():
                 f.write(f"      {level}: [{run[0]}, {run[1]}]\n")
     p = next(r for r in rows if r["name"] == parent)
     row = dict(p, id=next_id(rows), name=name, run=RUN, experiment=experiment, parent=parent,
-               sim_real=sim_real or p["sim_real"], factor=factor, strength=strength, pack=name, frames=frames,
+               sim_real=sim_real or p["sim_real"], factor=factor, strength=strength, pack=pack_name, frames=frames,
                label_check="pass" if passes else "fail",
                provenance=provenance or f"parent {parent} ({p['provenance']}); {factor} {strength}, "
-                                        f"ProprioTransfer/{name}/{name}.yaml",
+                                        f"ProprioTransfer/{pack_name}/{pack_name}.yaml",
                workspace="Norris_04", notes=notes if passes else f"not used: {reason}")
     with open(path, "a", newline="") as f:
         csv.DictWriter(f, fieldnames=list(rows[0].keys())).writerow(row)

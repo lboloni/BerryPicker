@@ -184,11 +184,12 @@ def frame_function(factor, strength_value, demo_dir=None, demo_index=0, hub=None
     raise ValueError(factor)
 
 
-def make(hub, factor, strength, packs=PACKS):
-    c = config(hub)
+def write_pack(parent, out_name, frame_fn, info, comment, packs=PACKS):
+    """the pack <out_name>: the parent configuration's demonstrations with the yaml files copied and the camera's
+    frames transformed by frame_fn(demo_dir, demo_index) -> (frame, index -> frame); written to .partial, renamed at
+    the end; an old .partial is moved to _bad_<n>"""
+    c = config(parent)
     source, camera = packs / pathlib.Path(c["pack"]).name, c["camera"]
-    value = STRENGTHS[factor][strength - 1]
-    out_name = name(hub, factor, strength)
     out = packs / out_name
     if out.exists():
         return out
@@ -206,7 +207,7 @@ def make(hub, factor, strength, packs=PACKS):
         o.mkdir()
         for f in d.glob("_*.yaml"):
             shutil.copy(f, o / f.name)
-        fn = frame_function(factor, value, d, index, hub, camera)
+        fn = frame_fn(d, index)
         cap = cv2.VideoCapture(str(d / f"video_{camera}.mp4"))
         fps = cap.get(cv2.CAP_PROP_FPS) or 10
         w = cv2.VideoWriter(str(o / f"video_{camera}.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), fps, (SIZE, SIZE))
@@ -227,19 +228,27 @@ def make(hub, factor, strength, packs=PACKS):
     src_yaml = yaml.safe_load(open(source / f"{source.name}.yaml"))
     pack = {"name": out_name, "robot_exp": src_yaml.get("robot_exp"), "robot_run": src_yaml.get("robot_run"),
             "cameras": {camera: (src_yaml.get("cameras") or {}).get(camera, {"width": SIZE, "height": SIZE})},
-            "parent": {"configuration": hub, "pack": source.name, "camera": camera},
-            "transform": {"factor": factor, "strength": strength, "value": value if not isinstance(value, tuple)
-                          else {"brightness_contrast": value[0], "hue_deg": value[1]}},
-            "frames": counts}
-    if factor == "background" and value == "next-hub":
-        pack["transform"]["background_of"] = NEXT_HUB[hub]
+            "parent": {"configuration": parent, "pack": source.name, "camera": camera}, **info, "frames": counts}
     with open(partial / f"{out_name}.yaml", "w") as f:
-        f.write(f"# E1 of PLAN-Norris-2026-12-18-Weekend (section 4.2): {hub} with {factor} at strength {strength}.\n"
-                "# Labels, demonstrations and split are the parent's; made by BerryPicker src/_experimental/"
-                "_2026_12_18_norris_04/transform_pack.py.\n")
+        f.write(comment)
         yaml.safe_dump(pack, f, sort_keys=False)
     partial.rename(out)
     return out
+
+
+def make(hub, factor, strength, packs=PACKS):
+    value = STRENGTHS[factor][strength - 1]
+    camera = config(hub)["camera"]
+    transform = {"factor": factor, "strength": strength, "value": value if not isinstance(value, tuple)
+                 else {"brightness_contrast": value[0], "hue_deg": value[1]}}
+    if factor == "background" and value == "next-hub":
+        transform["background_of"] = NEXT_HUB[hub]
+    comment = (f"# E1 of PLAN-Norris-2026-12-18-Weekend (section 4.2): {hub} with {factor} at strength {strength}.\n"
+               "# Labels, demonstrations and split are the parent's; made by BerryPicker src/_experimental/"
+               "_2026_12_18_norris_04/transform_pack.py.\n")
+    return write_pack(hub, name(hub, factor, strength),
+                      lambda d, i: frame_function(factor, value, d, i, hub, camera), {"transform": transform},
+                      comment, packs)
 
 
 if __name__ == "__main__":

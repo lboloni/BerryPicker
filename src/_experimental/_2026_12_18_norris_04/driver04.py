@@ -23,6 +23,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "_2026_12_17_norris_03"))
 sys.path.insert(0, str(HERE))
 import driver03 as d3  # noqa: E402
+import techniques  # noqa: E402
 import transform_pack as tp  # noqa: E402
 
 nd = d3.nd
@@ -67,6 +68,17 @@ def q1_pairs():
 def q2_pairs():
     pairs = [p for c in SECOND for h in HUBS for p in ((c, h), (h, c))]
     return [p for p in pairs if p not in EXISTING]
+
+
+# section 5, E0: the 20 pairs among the 8 configurations of 4.7, in their second split: the 8 C5 directions,
+# al5d-sim2-close <-> al5d-real, and the pairs into ur5-asu or al5d-real with r_G nearest to 1 (from
+# results/runs/norris-03/paper/six_arms/transfer_distance.csv; only 8 such pairs were measured: deviation 5)
+E0_CONFIGS = ["al5d-real", "panda", "so101-side", "ur5-asu", "ur5", "franka-toto", "franka-taco", "al5d-sim2-close"]
+E0_PAIRS = [("panda", "franka-toto"), ("franka-toto", "panda"), ("panda", "franka-taco"), ("franka-taco", "panda"),
+            ("franka-toto", "franka-taco"), ("franka-taco", "franka-toto"), ("ur5", "ur5-asu"), ("ur5-asu", "ur5"),
+            ("al5d-sim2-close", "al5d-real"), ("al5d-real", "al5d-sim2-close"),
+            ("al5d-real", "ur5-asu"), ("so101-side", "al5d-real"), ("franka-taco", "al5d-real"), ("ur5", "al5d-real"),
+            ("ur5-asu", "al5d-real"), ("franka-toto", "al5d-real"), ("panda", "ur5-asu"), ("so101-side", "ur5-asu")]
 
 
 def a2_packs():
@@ -116,6 +128,24 @@ class Units04(d3.Units03):
                                 needs=[copy], needs_gate=[f"PACK:{name}"]))
             a2.append(self.pair_unit(f"A2-pairs-{name}", 3, [(h, name) for h in HUBS], ["vgg19"], [copy]))
         self.checkpoint(3, a2)
+        # tier A3 (section 6.1): the 8 own units of the second split, then the E0 pairs (vgg19, vit)
+        own2 = {c: self.flow(f"A3-own-{c}-split2", 4, {"configs": [f"{c}-split2"], "encoders": ["vgg19", "vit"],
+                                                         "r1": ["vgg19", "vit"]}, needs_gate=[f"PACK:{c}-split2"])
+                for c in E0_CONFIGS}
+        a3 = list(own2.values())
+        for s, t in E0_PAIRS:
+            a3.append(self.pair_unit(f"A3-pair-{s}-{t}", 4, [(f"{s}-split2", f"{t}-split2")], ["vgg19", "vit"],
+                                     [own2[s], own2[t]]))
+        self.checkpoint(4, a3)
+        # tier A4 (section 6.1): each technique pack of the target as a target (R1), then from the pair's source with
+        # the kind selected in Norris 03
+        a4 = []
+        for s, t, tech, kind in techniques.a4_packs():
+            n = techniques.name(t, tech, s)
+            a4.append(self.flow(f"A4-target-{n}", 5, {"configs": [n], "r1": ["vgg19", "vit"]},
+                                needs=[copy], needs_gate=[f"PACK:{n}"]))
+            a4.append(self.pair_unit(f"A4-pair-{n}", 5, [(s, n)], [kind], [copy]))
+        self.checkpoint(5, a4)
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]
