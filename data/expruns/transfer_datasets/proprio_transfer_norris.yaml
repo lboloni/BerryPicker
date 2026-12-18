@@ -1050,3 +1050,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E0: so101-side second split (split2.py)
+  so101-side-split2:
+    pack: ProprioTransfer/so101-svla-pickplace-split2
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
