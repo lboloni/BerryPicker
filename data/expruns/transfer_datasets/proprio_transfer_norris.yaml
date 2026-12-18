@@ -1501,3 +1501,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_lineup_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, fr3
+  fr3-lineup:
+    pack: ProprioTransfer/lineup-fr3
+    camera: image
+    levels:
+      L1: [robot_levels, fr3_lineup_L1]
