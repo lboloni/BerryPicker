@@ -1525,3 +1525,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, lite6_lineup_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, iiwa
+  iiwa-lineup:
+    pack: ProprioTransfer/lineup-iiwa
+    camera: image
+    levels:
+      L1: [robot_levels, iiwa_lineup_L1]
