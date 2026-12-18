@@ -1075,3 +1075,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, franka_toto_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E0: franka-taco second split (split2.py)
+  franka-taco-split2:
+    pack: ProprioTransfer/oxe-taco-play-split2
+    camera: image
+    levels:
+      L1: [robot_levels, franka_taco_L1]
