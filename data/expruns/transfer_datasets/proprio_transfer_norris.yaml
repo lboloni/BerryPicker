@@ -1549,3 +1549,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, so101_lineup_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, koch
+  koch-lineup:
+    pack: ProprioTransfer/lineup-koch
+    camera: image
+    levels:
+      L1: [robot_levels, koch_lineup_L1]
