@@ -1134,3 +1134,9 @@ configs:
       L1: [robot_levels, al5d_real_L1]
       L2: [robot_levels, al5d_real_L2]
       L3: [robot_levels, al5d_real_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda toward franka-toto
+  panda-t-reframe-for-franka-toto:
+    pack: ProprioTransfer/panda-t-reframe-for-franka-toto
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
