@@ -1567,3 +1567,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_azure_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E4: imported, panda-kinect
+  panda-kinect:
+    pack: ProprioTransfer/dream-kinect
+    camera: image
+    levels:
+      L1: [robot_levels, panda_kinect_L1]
