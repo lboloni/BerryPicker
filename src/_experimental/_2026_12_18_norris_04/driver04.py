@@ -58,6 +58,10 @@ OWN_COPIED = ["ur5-cropped"]                       # b-own-ur5-cropped of Norris
 MAP_REAL = ["al5d-real", "so101-side", "koch-laptop", "panda", "aloha-high", "ur5", "ur5-asu", "franka-toto",
             "franka-taco", "xarm7-ucsd", "cobotta-lsmo"]
 SECOND = ["so101-up", "koch-phone", "aloha-low"]
+A6_REAL = {"panda-twinbg": ["panda"], "so101-side-twinbg": ["so101-side"], "panda-synth-photo": ["panda"],
+           "aloha-sim": ["aloha-high"]}   # 6.5: the order of A6
+A8_NEW = ["panda-azure", "panda-kinect", "panda-orb"]
+PANDA_FAMILY = ["panda", "franka-toto", "franka-taco"] + A8_NEW   # 24 directed pairs with a new configuration
 LINEUP = ["panda", "fr3", "ur5e", "xarm7", "lite6", "iiwa", "gen3", "sawyer", "so101", "koch", "vx300s"]   # 4.4   # Q2: the second cameras
 EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}   # their controls of Norris 02
 
@@ -159,10 +163,56 @@ class Units04(d3.Units03):
             a5.append(self.pair_unit(f"A5-hubs-{c}", 6, [p for h in HUBS for p in ((c, h), (h, c))], ["vgg19"],
                                      [light[c], copy]))
         self.checkpoint(6, a5)
+        # tier A6 (6.1, 6.5): own units of the two twins on the background and the two simulations, then
+        # twin <-> real (vgg19, vit) and the hub edges (vgg19); a pair that is both runs once, with twin <-> real
+        a6 = self.family_tier("A6", 7, A6_REAL, copy)
+        self.checkpoint(7, a6)
+        # tier A7 (6.1): the CropSim configurations to and from each hub, without AC's same-robot pairs (vgg19)
+        a7 = []
+        for c in CROPSIM:
+            pairs = [p for h in HUBS if h not in CROPSIM[c] for p in ((c, h), (h, c))]
+            a7.append(self.pair_unit(f"A7-hubs-{c}", 8, pairs, ["vgg19"], [copy]))
+        self.checkpoint(8, a7)
+        # tier A8 (6.1): the DREAM real cameras (own), the pairs within the Panda family (vgg19, vit), hub edges
+        a8 = self.family_tier("A8", 9, {c: PANDA_FAMILY for c in A8_NEW}, copy)
+        self.checkpoint(9, a8)
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]
         return self.units
+
+    def family_tier(self, prefix, tier, related, copy):
+        """own units of the new configurations (vgg19, vit), then per configuration its pairs with the related ones
+        (vgg19, vit) and its hub edges not among them (vgg19)"""
+        own = {c: self.flow(f"{prefix}-own-{c}", tier, {"configs": [c], "encoders": ["vgg19", "vit"],
+                                                         "r1": ["vgg19", "vit"]}, needs_gate=[f"PACK:{c}"])
+               for c in related}
+        units, seen = list(own.values()), []
+        for c in related:
+            new_first = [r for r in related if r in related[c]]
+            needs = [own[c]] + [own[r] for r in new_first if r != c] + [copy]
+            pairs = [p for p in family_pairs([c], related) if p not in seen]
+            seen += pairs
+            units.append(self.pair_unit(f"{prefix}-pairs-{c}", tier, pairs, ["vgg19", "vit"], needs))
+        for c in related:
+            edges = [p for p in hub_edges(c, seen) if p not in seen]
+            seen += edges
+            units.append(self.pair_unit(f"{prefix}-hubs-{c}", tier, edges, ["vgg19"], [own[c], copy]))
+        return units
+
+
+def family_pairs(new, related):
+    """the directed pairs of each new configuration with its related ones (both directions), each pair once"""
+    out = []
+    for c in new:
+        for r in related[c]:
+            if r != c:
+                out += [p for p in ((c, r), (r, c)) if p not in out]
+    return out
+
+
+def hub_edges(c, skip):
+    return [p for h in HUBS for p in ((c, h), (h, c)) if p not in skip]
 
 
 def remake_units(work):

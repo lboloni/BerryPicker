@@ -118,3 +118,11 @@ def test_dream_selection():
     demos, how = idr.sequence_demos([(i, i) for i in range(5944)])
     assert len(demos) == 10 and sum(map(len, demos)) == 59 * 90
     assert sorted(b for v in how["assignment"].values() for b in v) == list(range(59))
+
+
+def test_family_tiers():
+    import driver04 as d
+    assert len(d.family_pairs(d.A8_NEW, {c: d.PANDA_FAMILY for c in d.A8_NEW})) == 24
+    pairs = d.family_pairs(list(d.A6_REAL), d.A6_REAL)
+    assert len(pairs) == 8 and ("aloha-sim", "aloha-high") in pairs
+    assert len(d.hub_edges("panda-azure", pairs)) == 8 and len(d.hub_edges("panda-twinbg", pairs)) == 6
