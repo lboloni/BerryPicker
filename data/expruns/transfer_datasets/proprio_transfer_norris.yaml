@@ -645,3 +645,9 @@ configs:
     camera: side
     levels:
       L1: [robot_levels, so101_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E1: so101-side with resolution 1
+  so101-side-x-resolution-1:
+    pack: ProprioTransfer/so101-side-x-resolution-1
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
