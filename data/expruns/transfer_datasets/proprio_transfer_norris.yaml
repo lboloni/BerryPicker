@@ -1069,3 +1069,9 @@ configs:
     levels:
       L1: [robot_levels, ur5_L1]
       L3: [robot_levels, ur5_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E0: franka-toto second split (split2.py)
+  franka-toto-split2:
+    pack: ProprioTransfer/oxe-toto-split2
+    camera: image
+    levels:
+      L1: [robot_levels, franka_toto_L1]
