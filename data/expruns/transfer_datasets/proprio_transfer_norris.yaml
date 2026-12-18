@@ -783,3 +783,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E1: panda with colour 3
+  panda-x-colour-3:
+    pack: ProprioTransfer/panda-x-colour-3
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
