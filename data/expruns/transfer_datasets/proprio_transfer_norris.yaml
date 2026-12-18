@@ -717,3 +717,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E1: panda with shift 1
+  panda-x-shift-1:
+    pack: ProprioTransfer/panda-x-shift-1
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
