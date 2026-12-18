@@ -40,14 +40,16 @@ def joints(json_path):
 
 
 def frame_files(folder):
-    """the frame numbers with both an image and a json, in order (panda-orb: in its sub-sequences, in order)"""
+    """the frame numbers with both an image and a json, in order (panda-orb: in its sub-sequences, in order); each
+    folder is listed once (a check per file is slow on the network disk)"""
+    import os
     out = []
-    for js in sorted(folder.rglob("*.json")):
-        if js.name.startswith("_"):
-            continue
-        im = js.with_name(js.name.replace(".json", ".rgb.jpg"))
-        if im.exists():
-            out.append((js, im))
+    for root, dirs, names in os.walk(folder):
+        dirs.sort()
+        names = set(names)
+        for n in sorted(names):
+            if n.endswith(".json") and not n.startswith("_") and n.replace(".json", ".rgb.jpg") in names:
+                out.append((pathlib.Path(root) / n, pathlib.Path(root) / n.replace(".json", ".rgb.jpg")))
     return out
 
 
