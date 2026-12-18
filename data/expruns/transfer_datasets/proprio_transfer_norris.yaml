@@ -1561,3 +1561,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, vx300s_lineup_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E4: imported, panda-azure
+  panda-azure:
+    pack: ProprioTransfer/dream-azure
+    camera: image
+    levels:
+      L1: [robot_levels, panda_azure_L1]
