@@ -1246,3 +1246,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda toward cobotta-lsmo
+  panda-t-grey-for-cobotta-lsmo:
+    pack: ProprioTransfer/panda-t-grey-for-cobotta-lsmo
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
