@@ -1465,3 +1465,9 @@ configs:
     camera: laptop
     levels:
       L1: [robot_levels, koch_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E3: koch-laptop twin, camera fit held-out IoU 0.37 (poor fit)
+  koch-laptop-twinbg:
+    pack: ProprioTransfer/koch-laptop-twinbg
+    camera: laptop
+    levels:
+      L1: [robot_levels, koch_L1]
