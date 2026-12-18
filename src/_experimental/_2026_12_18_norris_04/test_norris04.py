@@ -177,3 +177,9 @@ def test_map_all_placement():
     x2 = m.procrustes(prev.values @ np.array([[0, -1], [1, 0.]]) * 2 + 5, list("abcd"), prev)
     assert np.allclose(x2, prev.values, atol=1e-9)
     assert m.components(np.array([[0, 1, 0], [1, 0, 0], [0, 0, 0]])) == [[0, 1], [2]]
+
+
+def test_manifest_size():
+    import manifest
+    assert manifest.size(__import__("pathlib").Path("/nonexistent/x")) == "absent"
+    assert manifest.size(__import__("pathlib").Path(__file__)).endswith(("K", "M"))
