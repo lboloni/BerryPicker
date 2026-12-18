@@ -1,5 +1,7 @@
 # Visual proprioception by a vision-language model in context (`_2026_12_08_vlm_proprioception`)
 
+**Moved (2026-12-18):** the current version of this document is `paper-2027-IROS-ProprioVLM/design/historic/DESIGN-VLMProprioception.md`. This copy is no longer updated; edit the one in the paper repository.
+
 ## Status and purpose
 
 **Status (2026-12-08): partly implemented.** The implementation record is in "Implementation status" at the end.

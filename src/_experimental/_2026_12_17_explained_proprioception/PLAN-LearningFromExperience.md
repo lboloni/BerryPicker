@@ -1,5 +1,7 @@
 # Plan: learning from experience
 
+**Moved (2026-12-18):** the current version of this document is `paper-2027-IROS-ProprioVLM/design/LearningFromExperience/PLAN-LearningFromExperience.md`. This copy is no longer updated; edit the one in the paper repository.
+
 **Status (2026-12-17): being implemented; see "Implementation status" at the end.** The idea and the reasons are in [DESIGN-LearningFromExperience.md](DESIGN-LearningFromExperience.md).
 
 **Reader:** the Claude session that implements and runs it, and the authors.

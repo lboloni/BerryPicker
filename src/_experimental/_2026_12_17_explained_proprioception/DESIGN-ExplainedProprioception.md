@@ -1,5 +1,7 @@
 # Explained proprioception: a VLM reads the pose from a description of the robot
 
+**Moved (2026-12-18):** the current version of this document is `paper-2027-IROS-ProprioVLM/design/DESIGN-ExplainedProprioception.md`. This copy is no longer updated; edit the one in the paper repository.
+
 **Status (2026-12-18): plan; the decisions are taken and the first version of `H` is written; prompt P2, the fallback and the measures that need no VLM call (intervals, reading verdict, positions-only estimate, abstention check, repeatability) are implemented (see "Implementation status"). The acquisition of `U` and `S` is not.** It builds on `../_2026_12_08_vlm_proprioception/` (called "the P1 flow" here) and is meant for the IROS VLM project.
 
 **Reader:** the authors, and the Claude session that implements and runs it.

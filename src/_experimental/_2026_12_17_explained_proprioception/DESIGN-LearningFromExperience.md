@@ -1,5 +1,7 @@
 # Learning from experience: a VLM that improves its own prompt for proprioception
 
+**Moved (2026-12-18):** the current version of this document is `paper-2027-IROS-ProprioVLM/design/LearningFromExperience/DESIGN-LearningFromExperience.md`. This copy is no longer updated; edit the one in the paper repository.
+
 **Status (2026-12-17): implemented, not yet run with a model.** The implementation plan is [PLAN-LearningFromExperience.md](PLAN-LearningFromExperience.md).
 
 **Reader:** the authors, and the Claude session that implements it.
