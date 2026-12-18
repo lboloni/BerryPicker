@@ -1573,3 +1573,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_kinect_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E4: imported, panda-orb
+  panda-orb:
+    pack: ProprioTransfer/dream-orb
+    camera: image
+    levels:
+      L1: [robot_levels, panda_orb_L1]
