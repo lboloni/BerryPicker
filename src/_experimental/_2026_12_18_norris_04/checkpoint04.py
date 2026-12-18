@@ -29,7 +29,8 @@ OUT, STORE = PAPER / "results" / "runs" / "norris-04", PAPER / "results" / "stor
 FLOWS = pathlib.Path("/mnt/vm_external_10TB/robi/berry_things/BerryPicker-Flows")
 STORE_PY = PAPER / "analysis" / "store.py"
 KINDS = ["vgg19", "vit", "ft-vgg19", "ft-vit"]
-ANALYSES = []          # (name, script in HERE, arguments): added as section 7.1's analyses are written
+ANALYSES = [("pair table and intervals (7.1, steps 2-3)", "pair_table.py", []),
+            ("contact sheet (9.1)", "contact_sheet.py", [])]   # (name, script in HERE, arguments), as written
 
 
 def run(name, command):

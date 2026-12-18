@@ -151,3 +151,13 @@ def test_a10_packs():
     a10 = make_a10.source_packs("A10", choice)
     assert a10 == [(1, "al5d-sim2-close", "al5d-real", "hist", "vgg19", "al5d-sim2-close-t-hist-for-al5d-real")]
     assert make_a10.source_packs("B8", choice)[0][3] == "grey"
+
+
+def test_pair_table_helpers():
+    import pandas as pd
+    import pair_table as pt
+    t = pd.DataFrame({"configuration": ["panda", "panda", "panda-x-zoom-2"],
+                      "method": ["R1-vgg19", "transfer-vgg19-from-al5d-real", "control-ft-vit-from-panda"]})
+    assert pt.measured(t) == [("al5d-real", "panda"), ("panda", "panda-x-zoom-2")]
+    reg = {"panda": "base", "panda-x-zoom-2": "E1", "al5d-real": "base"}
+    assert pt.experiment("panda", "panda-x-zoom-2", reg) == "E1" and pt.experiment("panda-x-zoom-2", "panda", reg) == "E1"
