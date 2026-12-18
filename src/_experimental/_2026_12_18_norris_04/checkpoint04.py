@@ -13,6 +13,7 @@ The driver commits and pushes <out>, the store and the progress file after the u
 
 usage: python checkpoint04.py <tier name | partial>"""
 import datetime
+import os
 import pathlib
 import subprocess
 import sys
@@ -91,6 +92,10 @@ def main(which):
         heads = headlines(which)
     except Exception as error:              # a report says what failed, and goes on
         heads = [f"(the headlines failed: {error!r})"]
+    if which == "AC":                       # 4.9: the staged paper outputs with the CropSim rows, into <out>/paper
+        os.environ["NORRIS_RES3"] = "norris-03,norris-04"
+        steps.append(run("paper outputs", [PYTHON, HERE.parent / "_2026_12_17_norris_03" / "paper_outputs.py",
+                                           OUT / "paper"]))
     if which == "A4":                       # 4.3: the choice of A10 and B8, before A10 starts
         steps.append(run("select_a10", [PYTHON, HERE / "select_a10.py"]))
     for name, script, args in ANALYSES:
