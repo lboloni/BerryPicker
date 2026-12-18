@@ -1192,3 +1192,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, ur5_asu_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: ur5-asu toward ur5
+  ur5-asu-t-hist-for-ur5:
+    pack: ProprioTransfer/ur5-asu-t-hist-for-ur5
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_asu_L1]
