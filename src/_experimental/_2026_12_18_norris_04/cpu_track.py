@@ -5,7 +5,7 @@ after a restart. A pack left as .partial is moved to _bad_<n> and made again (tr
 After each step that registered a pack, the datasets yaml of BerryPicker is committed and pushed (pull first); the
 store rows that register.py appended are committed by the driver with its next commit.
 
-The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3).
+The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 11 arms of the line-up (E2, 4.4).
 
 usage: python cpu_track.py [--only N]"""
 import datetime
@@ -42,11 +42,47 @@ def steps():
         n = techniques.name(t, tech, s)
         yield f"e5-{n}", lambda s=s, t=t, tech=tech, n=n: (
             techniques.make(t, tech, s), register.register(n, t, "E5", tech, "", notes=f"toward {s}"))
+    for arm in LINEUP:
+        yield f"e2-{arm}-lineup", lambda arm=arm: (render_arm(arm), register.register_new(
+            f"{arm}-lineup", "E2", f"lineup-{arm}", "image", {"L1": ["robot_levels", f"{arm}_lineup_L1"]},
+            {"robot": rl_names()[arm], "kinematics": rl_axes()[arm], "lab": "render (MuJoCo Menagerie)",
+             "sim_real": "render", "source_resolution": "256x256",
+             "provenance": f"rendered, MuJoCo Menagerie (render_lineup.py); pack yaml ProprioTransfer/lineup-{arm}"},
+            notes=f"the line-up, {arm}"))
+
+
+LINEUP = ["panda", "fr3", "ur5e", "xarm7", "lite6", "iiwa", "gen3", "sawyer", "so101", "koch", "vx300s"]
+
+
+def rl_names():
+    import render_lineup
+    return render_lineup.NAMES
+
+
+def rl_axes():
+    import render_lineup
+    return render_lineup.AXES
+
+
+def free_gpu():
+    """the GPU with the least memory in use (EGL rendering needs a few hundred MiB; the driver's units share it)"""
+    out = subprocess.run(["nvidia-smi", "--query-gpu=index,memory.used", "--format=csv,noheader,nounits"],
+                         capture_output=True, text=True).stdout
+    return min((int(m), i) for i, m in (line.split(", ") for line in out.strip().splitlines()))[1]
+
+
+def render_arm(arm):
+    """render_lineup.py in its own process, with MUJOCO_GL=egl on one GPU"""
+    env = dict(__import__("os").environ, MUJOCO_GL="egl")
+    p = subprocess.run([sys.executable, str(HERE / "render_lineup.py"), arm, "--gpu", free_gpu()], env=env,
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr[-2000:]
+    return p.stdout.strip().splitlines()[-1]
 
 
 def commit_bp(message):
     git = lambda *a: subprocess.run(["git", "-C", str(BP), *a], capture_output=True, text=True)  # noqa: E731
-    git("add", str(tp.DATASETS_YAML))
+    git("add", str(tp.DATASETS_YAML), str(BP / "data/expruns/robot_levels"))
     if git("diff", "--cached", "--quiet").returncode == 0:
         return
     git("commit", "-m", f"Norris 04, CPU track: {message}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")

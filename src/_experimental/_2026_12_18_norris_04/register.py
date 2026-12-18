@@ -105,3 +105,38 @@ def register(name, parent, experiment, factor="", strength="", sim_real=None, pr
 
 if __name__ == "__main__":
     print(register(*sys.argv[1:]))
+
+
+def register_new(name, experiment, pack_name, camera, levels, fields, notes=""):
+    """a pack without a parent (a render or an import): the checks without the parent's, the datasets yaml entry with
+    the given levels ({level: [exp, run]}), and the registry row from fields (robot, kinematics, lab, sim_real,
+    source_resolution, provenance)"""
+    path = STORE / "configs.csv"
+    rows = list(csv.DictReader(open(path)))
+    if any(r["name"] == name for r in rows):
+        return next(r["id"] for r in rows if r["name"] == name)
+    passes, frames, reason = check(PACKS / pack_name, camera)
+    (OUT / "datasets").mkdir(parents=True, exist_ok=True)
+    checks = OUT / "datasets" / "pack_checks.csv"
+    new_file = not checks.exists()
+    with open(checks, "a", newline="") as f:
+        w = csv.writer(f)
+        if new_file:
+            w.writerow(["configuration", "pack", "frames", "passes", "reason"])
+        w.writerow([name, pack_name, frames, passes, reason])
+    if passes:
+        with open(DATASETS_YAML, "a") as f:
+            f.write(f"  # PLAN-Norris-2026-12-18-Weekend, {experiment}: {notes}\n"
+                    f"  {name}:\n    pack: ProprioTransfer/{pack_name}\n    camera: {camera}\n    levels:\n")
+            for level, run in levels.items():
+                f.write(f"      {level}: [{run[0]}, {run[1]}]\n")
+    row = {k: "" for k in rows[0]}
+    row.update(fields, id=next_id(rows), name=name, run=RUN, experiment=experiment, camera=camera, pack=pack_name,
+               frames=frames, label_check="pass" if passes else "fail", workspace="Norris_04",
+               notes=notes if passes else f"not used: {reason}")
+    with open(path, "a", newline="") as f:
+        csv.DictWriter(f, fieldnames=list(rows[0].keys())).writerow(row)
+    text = (STORE / "curation.yaml").read_text()
+    entry = f'  {row["id"]}: {{name: {name}, decision: undecided, reason: ""}}'
+    (STORE / "curation.yaml").write_text(text.replace("\npairs:", "\n" + entry + "\npairs:", 1))
+    return row["id"]

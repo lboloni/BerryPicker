@@ -57,7 +57,8 @@ OWN_COPIED = ["ur5-cropped"]                       # b-own-ur5-cropped of Norris
 # section 5, Q1: the real sources of the transfer map into al5d-sim2-close (al5d-real -> it is a control of Norris 03)
 MAP_REAL = ["al5d-real", "so101-side", "koch-laptop", "panda", "aloha-high", "ur5", "ur5-asu", "franka-toto",
             "franka-taco", "xarm7-ucsd", "cobotta-lsmo"]
-SECOND = ["so101-up", "koch-phone", "aloha-low"]   # Q2: the second cameras
+SECOND = ["so101-up", "koch-phone", "aloha-low"]
+LINEUP = ["panda", "fr3", "ur5e", "xarm7", "lite6", "iiwa", "gen3", "sawyer", "so101", "koch", "vx300s"]   # 4.4   # Q2: the second cameras
 EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}   # their controls of Norris 02
 
 
@@ -146,6 +147,18 @@ class Units04(d3.Units03):
                                 needs=[copy], needs_gate=[f"PACK:{n}"]))
             a4.append(self.pair_unit(f"A4-pair-{n}", 5, [(s, n)], [kind], [copy]))
         self.checkpoint(5, a4)
+        # tier A5 (section 6.1): the 11 arms of the line-up (light), their matrix (vgg19), then their hub edges
+        lineup = [f"{arm}-lineup" for arm in LINEUP]
+        light = {c: self.flow(f"A5-light-{c}", 6, {"configs": [c], "encoders": ["vgg19"], "r1": ["vgg19", "vit"]},
+                              needs_gate=[f"PACK:{c}"]) for c in lineup}
+        a5 = list(light.values())
+        for s in lineup:
+            a5.append(self.pair_unit(f"A5-matrix-from-{s}", 6, [(s, t) for t in lineup if t != s], ["vgg19"],
+                                     [light[s]]))
+        for c in lineup:
+            a5.append(self.pair_unit(f"A5-hubs-{c}", 6, [p for h in HUBS for p in ((c, h), (h, c))], ["vgg19"],
+                                     [light[c], copy]))
+        self.checkpoint(6, a5)
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]
