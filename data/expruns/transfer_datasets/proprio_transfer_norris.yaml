@@ -1429,3 +1429,9 @@ configs:
     camera: side
     levels:
       L1: [robot_levels, so101_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: so101-side toward ur5-asu
+  so101-side-t-combo-for-ur5-asu:
+    pack: ProprioTransfer/so101-side-t-combo-for-ur5-asu
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
