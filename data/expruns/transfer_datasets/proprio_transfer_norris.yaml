@@ -1381,3 +1381,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, ur5_asu_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: ur5-asu toward al5d-real
+  ur5-asu-t-combo-for-al5d-real:
+    pack: ProprioTransfer/ur5-asu-t-combo-for-al5d-real
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_asu_L1]
