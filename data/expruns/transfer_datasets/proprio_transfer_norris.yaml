@@ -388,3 +388,14 @@ configs:
     levels:
       L1: [robot_levels, franka_toto_L1]
   # iiwa-stanford (pack oxe-stanford-kuka) was imported and dropped by the authors on 2026-12-17
+  # PLAN-Norris-2026-12-18-CropSim: ur5-asu cropped like the Berkeley UR5 (task A); CALVIN (task B)
+  ur5-cropped:
+    pack: ProprioTransfer/oxe-asu-table-top-cropped
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_cropped_L1]
+  franka-sim:
+    pack: ProprioTransfer/calvin-debug
+    camera: image
+    levels:
+      L1: [robot_levels, franka_sim_L1]
