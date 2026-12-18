@@ -93,3 +93,28 @@ def test_lineup_walk():
     import numpy as np
     pos, xy, h = rl.camera_pose(1.0)
     assert np.isclose(np.degrees(np.arcsin((pos[2] - 0.5) / np.linalg.norm(pos - [0, 0, 0.5]))), rl.ELEVATION)
+
+
+def test_twin_frame():
+    import numpy as np
+    import render_twin as rt
+
+    class Fake:
+        def set_pose(self, q): self.q = q
+        def angles(self, label, offsets): return label
+        def colors(self, size, aspect):
+            ids = -np.ones((size, size), int)
+            ids[:10, :10] = 3
+            return np.zeros((size, size, 3), np.uint8), ids
+    out = rt.twin_frame(Fake(), {"aspect": 1.0}, None, [0], np.full((256, 256, 3), 255, np.uint8))
+    assert (out[:10, :10] == 0).all() and (out[20:] == 255).all()
+
+
+def test_dream_selection():
+    import import_dream as idr
+    files = [(i, i) for i in range(12000)]
+    demos, how = idr.synthetic_demos(files)
+    assert how["every_kth"] == 2 and sum(map(len, demos)) == 5000 and all(len(d) == 100 for d in demos)
+    demos, how = idr.sequence_demos([(i, i) for i in range(5944)])
+    assert len(demos) == 10 and sum(map(len, demos)) == 59 * 90
+    assert sorted(b for v in how["assignment"].values() for b in v) == list(range(59))

@@ -5,7 +5,7 @@ after a restart. A pack left as .partial is moved to _bad_<n> and made again (tr
 After each step that registered a pack, the datasets yaml of BerryPicker is committed and pushed (pull first); the
 store rows that register.py appended are committed by the driver with its next commit.
 
-The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 11 arms of the line-up (E2, 4.4).
+The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 8 twins and the imports panda-synth-photo, aloha-sim (E3, 4.5); the 11 arms of the line-up (E2, 4.4); the DREAM real cameras (E4, 4.6); panda-synth-dr (pass B).
 
 usage: python cpu_track.py [--only N]"""
 import datetime
@@ -42,6 +42,14 @@ def steps():
         n = techniques.name(t, tech, s)
         yield f"e5-{n}", lambda s=s, t=t, tech=tech, n=n: (
             techniques.make(t, tech, s), register.register(n, t, "E5", tech, "", notes=f"toward {s}"))
+    for config in TWINS:
+        for variant in ("twin", "twinbg"):
+            iou = {"panda": 0.88, "so101-side": 0.54, "koch-laptop": 0.37, "aloha-high": 0.43}[config]
+            yield f"e3-{config}-{variant}", lambda c=config, v=variant, iou=iou: (
+                run_on_gpu("render_twin.py", c, v), register.register(
+                    f"{c}-{v}", c, "E3", v, "", sim_real="render",
+                    notes=f"twin, camera fit held-out IoU {iou}" + (" (poor fit)" if iou < 0.5 else "")))
+    yield from imports(["panda-synth-photo", "aloha-sim"])
     for arm in LINEUP:
         yield f"e2-{arm}-lineup", lambda arm=arm: (render_arm(arm), register.register_new(
             f"{arm}-lineup", "E2", f"lineup-{arm}", "image", {"L1": ["robot_levels", f"{arm}_lineup_L1"]},
@@ -49,8 +57,11 @@ def steps():
              "sim_real": "render", "source_resolution": "256x256",
              "provenance": f"rendered, MuJoCo Menagerie (render_lineup.py); pack yaml ProprioTransfer/lineup-{arm}"},
             notes=f"the line-up, {arm}"))
+    yield from imports(["panda-azure", "panda-kinect", "panda-orb"])      # A8 (E4, 4.6)
+    yield from imports(["panda-synth-dr"])                                # pass B (E3, 4.5)
 
 
+TWINS = ["panda", "so101-side", "koch-laptop", "aloha-high"]   # 4.5
 LINEUP = ["panda", "fr3", "ur5e", "xarm7", "lite6", "iiwa", "gen3", "sawyer", "so101", "koch", "vx300s"]
 
 
@@ -71,11 +82,46 @@ def free_gpu():
     return min((int(m), i) for i, m in (line.split(", ") for line in out.strip().splitlines()))[1]
 
 
-def render_arm(arm):
-    """render_lineup.py in its own process, with MUJOCO_GL=egl on one GPU"""
+def run_on_gpu(script, *args):
+    """a render script in its own process, with MUJOCO_GL=egl on the GPU with the least memory in use"""
     env = dict(__import__("os").environ, MUJOCO_GL="egl")
-    p = subprocess.run([sys.executable, str(HERE / "render_lineup.py"), arm, "--gpu", free_gpu()], env=env,
+    p = subprocess.run([sys.executable, str(HERE / script), *args, "--gpu", free_gpu()], env=env,
                        capture_output=True, text=True)
+    assert p.returncode == 0, p.stderr[-2000:]
+    return p.stdout.strip().splitlines()[-1]
+
+
+def render_arm(arm):
+    return run_on_gpu("render_lineup.py", arm)
+
+
+IMPORTS = {   # configuration: experiment, script, pack, level run, robot, kinematics, lab, sim/real, source resolution
+    "panda-synth-photo": ("E3", "import_dream.py", "dream-synth-photo", "panda_synth_photo_L1", "sim (DREAM, photo-realistic)"),
+    "panda-synth-dr": ("E3", "import_dream.py", "dream-synth-dr", "panda_synth_dr_L1", "sim (DREAM, domain-randomized)"),
+    "panda-azure": ("E4", "import_dream.py", "dream-azure", "panda_azure_L1", "real"),
+    "panda-kinect": ("E4", "import_dream.py", "dream-kinect", "panda_kinect_L1", "real"),
+    "panda-orb": ("E4", "import_dream.py", "dream-orb", "panda_orb_L1", "real"),
+    "aloha-sim": ("E3", "import_lerobot04.py", "aloha-sim-insertion-left", "aloha_sim_L1", "sim (LeRobot gym-aloha)"),
+}
+
+
+def imports(configs):
+    for c in configs:
+        experiment, script, pack, run, sim_real = IMPORTS[c]
+        panda = c.startswith("panda")
+        fields = {"robot": "Franka Panda" if panda else "ViperX 300 (ALOHA, left arm)",
+                  "kinematics": "YPRPRPR" if panda else "YPPRPR", "sim_real": sim_real,
+                  "lab": "NVIDIA (DREAM)" if panda else "LeRobot (simulation)",
+                  "source_resolution": "640x480" if panda else "640x480",
+                  "provenance": f"{'NVlabs/DREAM' if panda else 'lerobot/aloha_sim_insertion_human'} "
+                                f"({script}); pack yaml ProprioTransfer/{pack}"}
+        yield f"{experiment.lower()}-{c}", lambda c=c, script=script, pack=pack, run=run, fields=fields, e=experiment: (
+            run_script(script, c), register.register_new(c, e, pack, "image" if script == "import_dream.py" else "top",
+                                                         {"L1": ["robot_levels", run]}, fields, notes=f"imported, {c}"))
+
+
+def run_script(script, *args):
+    p = subprocess.run([sys.executable, str(HERE / script), *args], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr[-2000:]
     return p.stdout.strip().splitlines()[-1]
 
