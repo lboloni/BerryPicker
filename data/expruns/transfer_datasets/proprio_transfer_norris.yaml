@@ -414,3 +414,12 @@ configs:
       L1: [robot_levels, al5d_real_L1]
       L2: [robot_levels, al5d_real_L2]
       L3: [robot_levels, al5d_real_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E1: al5d-real with shift 2
+  al5d-real-x-shift-2:
+    pack: ProprioTransfer/al5d-real-x-shift-2
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
