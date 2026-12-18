@@ -1,0 +1,189 @@
+"""driver04.py (PLAN-Norris-2026-12-18-Weekend, sections 6 and 7): the GPU track of Norris 04, the driver of Norris 03
+(driver03.py: the ledger, the units, the process trees, the GPUs, "the GPUs never wait", the STOP file) with:
+
+- the workspace Norris_04, <work> = build/norris_04, <out> = results/runs/norris-04;
+- the units of the tiers, in the order of section 6; a tier ends with its checkpoint unit (checkpoint04.py);
+- the tiers whose packs and code exist. The units of a later tier are added when its code is written: units.yaml is
+  then made again from make(), the old one kept as units.yaml.<n> (the ledger is by unit name, so nothing done is
+  redone);
+- the commit also adds the store (results/store), which the checkpoints append to.
+
+The tiers have numbers for the driver of 2026-12-09 (TIERS: number -> name of section 6).
+
+usage: python driver04.py [--no-git] [--once] [--dry-run] [--reset UNIT ...]"""
+import argparse
+import pathlib
+import subprocess
+import sys
+
+import yaml
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "_2026_12_17_norris_03"))
+import driver03 as d3  # noqa: E402
+
+nd = d3.nd
+d3.HERE = HERE                                     # the STOP file runs this run's checkpoint04.py partial
+d3.WORKSPACE = "Norris_04"
+d3.WORK = d3.PAPER / "build" / "norris_04"
+d3.OUT = d3.PAPER / "results" / "runs" / "norris-04"
+d3.PLAN = "design/PLAN-Norris-2026-12-18-Weekend.md"
+d3.PROGRESS = "design/PROGRESS-Norris-2026-12-18-Weekend.md"
+d3.CALIBRATION = d3.PAPER / "results" / "runs" / "norris-02" / "calibration.yaml"
+d3.SETTINGS = dict(d3.SETTINGS, workspace="Norris_04")
+d3.NEW7 = []                                       # every pack of the tiers so far exists and passed its check
+STORE = "results/store"
+
+TIERS = {1: "AC", 2: "A1", 3: "A2", 4: "A3", 5: "A4", 6: "A5", 7: "A6", 8: "A7", 9: "A8", 10: "A9", 11: "A10",
+         12: "A11", 13: "B1", 14: "B2", 15: "B3", 16: "B4", 18: "B6", 19: "B7", 20: "B8", 21: "B9"}
+# section 6.1: the planned wall hours with 4 GPUs, and GPU-hours
+PLANNED = {"source": "PLAN-Norris-2026-12-18-Weekend section 6 (AC: the estimate of Norris 03b)"}
+PLANNED.update({t: {"wall_hours": w, "gpu_hours": g} for t, (w, g) in
+                {1: (5.4, 23.3), 2: (1.0, 3.1), 3: (7.1, 22.1), 4: (5.0, 15.6), 5: (4.0, 12.5), 6: (6.4, 19.8),
+                 7: (3.0, 9.2), 8: (0.3, 0.9), 9: (2.8, 8.7), 10: (5.7, 17.6), 11: (3.9, 12.0), 12: (2.4, 7.5),
+                 13: (3.4, 10.5), 14: (4.0, 12.5), 15: (4.1, 12.8), 16: (5.6, 17.3), 18: (0.7, 2.3),
+                 19: (5.3, 16.5), 20: (5.2, 16.0), 21: (3.4, 10.4)}.items()})
+d3.PLANNED = PLANNED
+
+HUBS = ["al5d-real", "panda", "so101-side", "ur5-asu"]
+# section 4.9: CropSim, the configurations in the order of tier AC and their same-robot partners
+CROPSIM = {"ur5-cropped": ["ur5", "ur5-asu"], "franka-sim": ["panda", "franka-toto", "franka-taco"],
+           "ur5-sim": ["ur5", "ur5-asu", "ur5-cropped"]}
+OWN_COPIED = ["ur5-cropped"]                       # b-own-ur5-cropped of Norris 03b, copied (section 4.1)
+# section 5, Q1: the real sources of the transfer map into al5d-sim2-close (al5d-real -> it is a control of Norris 03)
+MAP_REAL = ["al5d-real", "so101-side", "koch-laptop", "panda", "aloha-high", "ur5", "ur5-asu", "franka-toto",
+            "franka-taco", "xarm7-ucsd", "cobotta-lsmo"]
+SECOND = ["so101-up", "koch-phone", "aloha-low"]   # Q2: the second cameras
+EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}   # their controls of Norris 02
+
+
+def q1_pairs():
+    return [(s, "al5d-sim2-close") for s in MAP_REAL if s != "al5d-real"]
+
+
+def q2_pairs():
+    pairs = [p for c in SECOND for h in HUBS for p in ((c, h), (h, c))]
+    return [p for p in pairs if p not in EXISTING]
+
+
+def cropsim_pairs(config):
+    return [p for partner in CROPSIM[config] for p in ((config, partner), (partner, config))]
+
+
+class Units04(d3.Units03):
+    def checkpoint(self, tier, needs):
+        return self.add(f"{TIERS[tier]}-checkpoint", tier, tier,
+                        [d3.PYTHON, str(HERE / "checkpoint04.py"), TIERS[tier]], needs=needs)
+
+    def make(self):
+        copy = self.add("A0-copy-encoders", 1, 1, [d3.PYTHON, str(HERE / "copy_encoders04.py")])
+        # tier AC (section 4.9): for each configuration ft-b4, generic, (own), then its pairs with the four kinds
+        tier, done = [], {}
+        for c in CROPSIM:
+            own = None if c in OWN_COPIED else self.flow(
+                f"AC-own-{c}", 1, {"configs": [c], "encoders": ["vgg19", "vit"], "r1": ["vgg19", "vit"]},
+                needs=[copy])
+            first = [own] if own else [copy]
+            ft = self.flow(f"AC-ft-b4-{c}", 1, {"configs": [c], "encoders": d3.KINDS4, "b4": [c]}, needs=first)
+            generic = self.flow(f"AC-generic-{c}", 1, {"configs": [c], "generic": [c]}, needs=[copy])
+            done[c] = first + [ft]
+            tier += ([own] if own else []) + [ft, generic]
+            for p in CROPSIM[c]:
+                needs = list(dict.fromkeys(done[c] + done.get(p, [copy])))
+                tier.append(self.pair_unit(f"AC-pairs-{c}-{p}", 1, [(c, p), (p, c)], d3.KINDS4, needs))
+        self.checkpoint(1, [copy] + tier)
+        # tier A1 (section 5): Q1 into al5d-sim2-close, then Q2, one unit per configuration, vgg19 and vit
+        a1 = [self.pair_unit("A1-q1-into-al5d-sim2-close", 2, q1_pairs(), ["vgg19", "vit"], [copy])]
+        for c in SECOND:
+            a1.append(self.pair_unit(f"A1-q2-{c}", 2, [p for p in q2_pairs() if c in p], ["vgg19", "vit"], [copy]))
+        self.checkpoint(2, a1)
+        for unit in self.units:
+            unit["expects"] = [str(e) for e in unit["expects"]]
+            unit["command"] = [str(c) for c in unit["command"]]
+        return self.units
+
+
+def remake_units(work):
+    """units.yaml from make(); the old one kept as units.yaml.<n> when it differs (a tier was added)"""
+    path = pathlib.Path(work) / "units.yaml"
+    new = Units04(work, d3.OUT, d3.SETTINGS).make()
+    if path.exists():
+        old = yaml.safe_load(open(path))
+        if [u["name"] for u in old] == [u["name"] for u in new]:
+            return None
+        n = 1
+        while path.with_name(f"units.yaml.{n}").exists():
+            n += 1
+        path.rename(path.with_name(f"units.yaml.{n}"))
+    return new
+
+
+class Driver04(d3.Driver03):
+    def __init__(self, git=True):
+        work = d3.WORK
+        units = remake_units(work)
+        d3.Driver.__init__(self, work, d3.OUT, git=git, settings=d3.SETTINGS, units=units, report=False)
+
+    def commit(self, message):
+        if not self.git:
+            return
+        paths = [d3.PROGRESS] + [p for p in (str(self.out.relative_to(self.paper)), STORE) if (self.paper / p).exists()]
+        git = lambda *args: subprocess.run(["git", "-C", str(self.paper), *args], capture_output=True, text=True)  # noqa: E731
+        git("add", *paths)
+        git("commit", "-m", f"Norris 04: {message}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+        plan = git("rev-parse", f"HEAD:{d3.PLAN}").stdout.strip()
+        if git("pull", "--rebase", "origin", "main").returncode != 0:
+            git("rebase", "--abort")
+            self.ledger.write("-", "push-failed", count=self.push_failures + 1)
+        amended = plan != git("rev-parse", f"HEAD:{d3.PLAN}").stdout.strip()
+        if git("push", "origin", "main").returncode != 0:
+            self.push_failures += 1
+            self.ledger.write("-", "push-failed", count=self.push_failures)
+            if self.push_failures >= 10:
+                self.git = False
+                self.stop("ten pushes in a row failed")
+        else:
+            self.push_failures = 0
+        if amended:
+            self.ledger.write("-", "plan-amended")
+            self.stop(f"the pull brought a change of {d3.PLAN}: do its amendments (section 0), then restart")
+
+    def progress(self, note=None):
+        """section 10: the progress file of Norris 03 with the names of this run's tiers; the sections the agent
+        writes (Notices, The CPU track, Resumes, Deviations) are kept"""
+        super().progress(note)
+        path = self.paper / d3.PROGRESS
+        text = path.read_text().replace("# PROGRESS-Norris-2026-12-17: the run of PLAN-Norris-2026-12-17",
+                                        "# PROGRESS-Norris-2026-12-18-Weekend: the run of PLAN-Norris-2026-12-18-Weekend")
+        states = {u["name"]: self.ledger.state(u["name"]) for u in self.units}
+        head, _, rest = text.partition("\n## Checkpoints\n")
+        body, _, tail = rest.partition("\n## Gates\n")
+        lines = []
+        for t in sorted({u["tier"] for u in self.units}):
+            us = [u for u in self.units if u["tier"] == t and not u["name"].endswith("-checkpoint")]
+            word = "COMPLETE" if states.get(f"{TIERS[t]}-checkpoint") == "done" else "not reached"
+            lines.append(f"- **Tier {TIERS[t]}** (driver tier {t}): {word}; units "
+                         f"{sum(states[u['name']] == 'done' for u in us)} / {len(us)} done. See `results/runs/norris-04/SUMMARY.md`.")
+        gates_end = tail.find("\n## Units\n")
+        text = head + "\n## Checkpoints\n\n" + "\n".join(lines) + "\n" + tail[gates_end:]
+        path.write_text(text)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--no-git", action="store_true")
+    parser.add_argument("--once", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--reset", nargs="+", metavar="UNIT")
+    parser.add_argument("--reason", default="reset by hand")
+    a = parser.parse_args()
+    if a.dry_run:
+        for u in Units04(d3.WORK / "dry", d3.OUT, d3.SETTINGS).make():
+            print(TIERS[u["tier"]], u["name"], "needs", u["needs"])
+        print(len(q1_pairs()), "Q1 pairs;", len(q2_pairs()), "Q2 pairs")
+        sys.exit()
+    driver = Driver04(git=not a.no_git)
+    if a.reset:
+        driver.reset(a.reset, a.reason)
+    else:
+        driver.loop(once=a.once)
