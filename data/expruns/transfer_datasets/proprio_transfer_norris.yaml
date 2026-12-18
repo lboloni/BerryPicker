@@ -1228,3 +1228,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda toward xarm7-ucsd
+  panda-t-combo-for-xarm7-ucsd:
+    pack: ProprioTransfer/panda-t-combo-for-xarm7-ucsd
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
