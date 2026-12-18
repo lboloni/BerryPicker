@@ -1471,3 +1471,9 @@ configs:
     camera: laptop
     levels:
       L1: [robot_levels, koch_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E3: aloha-high twin, camera fit held-out IoU 0.43 (poor fit)
+  aloha-high-twin:
+    pack: ProprioTransfer/aloha-high-twin
+    camera: high
+    levels:
+      L1: [robot_levels, aloha_left_L1]
