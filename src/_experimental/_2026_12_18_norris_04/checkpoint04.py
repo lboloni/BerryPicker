@@ -102,6 +102,7 @@ def main(which):
     for name, script, args in ANALYSES:
         steps.append(run(name, [PYTHON, HERE / script, *args]) if (HERE / script).exists()
                      else (name, None, ["not yet"]))
+    steps.append(run("maps (8)", [PYTHON, PAPER / "analysis" / "map_all.py", OUT]))
     stamp = datetime.datetime.now().isoformat(timespec="minutes")
     title = "PARTIAL CHECKPOINT" if which == "partial" else f"TIER {which} COMPLETE"
     with open(STORE / "CHANGELOG.md", "a") as f:

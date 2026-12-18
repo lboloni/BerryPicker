@@ -161,3 +161,19 @@ def test_pair_table_helpers():
     assert pt.measured(t) == [("al5d-real", "panda"), ("panda", "panda-x-zoom-2")]
     reg = {"panda": "base", "panda-x-zoom-2": "E1", "al5d-real": "base"}
     assert pt.experiment("panda", "panda-x-zoom-2", reg) == "E1" and pt.experiment("panda-x-zoom-2", "panda", reg) == "E1"
+
+
+def test_map_all_placement():
+    import sys
+    import numpy as np
+    import pandas as pd
+    sys.path.insert(0, str(__import__("pathlib").Path.home() / "WORK/our_papers/paper-RAS2027-ProprioTransfer/analysis"))
+    import map_all as m
+    anchors = [np.array(v, float) for v in ([0, 0], [1, 0], [0, 1], [1, 1])]
+    z = np.array([0.3, 0.4])
+    x, s = m.place_one([(q, float(np.hypot(*(q - z)))) for q in anchors], 0.0)
+    assert np.allclose(x, z, atol=1e-3) and s < 1e-3
+    prev = pd.DataFrame({"x": [0, 1, 0, 1.], "y": [0, 0, 1, 1.]}, index=list("abcd"))
+    x2 = m.procrustes(prev.values @ np.array([[0, -1], [1, 0.]]) * 2 + 5, list("abcd"), prev)
+    assert np.allclose(x2, prev.values, atol=1e-9)
+    assert m.components(np.array([[0, 1, 0], [1, 0, 0], [0, 0, 0]])) == [[0, 1], [2]]
