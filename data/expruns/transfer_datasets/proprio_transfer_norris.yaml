@@ -1489,3 +1489,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_synth_photo_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E3: imported, aloha-sim
+  aloha-sim:
+    pack: ProprioTransfer/aloha-sim-insertion-left
+    camera: top
+    levels:
+      L1: [robot_levels, aloha_sim_L1]
