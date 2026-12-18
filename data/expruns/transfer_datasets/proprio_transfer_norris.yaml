@@ -1035,3 +1035,12 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, ur5_asu_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E0: al5d-real second split (split2.py)
+  al5d-real-split2:
+    pack: ProprioTransfer/random-both-cameras-video-split2
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
