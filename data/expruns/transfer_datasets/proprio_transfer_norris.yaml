@@ -1579,3 +1579,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_orb_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E3: imported, panda-synth-dr
+  panda-synth-dr:
+    pack: ProprioTransfer/dream-synth-dr
+    camera: image
+    levels:
+      L1: [robot_levels, panda_synth_dr_L1]
