@@ -8,7 +8,7 @@ franka-sim (task B): the CALVIN debug split (~/oxe_import/calvin/calvin_debug_da
     time order (the validation ones last, so that the test split comes from the validation recording);
     rgb_static (200 x 200), joints robot_obs[7:14], end effector robot_obs[0:6], as for franka-taco.
 ur5-sim (task C): RoboManipBaselines MujocoUR5e Ring, Cable, Cloth, Particle (Hugging Face, BSD-2-Clause), every
-    third episode of each, every third step (31.25 Hz to about 10 Hz), the frames at rest dropped as in rlds_import;
+    second episode of each (named episode_<number>_<task>, so that the split by name mixes the tasks), every third step (31.25 Hz to about 10 Hz), the frames at rest dropped as in rlds_import;
     front_rgb_image (640 x 480), joints measured_joint_pos[0:6], end effector measured_eef_pose[0:3].
 
 Each pack is built on the local disk, stored as video, with its level run robot_levels/<run>_L1.yaml (and _L3 for
@@ -34,7 +34,7 @@ import rlds_import as ri  # noqa: E402
 CHUNK = 150
 CALVIN = pathlib.Path.home() / "oxe_import" / "calvin" / "calvin_debug_dataset"
 RMB_TASKS = ["Ring", "Cable", "Cloth", "Particle"]
-RMB_EVERY, RMB_STEP = 3, 3
+RMB_EVERY, RMB_STEP = 2, 3
 HF_CACHE = pathlib.Path.home() / "oxe_import" / "hf"
 
 
@@ -180,7 +180,7 @@ def ur5_sim(out):
                 video.append(bgr)
             assert len(video) == len(q), (ep, len(video), len(q))
             ims = [resize(cv2.cvtColor(video[i], cv2.COLOR_BGR2RGB)) for i in kept]
-            frames += write_demo(partial / f"episode_{task.lower()}_{ep.split('_')[-1].split('.')[0]}", ims, q[kept],
+            frames += write_demo(partial / f"episode_{ep.split('_')[-1].split('.')[0]}_{task.lower()}", ims, q[kept],
                                  p[kept], ["x", "y", "z"], kept, {"rmb_task": task, "rmb_episode": ep})
         print(f"ur5-sim: {task}: {frames} frames so far", flush=True)
     finish("ur5-sim", pack_name, "UR5e (RoboManipBaselines, MuJoCo)", "ur5_sim", partial,

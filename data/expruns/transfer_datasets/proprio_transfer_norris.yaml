@@ -399,3 +399,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, franka_sim_L1]
+  # PLAN-Norris-2026-12-18-CropSim, task C: RoboManipBaselines MujocoUR5e, four tasks pooled
+  ur5-sim:
+    pack: ProprioTransfer/rmb-mujoco-ur5e
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_sim_L1]
