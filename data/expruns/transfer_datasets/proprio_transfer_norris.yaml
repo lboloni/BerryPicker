@@ -1081,3 +1081,11 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, franka_taco_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E0: al5d-sim2-close second split (split2.py)
+  al5d-sim2-close-split2:
+    pack: ProprioTransfer/sim2ucftransform-split2
+    camera: dev2
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
