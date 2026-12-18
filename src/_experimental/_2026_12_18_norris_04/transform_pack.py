@@ -113,12 +113,10 @@ def occlusion_boxes(p, seed):
     """two squares of p/2 of the frame each, not overlapping, fixed per demonstration"""
     rng = np.random.default_rng(seed)
     side = int(round(SIZE * np.sqrt(p / 2)))
-    boxes = []
-    while len(boxes) < 2:
-        x, y = rng.integers(0, SIZE - side + 1, size=2)
-        if all(x + side <= bx or bx + side <= x or y + side <= by or by + side <= y for bx, by in boxes):
-            boxes.append((int(x), int(y)))
-    return side, boxes
+    while True:                     # both drawn again until they do not overlap (a central first box can leave no room)
+        (x1, y1), (x2, y2) = rng.integers(0, SIZE - side + 1, size=(2, 2)).tolist()
+        if x1 + side <= x2 or x2 + side <= x1 or y1 + side <= y2 or y2 + side <= y1:
+            return side, [(x1, y1), (x2, y2)]
 
 
 def occlude(img, side, boxes):

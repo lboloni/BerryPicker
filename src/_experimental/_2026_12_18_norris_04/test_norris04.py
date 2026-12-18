@@ -61,6 +61,7 @@ def test_transforms_keep_size():
     side, boxes = tp.occlusion_boxes(0.40, 3)
     assert len(boxes) == 2 and abs(2 * side * side / 256 ** 2 - 0.40) < 0.01
     assert tp.occlusion_boxes(0.25, 3) == tp.occlusion_boxes(0.25, 3)
+    assert all(len(tp.occlusion_boxes(p, s)[1]) == 2 for p in (0.1, 0.25, 0.4) for s in range(60))
     assert len(tp.all_packs()) == 93
 
 
@@ -83,3 +84,12 @@ def test_techniques():
     a = rng.integers(0, 128, (4, 8, 8, 3)).astype(np.uint8)
     b = rng.integers(128, 256, (4, 8, 8, 3)).astype(np.uint8)
     assert te.apply_lut(a[0], te.lut(a, b)).min() >= 120
+
+
+def test_lineup_walk():
+    import render_lineup as rl
+    w = rl.walk(6, 0, 200)
+    assert w.shape == (200, 6) and abs(w).max() <= 1 and (rl.walk(6, 0, 200) == w).all()
+    import numpy as np
+    pos, xy, h = rl.camera_pose(1.0)
+    assert np.isclose(np.degrees(np.arcsin((pos[2] - 0.5) / np.linalg.norm(pos - [0, 0, 0.5]))), rl.ELEVATION)
