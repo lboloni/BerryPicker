@@ -118,6 +118,8 @@ def test_dream_selection():
     demos, how = idr.sequence_demos([(i, i) for i in range(5944)])
     assert len(demos) == 10 and sum(map(len, demos)) == 59 * 90
     assert sorted(b for v in how["assignment"].values() for b in v) == list(range(59))
+    demos, how = idr.sequence_demos([(i, i) for i in range(32315)])
+    assert how["every_kth_block"] == 6 and 4500 < sum(map(len, demos)) < 5000
 
 
 def test_family_tiers():

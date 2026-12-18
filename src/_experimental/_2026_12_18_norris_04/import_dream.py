@@ -6,6 +6,7 @@ data/DOWNLOAD.sh; downloaded to ProprioTransfer-Explore/data/dream) as packs.
   pseudo-demonstrations of 100 frames.
 - E4, `panda-azure`, `panda-kinect`, `panda-orb` (panda-3cam_azure, panda-3cam_kinect360, panda-orb): sequences, cut
   as the `panda` pack was (src/demonstration/shuffle_blocks_demopack.py): blocks of 100 frames, 5 dropped at each end,
+  every k-th block kept, k = round(frames / 5,000) (1, but 6 for panda-orb),
   dealt to 10 demonstrations by a shuffle with seed 0 (the block numbers per demonstration in the pack yaml).
 
 The labels are the 7 joint angles of sim_state.joints (rad), j1..j7 as `franka-sim`; the frames are squashed to
@@ -61,10 +62,12 @@ def synthetic_demos(files):
 
 def sequence_demos(files, seed=0):
     blocks = [files[i + GAP:i + BLOCK - GAP] for i in range(0, len(files) - BLOCK + 1, BLOCK)]
+    every = max(1, round(len(blocks) * (BLOCK - 2 * GAP) / TARGET))   # about TARGET frames (panda-orb: every 6th)
+    blocks = blocks[::every]
     order = np.random.default_rng(seed).permutation(len(blocks))
     assignment = {d: sorted(int(b) for b in order[d::DEMOS]) for d in range(DEMOS)}
     return [sum((blocks[b] for b in assignment[d]), []) for d in range(DEMOS)], \
-        {"block": BLOCK, "gap": GAP, "seed": seed, "assignment": assignment}
+        {"block": BLOCK, "gap": GAP, "every_kth_block": every, "seed": seed, "assignment": assignment}
 
 
 def make(config):
