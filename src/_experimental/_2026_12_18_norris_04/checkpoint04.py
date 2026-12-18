@@ -91,6 +91,8 @@ def main(which):
         heads = headlines(which)
     except Exception as error:              # a report says what failed, and goes on
         heads = [f"(the headlines failed: {error!r})"]
+    if which == "A4":                       # 4.3: the choice of A10 and B8, before A10 starts
+        steps.append(run("select_a10", [PYTHON, HERE / "select_a10.py"]))
     for name, script, args in ANALYSES:
         steps.append(run(name, [PYTHON, HERE / script, *args]) if (HERE / script).exists()
                      else (name, None, ["not yet"]))

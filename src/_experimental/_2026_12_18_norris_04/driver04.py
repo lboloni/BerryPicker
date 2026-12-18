@@ -23,6 +23,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "_2026_12_17_norris_03"))
 sys.path.insert(0, str(HERE))
 import driver03 as d3  # noqa: E402
+import make_a10  # noqa: E402
 import techniques  # noqa: E402
 import transform_pack as tp  # noqa: E402
 
@@ -176,6 +177,26 @@ class Units04(d3.Units03):
         # tier A8 (6.1): the DREAM real cameras (own), the pairs within the Panda family (vgg19, vit), hub edges
         a8 = self.family_tier("A8", 9, {c: PANDA_FAMILY for c in A8_NEW}, copy)
         self.checkpoint(9, a8)
+        # tier A9 (6.1): strength 2 of the 8 factors of so101-side and panda as sources (light), each to its parent
+        # and to the other 3 hubs (vgg19)
+        a9 = []
+        for hub in ["so101-side", "panda"]:
+            for factor in tp.FACTORS:
+                n = tp.name(hub, factor, 2)
+                light = self.flow(f"A9-light-{n}", 10, {"configs": [n], "encoders": ["vgg19"], "r1": ["vgg19", "vit"]},
+                                  needs_gate=[f"PACK:{n}"])
+                a9 += [light, self.pair_unit(f"A9-pairs-{n}", 10, [(n, h) for h in HUBS], ["vgg19"], [light, copy])]
+        self.checkpoint(10, a9)
+        # tier A10 (4.3): only once select_a10.py has chosen the techniques at the A4 checkpoint (it writes the choice
+        # and the RELOAD file): the source packs (a CPU unit), then a light unit of the selected kind and the pair
+        if make_a10.CHOICE.exists():
+            packs = self.add("A10-make-packs", 11, 11, [d3.PYTHON, str(HERE / "make_a10.py"), "A10"])
+            a10 = [packs]
+            for i, s, t, tech, kind, n in make_a10.source_packs("A10"):
+                light = self.flow(f"A10-light-{n}", 11, {"configs": [n], "encoders": [kind], "r1": ["vgg19", "vit"]},
+                                  needs=[packs], needs_gate=[f"PACK:{n}"])
+                a10 += [light, self.pair_unit(f"A10-pair-{n}", 11, [(n, t)], [kind], [light, copy])]
+            self.checkpoint(11, a10)
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]

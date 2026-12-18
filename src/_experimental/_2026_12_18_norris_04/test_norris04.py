@@ -126,3 +126,28 @@ def test_family_tiers():
     pairs = d.family_pairs(list(d.A6_REAL), d.A6_REAL)
     assert len(pairs) == 8 and ("aloha-sim", "aloha-high") in pairs
     assert len(d.hub_edges("panda-azure", pairs)) == 8 and len(d.hub_edges("panda-twinbg", pairs)) == 6
+
+
+def test_select_a10():
+    import pandas as pd
+    import select_a10 as sa
+    import techniques
+    s, t, kind = techniques.PAIRS[0]
+    row = dict(split="selection", regressor="mlp")
+    old = pd.DataFrame([dict(row, configuration=t, method=f"control-{kind}-from-{s}", rmse=0.20)])
+    new = pd.DataFrame([dict(row, configuration=techniques.name(t, "hist", s), method=f"control-{kind}-from-{s}", rmse=0.15),
+                        dict(row, configuration=techniques.name(t, "grey", s), method=f"control-{kind}-from-{s}", rmse=0.18),
+                        dict(row, configuration=techniques.name(t, "grey", s), method=f"control-{kind}-from-{s}", rmse=0.10,
+                             split="test")])
+    c = sa.choose(old, new)[1]
+    assert c["best"] == "hist" and c["second"] == "grey" and abs(c["gains"]["hist"] - 0.05) < 1e-9
+
+
+def test_a10_packs():
+    import make_a10
+    choice = {1: {"source": "al5d-sim2-close", "target": "al5d-real", "kind": "vgg19",
+                  "gains": {"seg": 0.05, "hist": 0.02, "grey": -0.01}},
+              2: {"source": "franka-toto", "target": "panda", "kind": "ft-vgg19", "gains": {}}}
+    a10 = make_a10.source_packs("A10", choice)
+    assert a10 == [(1, "al5d-sim2-close", "al5d-real", "hist", "vgg19", "al5d-sim2-close-t-hist-for-al5d-real")]
+    assert make_a10.source_packs("B8", choice)[0][3] == "grey"
