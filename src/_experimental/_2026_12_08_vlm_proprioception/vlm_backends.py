@@ -229,7 +229,7 @@ class LocalServer:
             try:
                 if requests.get(self.base_url + "/models", timeout=5).ok:
                     return
-            except requests.ConnectionError:
+            except (requests.ConnectionError, requests.Timeout):   # a loading server may not answer in time
                 pass
             if time.time() > deadline:
                 self.stop()

@@ -293,9 +293,75 @@ A model-free smoke flow (`VLM_explained_analysis_smoke`, Norris, 2026-12-18: fak
 
 **Not implemented:** the acquisition (`U`, `S`).
 
+## Step 0 (Norris, 2026-12-18)
+
+**Corrupted frames** (`count_corrupted.py`, frame_step 2). A damaged frame differs from both of its neighbours, while they resemble each other; the score is the smaller difference to a neighbour over the difference between the neighbours. The scores are 0.6 for most frames (90% below 0.68), with a separate tail. The highest 40 of each group were checked by eye:
+- **vp_validation: 10 of 409 frames (2.4%),** all with a score of 1.8 or more, all confirmed; none of the next 30 (1.2 and below) is damaged. Demonstration 0: 4, demonstration 1: 6.
+- **vp_training: about 36 of 905 (4%).** Every frame above 2.3 is damaged (35); between 1.7 and 2.3 about one in four. Two damaged neighbours lower each other's score, so these counts are a lower bound. The earlier "3 of 30" was a small sample.
+
+**Does Gemma locate the parts?** (`VLM_explained_step0`: Gemma 4 31B Q8, thinking off, P2 with `H`, k-medoids examples, 10 evenly spaced validation frames, seed 0; the marks drawn by `show_marks.py`.) **Yes; go on to step 2.**
+- The base, forearm and wrist marks are roughly right on 8 of the 10 frames. On row 317 the hand marks are on the table, about 150 of 1000 short of the hand at the upper edge; on row 408 they are slightly off the hand.
+- The base is always given as (710, 500), H's position, close to the real one.
+- The heading follows the truth (40 against 44, -30 against -34, 40 against 42), with a few misses of about 20 degrees.
+- **Gemma hardly abstains:** wrist_rotation was `null` on 2 of 10 frames, every other field was answered, the gripper always, although H asks for `null` unless two finger markers are found. Step 2 measures whether this costs.
+- 27 s per frame on one A100 (3,082 input and about 720 output tokens), every answer parsed. ctx_size 16384 needs 38 of the 40 GB of an A100.
+
 **Smoke run** (`VLM_explained_smoke`, szenes, Qwen3-VL-8B, 4 validation frames). It checks the code; 4 frames say nothing about accuracy.
 - Every answer parsed at the first attempt, in 16-20 s per frame.
 - **Qwen does not really look for the parts.** In the answer inspected with `H`, it gave the wrist the position that `H` states for the base, (710, 500).
 - **Qwen rarely abstains:** 1 of 24 fields with `H`, none with the short description.
 - **Gemma 4 31B on single frames** (szenes, 2026-12-17) does look for the parts, and its positions are roughly right. Before the stricter wording it answered no `null` on the one frame tried; P2 and `H` were then made stricter about abstaining, the gripper and wrist_rotation. The three frames tried after that are in [DESIGN-LearningFromExperience.md](DESIGN-LearningFromExperience.md).
 - **A rule of `H` to check:** "fingers stick out fully: wrist_angle 0 to -25" did not fit frame 55 (true value -16, fingers hardly visible).
+
+## Step 2 (Norris, 2026-12-18)
+
+`VLM_explained_step2`: Gemma 4 31B Q8, thinking off, the k-medoids examples (frame_step 2), 100 evenly spaced `vp_validation` frames, seed 0; the comparison without the step-2b stages is kept in `compare_step2_only/` of the flow. Normalized RMSE averaged over the fields, with the 95% paired interval of the difference:
+
+| Estimator | RMSE | against |
+|---|---|---|
+| the median, every field `null` | **0.254** | |
+| `G-P1+fallbacks-of-G-P2-H` | 0.279 | `G-P2-H`: same [-0.030, 0.009] |
+| `G-P1` | 0.285 | |
+| `G-P2-H+positions-fit` (upper bound) | 0.289 | `G-P2-H`: same [-0.012, 0.007] |
+| `G-P2-H` | 0.291 | `G-P1`: same [-0.013, 0.024]; `G-P2-short`: same [-0.038, 0.001] |
+| `G-P2-short` | 0.309 | `G-P1`: **worse** [0.013, 0.035] |
+| `G-P2-H+positions` | 0.321 | `G-P2-H`: **worse** [0.021, 0.041] |
+
+**The rule of step 2 is not met.** `G-P1` reads heading (correlation 0.91) and distance (0.54). `G-P2-H` reads distance (0.62) but no longer heading (0.48); `G-P2-short` reads heading only. No P2 condition reads a field that P1 does not. Every VLM condition is still worse than answering `null` everywhere.
+
+- **Repeatability:** `G-P2-H-rep` gave exactly the answers of `G-P2-H` on every frame (temperature 0, the same seed and server). On this machine identical runs do not differ; the uncertainty of a comparison is that of the choice of frames, which the paired intervals carry.
+- **Abstention works where it is used.** `G-P2-H` declined wrist_rotation on 44% of the frames, the gripper on 10%, height on 4%. On those frames P1 was worse than the fallback value (wrist_rotation 0.276 against 0.242, gripper 0.485 against 0.342, height 0.409 against 0.254). On the frames it answered, `G-P2-H` was not better than P1 in any field. P1 with the fallbacks of `G-P2-H` is the best VLM estimator (0.279), so the gain of P2 is abstaining, not reading.
+- **Positions are not the missing step.** Heading and distance computed from Gemma's marks with H's numbers are worse than its own answers. Fitted on the labels of the other demonstration (an upper bound), they read heading and distance, but the heading of the marks (difference to the fallback -0.05) is far from P1's direct reading (-0.14).
+- **The error of H on heading** (Decision 3: the errors of `H` are checked before the idea is given up). Nearly all of it is in the frames where the arm reaches up (true heading above 40: mean error -37, RMSE 68 degrees, against -15 and 19 for P1). In 7 of these 26 frames Gemma answered -65 to -80 for a true 51 to 75: following H's rule, "the direction of the silver tube from the elbow to the wrist", it takes the box at the lower edge, which is the elbow moved down by the tilt of the camera, for the wrist, and reads the arm as pointing down. A corrected `H` would take the heading from the direction from the base to the hand, found first by its white disc and fingers, and say that the elbow is the part near the lower edge. Not done: whether to write this version (one of the at most 3 versions of step 2) is the authors' decision.
+
+## Step 2b (Norris, 2026-12-18)
+
+Qwen3.5-122B-A10B (unsloth Q4_K_M GGUF, 77 GB, on `/mnt/ssd2/vlm_models/qwen35-122b/`), thinking off, one llama-server over the 4 A100s, on the 100 frames of step 2 (`Q35-P2-short`, `Q35-P2-H`, added to `VLM_explained_step2` with `run_only`). About 30 s per frame on one server; 1 h for the two conditions. Every answer parsed. The first start failed because the stage's readiness check did not retry a read timeout while the server loaded; fixed in `vlm_backends.py`.
+
+| Estimator | RMSE | against |
+|---|---|---|
+| `Q35-P2-H` | 0.288 | `G-P2-H` 0.291: same [-0.021, 0.014]; `Q35-P2-short`: **better** [-0.047, -0.008] |
+| `Q35-P2-short` | 0.315 | `G-P2-short` 0.309: same [-0.012, 0.025] |
+| `Q35-P2-H+positions` | 0.284 | `Q35-P2-H`: same [-0.012, 0.006] |
+
+- **The larger model does not read more.** Both Qwen conditions read heading only (by the rule), so the rule of step 2 is not met; neither is better than its Gemma counterpart.
+- **H helps Qwen** (0.288 against 0.315), mainly in height, wrist_angle and heading (0.141, against Gemma's 0.216 with H; whether Qwen avoids Gemma's elbow-for-wrist error was not checked), but its distance is worse (0.286).
+- **Qwen hardly abstains:** at most 7% `null` in any field (wrist_rotation), against Gemma's 44%.
+- Decision of step 2b: no model enters step 4 on the strength of step 2; see "The trained baselines on the same frames".
+
+## The trained baselines on the same frames (2026-12-18)
+
+The regressor stages of `VLM_norris_02` (the VGG-19 and ViT encoders trained for proprioception, R1-VGG-19, R1-ViT; seeds 0-2) were scored on the validation frames (`VLM_explained_baselines_val`: the encoders of `VLM_norris_02` linked, not trained again; only the regressors fitted again, with the same data, seeds and settings), then on exactly the 100 frames of step 2 (`baselines_on_frames.py`; the labels agree frame by frame). A rerun of the VGG-19 stage of seed 0 on the test frames reproduces the encoder (latents within 0.001, identical median and mean) but not the MLP bit for bit: 0.237 against 0.226 averaged over the fields, mostly in wrist_rotation and gripper. Differences of about 0.01 between trained estimators mean nothing.
+
+| Estimator, the same 100 validation frames | RMSE | / median |
+|---|---|---|
+| R1-VGG-19 | **0.215** | 0.85 |
+| ViT trained for proprioception | 0.224 | 0.88 |
+| R1-ViT | 0.226 | 0.89 |
+| VGG-19 trained for proprioception | 0.237 | 0.94 |
+| median, every field `null` | 0.254 | 1.00 |
+| `G-P1` | 0.285 | 1.12 |
+| `Q35-P2-H` | 0.288 | 1.13 |
+| `G-P2-H` | 0.291 | 1.15 |
+
+Per field, the VLMs come close to the trained estimators only on heading (`G-P1` 0.10 against 0.09-0.12); on distance the trained estimators are near 0.11, the VLMs 0.19-0.29; on height and wrist_angle the trained estimators are at or below the median and every VLM above it; on wrist_rotation and gripper no estimator beats the median. Figure: `plot_fields.py` (in the report of `vlm_report.py` with the reference `VLM_explained_baselines_val/on_step2_frames`).

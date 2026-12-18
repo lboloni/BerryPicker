@@ -18,7 +18,11 @@ For every target (paper repository, design/historic/DESIGN-VLM-Evaluation.md):
 - the tracking figure of every VLM (its lowest seed).
 Then the ranking of the estimators over all the targets.
 
-Usage: python vlm_report.py <flow results dir> <output dir> [title]
+With a reference (the vlm_compare folder of another flow, e.g. one with the trained baselines on
+vp_testing), a section that sets this flow's estimators beside the reference's, each as a ratio to
+the median predictor of its own frames, since the two flows may be scored on different frames.
+
+Usage: python vlm_report.py <flow results dir> <output dir> [title] [reference vlm_compare dir]
 """
 import json
 import pathlib
@@ -107,7 +111,7 @@ def estimator_table(compare_dir, target, statistics):
     return pd.DataFrame(rows).T.sort_values("mean RMSE")
 
 
-def write_report(results_dir, out_dir, title):
+def write_report(results_dir, out_dir, title, reference=None):
     results_dir, out_dir = pathlib.Path(results_dir), pathlib.Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     all_results = pd.read_csv(next(results_dir.glob("vlm_compare/*/all_results.csv")))
@@ -176,6 +180,8 @@ def write_report(results_dir, out_dir, title):
                                                                       "correlation_answered"]
                                                                      + ["mean_reward"] * ("mean_reward" in read)].mean().round(3)), ""]
         lines += explained_sections(compare_dir, target)
+        if reference:
+            lines += reference_section(compare_dir, pathlib.Path(reference), target, frame.drop(index="**average**"), out_dir)
         if statistics:
             lines += ["**The VLM stages** (averaged over the seeds of each estimator):", "",
                       _plain_table(pd.DataFrame(statistics).round(3)), ""]
@@ -192,6 +198,67 @@ def write_report(results_dir, out_dir, title):
     (out_dir / "SUMMARY.md").write_text(markdown)
     write_pdf(markdown, out_dir, out_dir / "SUMMARY.pdf")
     return out_dir / "SUMMARY.md"
+
+
+def reference_section(compare_dir, reference_dir, target, errors, out_dir):
+    """The estimators of another flow (reference_dir, its vlm_compare folder) beside those of this
+    one (errors: the per-field table of this flow). Every estimator is also given as a ratio to the
+    median predictor of its own frames: here the fallback value of a P2 stage with the median, there
+    the median row of the regressor stages. If the two medians are equal in every field, the
+    reference was scored on the frames of this flow (e.g. by baselines_on_frames.py), and the
+    section says so; it also draws the per-field bars of plot_fields.py into out_dir"""
+    from _experimental._2026_12_17_explained_proprioception import plot_fields
+    reference = pd.read_csv(reference_dir / "all_results.csv")
+    reference = reference[(reference.target == target) & (reference.k_all | ~reference.estimator.isin(REGRESSORS))]
+    theirs = reference.groupby(["estimator", "joint"]).rmse.mean().unstack().T
+    uncertainty = pd.read_csv(compare_dir / "uncertainty.csv")
+    uncertainty = uncertainty[uncertainty.target == target]
+    median_here = uncertainty.groupby("joint").rmse_fallback.mean()
+    fields = list(errors.index)
+    theirs = theirs.reindex(fields)
+    same = bool((theirs["median"] - median_here.reindex(fields)).abs().max() < 1e-6)
+    ours = errors.assign(median=median_here.reindex(fields))
+    name = lambda e: label(e) if e in REGRESSORS else e
+    ours = ours.rename(columns=lambda c: name(c) + " (here)")
+    theirs = theirs.rename(columns=lambda c: name(c) + " (ref.)")
+    ratio = lambda t: t.mean() / t.mean()[[c for c in t.columns if c.startswith(name("median"))][0]]
+    rows = pd.DataFrame({"mean RMSE": pd.concat([ours.mean(), theirs.mean()]),
+                         "/ median of its frames": pd.concat([ratio(ours), ratio(theirs)])}).sort_values("/ median of its frames")
+    # per field, only this flow's own conditions (no derived estimator, no repeated run), and the
+    # reference's regressors with its best VLM
+    repeats = pd.read_csv(compare_dir / "repeatability.csv") if (compare_dir / "repeatability.csv").stat().st_size > 1 else pd.DataFrame({"second": []})
+    keep = [c for c in ours.columns if "+" not in c and c.split(",")[0].split(" (")[0] not in set(repeats["second"])]
+    vlms = theirs.mean()[[c for c in theirs.columns if not any(c == name(r) + " (ref.)" for r in REGRESSORS)]]
+    per_field = pd.concat([ours[keep], theirs[[name(r) + " (ref.)" for r in REGRESSORS if name(r) + " (ref.)" in theirs]
+                                             + ([vlms.idxmin()] if len(vlms) else [])]], axis=1)
+    short = lambda c: c.replace(", 5 examples", "").replace("proprioception-tuned", "tuned").replace(" of the training set", " (train.)")
+    per_field = per_field.rename(columns=short)
+    per_field.loc["**average**"] = per_field.mean()
+    # the bars: this flow's own conditions, then the trained estimators, at most 8 colors in all
+    here_ids = [c.split(",")[0].split(" (")[0] for c in keep if not c.startswith(name("median"))]
+    here_ids = [e for e in here_ids if e in set(errors.columns.str.split(",").str[0])][:6]
+    ref_ids = [e for e in ["vgg19", "vit", "R1-vgg19", "R1-vit"] if name(e) + " (ref.)" in theirs][:8 - len(here_ids)]
+    figure = f"fields_2x3_{target}.png"
+    plot_fields.plot(*plot_fields.field_errors(compare_dir, here_ids), *plot_fields.field_errors(reference_dir, ref_ids),
+                     out_dir / figure, f"Normalized RMSE per field, {target}", "this flow",
+                     "the trained estimators of the reference", ["VLMs", "trained"], same)
+    if same:
+        where = ("Its estimators were scored on **the same frames as this flow** (their median predictor equals "
+                 "this flow's in every field), so the errors compare directly.")
+    else:
+        where = ("**They are not scored on the frames of this flow.** To compare across the two sets of frames, "
+                 "every estimator is also divided by the median predictor of its own frames. A VLM condition "
+                 "that is in both flows shows how much the two sets of frames differ.")
+    return ["### Beside the trained baselines", "",
+            f"The trained estimators come from `{reference_dir}`: regressor stages trained on the whole training "
+            f"set, mean over their seeds. {where} The ratio to the median: 1 means no better than answering null "
+            "everywhere. (here): this flow; (ref.): the reference.", "",
+            f"![The normalized RMSE per field, VLMs and trained estimators]({figure})", "",
+            _plain_table(rows.assign(**{"mean RMSE": rows["mean RMSE"].round(3),
+                                        "/ median of its frames": rows["/ median of its frames"].round(3)})), "",
+            "Per field (normalized RMSE; the best of each row in bold, over both sets of frames): the conditions of "
+            "this flow, and the trained estimators and the best VLM of the reference.", "",
+            table(per_field), ""]
 
 
 def explained_sections(compare_dir, target):
@@ -260,4 +327,5 @@ def write_pdf(markdown, root, path):
 
 
 if __name__ == "__main__":
-    write_report(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "VLM proprioception comparison")
+    write_report(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else "VLM proprioception comparison",
+                 sys.argv[4] if len(sys.argv) > 4 else None)
