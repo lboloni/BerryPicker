@@ -1507,3 +1507,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, fr3_lineup_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, ur5e
+  ur5e-lineup:
+    pack: ProprioTransfer/lineup-ur5e
+    camera: image
+    levels:
+      L1: [robot_levels, ur5e_lineup_L1]
