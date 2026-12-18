@@ -495,3 +495,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E1: panda with tilt 2
+  panda-x-tilt-2:
+    pack: ProprioTransfer/panda-x-tilt-2
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
