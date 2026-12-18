@@ -41,7 +41,8 @@ class VLMFlow(SelfVPFlow):
     of a condition with learn: adds the recalibrated control of this one); vlm_learning: the fields
     of the vlm_experience stages that differ from their defaults; vlm_test_group: the frames the
     VLMs are asked, vp_testing or, to develop a prompt, vp_validation; vlm_pairs: the
-    [numerator, denominator, question] condition IDs of the paired ratios of the comparison"""
+    [numerator, denominator, question] condition IDs of the paired ratios of the comparison;
+    vlm_repeats: [condition, condition] IDs with the same settings, for the repeatability"""
 
     def __init__(self, params):
         super().__init__(params)
@@ -106,6 +107,7 @@ class VLMFlow(SelfVPFlow):
         tocompare = ([["visual_proprioception_transfer", r] for r in self.vp_runs]
                      + [["vlm_proprioception", r] for r in self.vlm_runs])
         self.write("vlm_compare", run, {"tocompare": tocompare, "pairs": self.p["vlm_pairs"],
+                                        "repeats": self.p["vlm_repeats"],
                                         "recalibrated": self.recalibrated})
         self.entries.append(flow_entry(f"Compare_{run}", "vlm_compare", run, 0, self.p["creation_style"]))
         return run

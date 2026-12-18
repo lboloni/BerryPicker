@@ -1,6 +1,6 @@
 # Explained proprioception: a VLM reads the pose from a description of the robot
 
-**Status (2026-12-17): plan; the decisions are taken and the first version of `H` is written; prompt P2 and the fallback are implemented (see "Implementation status"). The acquisition of `U` and `S` is not.** It builds on `../_2026_12_08_vlm_proprioception/` (called "the P1 flow" here) and is meant for the IROS VLM project.
+**Status (2026-12-18): plan; the decisions are taken and the first version of `H` is written; prompt P2, the fallback and the measures that need no VLM call (intervals, reading verdict, positions-only estimate, abstention check, repeatability) are implemented (see "Implementation status"). The acquisition of `U` and `S` is not.** It builds on `../_2026_12_08_vlm_proprioception/` (called "the P1 flow" here) and is meant for the IROS VLM project.
 
 **Reader:** the authors, and the Claude session that implements and runs it.
 
@@ -32,6 +32,8 @@ The earlier prompts (P0, P1) showed labelled examples and asked for the pose of 
 | wrist_rotation | 0.335 | -0.02 | 0.285 | 0.323 |
 | gripper | 0.396 | -0.01 | 0.296 | 0.330 |
 | **average** | **0.266** | | **0.259** | **0.223** (R1-vit) |
+
+The column of the training set is its **mean**. The **median** of the training set, the fallback of `G-P2-short`, `S` and `H`, averages **0.261** over the fields; that is the score of a model that always answers `null`.
 
 - **Guessing costs more than abstaining.** Gemma loses to the mean on the four fields it does not read well. On wrist_rotation and gripper even the trained regressors lose to it.
 - **Abstaining alone would beat the mean.** Gemma's heading and distance, with the training mean for the other four fields, average 0.233. This picks the fields after seeing the test results, so it is an indication, not a result. It also means that a lower average is not yet evidence of better reading (see "Separating reading from falling back").
@@ -108,7 +110,9 @@ Image positions are written from 0 to 1000 in x and y, from the upper left corne
 
 ### A reference description
 
-A third description, `H`, is [descriptions/al5d-real_L2_H.md](descriptions/al5d-real_L2_H.md). Claude Code wrote it on 2026-12-17 from about 60 labelled frames of `vp_training`, as a best guess; no person has corrected it yet. Its numbers were read by eye and are approximate. It shows how far a good description can take the reader. If `H` does not help, acquiring one automatically will not either, so **it is tested first**.
+A third description, `H`, is [descriptions/al5d-real_L2_H.md](descriptions/al5d-real_L2_H.md). Claude Code wrote it on 2026-12-17 from about 60 labelled frames of `vp_training`, as a best guess; no person has corrected it yet. Its numbers were read by eye and are approximate.
+
+**What `G-P2-H` measures.** `H` was written by a stronger model than the reader, from labelled frames, and it contains calibration (image appearance against value). So `G-P2-H` / `G-P2-short` is the worth of a *supervised, well-written* description, not of a description as such; it is closest to `S`, not to `U`. The paper must say so. **The 60 frames were not recorded,** so it cannot be checked whether they include the 5 k-medoids examples of the reading prompt. `H` states general cues, not the poses of single frames, so the effect should be small, but it cannot be excluded. Corrected versions of `H`, and `U` and `S`, record the rows of every image they were written from (see "The procedure"), and leave out the example rows of the reading prompt. It shows how far a good description can take the reader. If `H` does not help, acquiring one automatically will not either, so **it is tested first**.
 
 ## Part 2: reading a frame
 
@@ -158,6 +162,9 @@ All use Gemma 4 31B, thinking off (stronger models: see "Models and machines"), 
 | `G-P2-U` | P2 | unsupervised | new |
 | `G-P2-S` | P2 | supervised | new |
 | `G-P2-H` | P2 | the reference `H` | new |
+| `G-P2-H-rep` | P2 | the reference `H`, a second identical run | new: repeatability, step 2 only |
+
+Derived without VLM calls, for every P2 condition: `+positions` and `+positions-fit`, and `G-P1+fallbacks-of-<condition>` (see "Separating reading from falling back").
 
 | Question | Paired ratio |
 |---|---|
@@ -165,6 +172,8 @@ All use Gemma 4 31B, thinking off (stronger models: see "Models and machines"), 
 | Q2, the description | `G-P2-U` / `G-P2-short` |
 | Q3, the labels | `G-P2-S` / `G-P2-U` |
 | the possible gain | `G-P2-H` / `G-P2-short` |
+| positions against reading | `G-P2-H+positions` / `G-P2-H` |
+| only abstaining? | `G-P1+fallbacks-of-G-P2-H` / `G-P2-H` |
 
 SUCCESS keeps its meaning: below 1 in the mean and in every seed.
 
@@ -172,15 +181,27 @@ SUCCESS keeps its meaning: below 1 in the mean and in every seed.
 
 ### Separating reading from falling back
 
-A model that always answers `null` scores the median (0.261) and beats today's VLMs. So every condition also reports, per field:
+A model that always answers `null` scores the median (0.261, the training median; the table above gives the mean, 0.259) and beats today's VLMs. So every condition also reports, per field:
 - **the fallback rate;**
 - **error and correlation on the answered frames only,** beside the error of the median on those same frames;
 - **the abstention check:** on the frames it declined, the error P1 made there. Good abstention declines frames where P1 was worse than the median;
-- **`G-P1` with the fallbacks of `G-P2` applied to it.** If this equals `G-P2`, the gain came only from abstaining. It needs no new VLM calls.
+- **`G-P1` with the fallbacks of `G-P2` applied to it** (estimator `G-P1+fallbacks-of-G-P2-…`). If this equals `G-P2`, the gain came only from abstaining. It needs no new VLM calls.
+- **On the frames `G-P2` answered, `G-P2` against `G-P1`** on those same frames, with the paired interval. This, not a lower average, is the evidence of better reading.
+
+**Confidence intervals (added 2026-12-18).** 100 frames and one seed are noisy, and the answers are not fully repeatable even at temperature 0 (frame 55: wrist_rotation `null` in one run, 75 in another). So every comparison of two conditions, and every comparison with the fallback value, carries a 95% paired bootstrap interval of the difference of RMSE, over the frames, resampled within each seed. A difference counts only if its interval excludes 0.
+
+**Repeatability (added 2026-12-18).** `G-P2-H` is run twice with the same settings (`G-P2-H-rep`, flow parameter `vlm_repeats`). Per field: how often exactly one of the two runs is `null`, the mean difference of the values where both answered, and the interval of the difference of their RMSE. A difference between two conditions no larger than this means nothing.
+
+**Positions-only estimate (added 2026-12-18; was a fallback in "Risks").** P2 already writes the position of each part, so the code can compute heading and distance from them without any new VLM call:
+- `<condition>+positions`: heading is the direction from the base to the wrist (else the gripper, the fingers or the forearm; not the elbow, which the tilt of the camera moves down in the image), with H's convention, 0 to the left and positive toward the top; distance is the length from the base to the wrist, turned into inches with H's table. The base is the median of its marks over all frames, which needs no label. It uses only what the VLM already had: H and its own marks.
+- `<condition>+positions-fit`: a straight line from the same two measures to the labels, fitted on the *other* demonstrations of the same frames (leave one demonstration out). **It reads test labels, so it is an upper bound of what the marks hold, not a method.**
+- Where the marks are missing, the answer of the VLM is kept. The other four fields are always the VLM's.
+
+If `+positions` beats the VLM's own heading or distance, the VLM finds the parts but turns them into numbers badly (MeasureBench), and the code should do the conversion.
 
 **Visibility check:** a person marks the gripper as visible or not in 50 validation frames. This gives the accuracy of the visibility step, on which the fallback depends.
 
-**A field counts as read** if its correlation on answered frames is above 0.3, its error there is below that of the median, and it is answered in at least half of the frames.
+**A field counts as read** if its correlation on answered frames is above 0.3, the 95% interval of its error there minus that of the fallback value is below 0, and it is answered in at least half of the frames (`reading_verdict.csv`).
 
 ## Implementation
 
@@ -227,7 +248,7 @@ Gemma 4 31B carries the main conditions, because the P1 results exist for it. A 
 |---|---|---|
 | 0 | Count the corrupted frames. Check on 10 images that Gemma locates the base and the wrist sensibly | it finds the parts; otherwise go to a stronger model at once |
 | 1 | Write `H` (first version done, 2026-12-17; corrected versions later) | – |
-| 2 | Implement P2, `null` and the fallback. Run `G-P2-short` and `G-P2-H` on about 100 `vp_validation` frames, seed 0, with `G-P1` on the same frames | `H` reads at least one field better than P1 on answered frames. At most 3 versions of P2 |
+| 2 | Implement P2, `null` and the fallback. Run `G-P2-short`, `G-P2-H` and `G-P2-H-rep` on about 100 `vp_validation` frames, seed 0, with `G-P1` on the same frames | `G-P2-H` reads (by the rule of "Separating reading from falling back") **at least one field that `G-P1` does not read**; heading alone, which P1 already reads, is not enough (`step2.csv`). The difference must exceed the repeatability. At most 3 versions of P2 |
 | 2b | The same frames with a stronger model on Norris, `P2-short` and `P2-H` | decides which models enter step 4 |
 | 3 | Implement the acquisition. Run `U` and `S` on the same validation frames; read the descriptions for invented parts | `U` or `S` is better than `short` |
 | 4 | Freeze the prompts. Final run: 481 test frames, 3 seeds, all conditions | at least 3 fields read, and below the mean in every seed: go to step 5 |
@@ -237,7 +258,7 @@ Gemma 4 31B carries the main conditions, because the P1 results exist for it. A 
 
 ## Risks
 
-- **Finding parts is not measuring.** MeasureBench suggests the VLM may name the wrist correctly and still get the number wrong. If step 2 shows good part positions but poor values, add a condition where the VLM gives only the positions and the code computes heading and distance from them.
+- **Finding parts is not measuring.** MeasureBench suggests the VLM may name the wrist correctly and still get the number wrong. The `+positions` estimators test this from step 2 on, at no cost in VLM calls.
 - **Some fields may not be in the image.** At 256×256 the finger gap is a few pixels, and the trained regressors fail on it too. Then the right answer is the fallback, and the claim is knowing what cannot be seen, not reading all six fields.
 - **Invented evidence.** The VLM may describe parts that are not there. The visibility check and the reading of the descriptions are there to catch this.
 - **The markers on the robot** are strong cues that most robots lack. The description may use them, but the paper must say so; the second robot shows whether the method works without them.
@@ -260,7 +281,17 @@ Gemma 4 31B carries the main conditions, because the P1 results exist for it. A 
 - **`fake_null`**, a backend that reads nothing; it reproduces the fallback.
 - **A repair:** since `63bf8f0` (2026-12-09), `vlm_flow.py` went over every robot configuration instead of those asked for.
 
-**Not implemented:** the acquisition (`U`, `S`), `G-P1` with the fallbacks of `G-P2` applied to it, and the abstention check.
+**Implemented 2026-12-18,** in `analysis.py` (here), called by `Compare_VLM.ipynb` and shown by `vlm_report.py`; tests in `src/test/_experimental/_2026_12_17_explained_proprioception/test_analysis.py`:
+- the paired bootstrap intervals per field and pair (`field_pairs.csv`);
+- the reading verdict per field (`reading_verdict.csv`) and the rule of step 2 (`step2.csv`);
+- `G-P1` with the fallbacks of every P2 condition, and the abstention check (`abstention.csv`);
+- the repeatability of the pairs in `vlm_repeats` (`repeatability.csv`);
+- the `+positions` and `+positions-fit` estimators;
+- `fallback.json` in every VLM stage: the fallback value and sigma, which the measures need.
+
+A model-free smoke flow (`VLM_explained_analysis_smoke`, Norris, 2026-12-18: fake backends, 12 validation frames, 2 seeds) ran the whole chain and the report. It shows only that the code runs: the fake backends write no PARTS, so the positions estimate was tested only by the unit tests.
+
+**Not implemented:** the acquisition (`U`, `S`).
 
 **Smoke run** (`VLM_explained_smoke`, szenes, Qwen3-VL-8B, 4 validation frames). It checks the code; 4 frames say nothing about accuracy.
 - Every answer parsed at the first attempt, in 16-20 s per frame.

@@ -10,3 +10,6 @@ pairs: []
 # [vlm_proprioception run, vlm_experience run]: adds the estimator "<condition>+recalibrated", the
 # answers of the first corrected by the straight lines of the second (DESIGN-LearningFromExperience.md)
 recalibrated: []
+# [condition, condition] IDs run with the same settings: repeatability.csv, how far two identical
+# runs differ (_2026_12_17_explained_proprioception/DESIGN-ExplainedProprioception.md)
+repeats: []

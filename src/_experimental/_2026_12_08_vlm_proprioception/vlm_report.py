@@ -175,6 +175,7 @@ def write_report(results_dir, out_dir, title):
                                                                       "rmse_fallback_on_answered",
                                                                       "correlation_answered"]
                                                                      + ["mean_reward"] * ("mean_reward" in read)].mean().round(3)), ""]
+        lines += explained_sections(compare_dir, target)
         if statistics:
             lines += ["**The VLM stages** (averaged over the seeds of each estimator):", "",
                       _plain_table(pd.DataFrame(statistics).round(3)), ""]
@@ -191,6 +192,52 @@ def write_report(results_dir, out_dir, title):
     (out_dir / "SUMMARY.md").write_text(markdown)
     write_pdf(markdown, out_dir, out_dir / "SUMMARY.pdf")
     return out_dir / "SUMMARY.md"
+
+
+def explained_sections(compare_dir, target):
+    """The measures of the explained proprioception (_2026_12_17_explained_proprioception/analysis.py)
+    that the comparison wrote for this target; nothing for a file that is missing or empty"""
+    def rows(name):
+        path = compare_dir / f"{name}.csv"
+        if not path.exists() or path.stat().st_size <= 1:
+            return pd.DataFrame()
+        frame = pd.read_csv(path)
+        return frame[frame.target == target].drop(columns="target")
+    interval = lambda f: f.assign(interval=[f"[{low:.3f}, {high:.3f}]" for low, high in zip(f["low"], f["high"])]).drop(columns=["low", "high"])
+    lines = []
+    step2 = rows("step2")
+    if len(step2):
+        lines += ["**The rule of step 2:** a P2 condition passes if it reads a field that the P1 condition "
+                  "does not read (a field counts as read below).", "", _plain_table(step2.set_index("estimator")), ""]
+    verdicts = rows("reading_verdict")
+    if len(verdicts):
+        verdicts = interval(verdicts.round(3))
+        lines += ["**Which fields are read:** a field counts as read if, on the answered frames, its correlation "
+                  "is above 0.3 and the 95% interval of its RMSE minus that of the fallback value is below 0, and it "
+                  "is answered in at least half of the frames (the seeds pooled).", "",
+                  _plain_table(verdicts.assign(read=verdicts.read.map({True: "READ", False: "–"}))
+                               .set_index(verdicts.estimator + ", " + verdicts.field)
+                               .drop(columns=["estimator", "field", "frames"])), ""]
+    pairs = rows("field_pairs")
+    if len(pairs):
+        lines += ["**The paired intervals per field:** the RMSE of the first condition minus that of the second on "
+                  "the frames both runs read (fallbacks included), with its 95% paired bootstrap interval (the seeds pooled); better or "
+                  "worse only if the interval excludes 0.", "",
+                  _plain_table(interval(pairs.round(3)).set_index(pairs.numerator + " / " + pairs.denominator + ", " + pairs.field)
+                               .drop(columns=["numerator", "denominator", "question", "field"])), ""]
+    abstention = rows("abstention")
+    if len(abstention):
+        lines += ["**The abstention check:** on the frames P2 declined, the error P1 made there and that of the "
+                  "fallback value (good abstention declines where P1 was worse); on the frames P2 answered, P2 against P1.", "",
+                  _plain_table(interval(abstention.round(3)).set_index(abstention.p2 + " / " + abstention.p1 + ", " + abstention.field)
+                               .drop(columns=["p2", "p1", "field"])), ""]
+    repeats = rows("repeatability")
+    if len(repeats):
+        lines += ["**Repeatability:** two runs with the same settings. A difference between conditions no larger "
+                  "than this means nothing.", "",
+                  _plain_table(interval(repeats.round(3)).set_index(repeats["first"] + " / " + repeats["second"] + ", " + repeats.field)
+                               .drop(columns=["first", "second", "field"])), ""]
+    return lines
 
 
 def _plain_table(frame):
