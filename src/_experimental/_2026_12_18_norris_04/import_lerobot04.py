@@ -18,7 +18,8 @@ sys.path.insert(0, str(HERE.parent / "_2026_12_07_lerobot_import"))
 import pack_io  # noqa: E402
 
 ri = pack_io.ri
-LOCAL = pathlib.Path.home() / "lerobot_import04"
+LOCAL = pathlib.Path.home() / "lerobot_import04"          # the pack is built here (many small files)
+DOWNLOADS = pathlib.Path("/mnt/vm_external_10TB/robi/berry_things/ProprioTransfer-Explore/data/lerobot")   # the download: the 10 TB disk (the home disk has 26 GB free)
 SETS = {"aloha-sim": dict(repo="lerobot/aloha_sim_insertion_human", camera=("observation.images.top", "top"),
                           pack="aloha-sim-insertion-left", run="aloha_sim", like="aloha_left_L1", min_change=0.005)}
 
@@ -29,7 +30,7 @@ def make(config):
     from to_demopack import convert
     from to_video import pack_to_video
     s = SETS[config]
-    root = download(s["repo"], LOCAL / s["repo"].split("/")[1], cameras=[s["camera"][0]])
+    root = download(s["repo"], DOWNLOADS / s["repo"].split("/")[1], cameras=[s["camera"][0]])
     ds = LeRobotDataset(root)
     out = LOCAL / s["pack"]
     if out.exists():

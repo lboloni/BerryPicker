@@ -183,3 +183,17 @@ def test_manifest_size():
     import manifest
     assert manifest.size(__import__("pathlib").Path("/nonexistent/x")) == "absent"
     assert manifest.size(__import__("pathlib").Path(__file__)).endswith(("K", "M"))
+
+
+def test_so101_judge():
+    import so101_screen as s
+    feats = {"observation.state": {"names": [j + ".pos" for j in s.JOINTS]},
+             "observation.images.front": {"dtype": "video"}}
+    info = {"robot_type": "so101_follower", "codebase_version": "v3.0", "total_episodes": 30, "features": feats}
+    assert s.judge("a/b", [], "mit", info) == ("pass", False)
+    assert s.judge("a/b_sim", [], "mit", info)[0] == "a simulation"
+    assert s.judge("a/b", [], "", info)[0].startswith("licence")
+    wrist = dict(info, features={**{k: v for k, v in feats.items() if k != "observation.images.front"},
+                                 "observation.images.wrist": {"dtype": "video"}})
+    assert s.judge("a/b", [], "mit", wrist)[0].startswith("no third-person")
+    assert s.judge("a/b", [], "mit", dict(info, total_episodes=5))[0] == "5 episodes"
