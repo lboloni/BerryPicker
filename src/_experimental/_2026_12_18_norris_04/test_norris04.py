@@ -42,3 +42,23 @@ def test_copy(tmp_path):
     unfinished.mkdir()
     (unfinished / "exprun.yaml").write_text("path: x\n")
     assert ce.copy(unfinished, target) == "missing"
+
+
+def test_a2_order():
+    names = d4.a2_packs()
+    assert len(names) == 63 and names[0] == "so101-side-x-zoom-2" and names[8] == "panda-x-zoom-2"
+    assert "ur5-asu-x-background-2" not in names
+
+
+def test_transforms_keep_size():
+    import numpy as np
+    import transform_pack as tp
+    img = (np.random.default_rng(0).random((256, 256, 3)) * 255).astype(np.uint8)
+    for f in ("zoom", "shift", "roll", "tilt", "colour", "resolution"):
+        for v in tp.STRENGTHS[f]:
+            out = tp.frame_function(f, v)(img, 0)
+            assert out.shape == img.shape and out.dtype == np.uint8
+    side, boxes = tp.occlusion_boxes(0.40, 3)
+    assert len(boxes) == 2 and abs(2 * side * side / 256 ** 2 - 0.40) < 0.01
+    assert tp.occlusion_boxes(0.25, 3) == tp.occlusion_boxes(0.25, 3)
+    assert len(tp.all_packs()) == 93

@@ -12,6 +12,7 @@ The tiers have numbers for the driver of 2026-12-09 (TIERS: number -> name of se
 
 usage: python driver04.py [--no-git] [--once] [--dry-run] [--reset UNIT ...]"""
 import argparse
+import csv
 import pathlib
 import subprocess
 import sys
@@ -20,7 +21,9 @@ import yaml
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "_2026_12_17_norris_03"))
+sys.path.insert(0, str(HERE))
 import driver03 as d3  # noqa: E402
+import transform_pack as tp  # noqa: E402
 
 nd = d3.nd
 d3.HERE = HERE                                     # the STOP file runs this run's checkpoint04.py partial
@@ -66,6 +69,15 @@ def q2_pairs():
     return [p for p in pairs if p not in EXISTING]
 
 
+def a2_packs():
+    """section 6.5, A2: strength 2 of all factors, so101-side before panda; then strengths 1 and 3 of both; then
+    strength 2 of al5d-real and ur5-asu"""
+    order = [(h, f, 2) for h in ("so101-side", "panda") for f in tp.FACTORS]
+    order += [(h, f, s) for h in ("so101-side", "panda") for s in (1, 3) for f in tp.FACTORS]
+    order += [(h, f, 2) for h in ("al5d-real", "ur5-asu") for f in tp.FACTORS]
+    return [tp.name(*p) for p in order if not (p[0] == "ur5-asu" and p[1] == "background")]
+
+
 def cropsim_pairs(config):
     return [p for partner in CROPSIM[config] for p in ((config, partner), (partner, config))]
 
@@ -97,6 +109,13 @@ class Units04(d3.Units03):
         for c in SECOND:
             a1.append(self.pair_unit(f"A1-q2-{c}", 2, [p for p in q2_pairs() if c in p], ["vgg19", "vit"], [copy]))
         self.checkpoint(2, a1)
+        # tier A2 (section 6.1): each transform as a target (R1 vgg19 and vit), then from all 4 hubs (vgg19)
+        a2 = []
+        for name in a2_packs():
+            a2.append(self.flow(f"A2-target-{name}", 3, {"configs": [name], "r1": ["vgg19", "vit"]},
+                                needs=[copy], needs_gate=[f"PACK:{name}"]))
+            a2.append(self.pair_unit(f"A2-pairs-{name}", 3, [(h, name) for h in HUBS], ["vgg19"], [copy]))
+        self.checkpoint(3, a2)
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]
@@ -118,11 +137,44 @@ def remake_units(work):
     return new
 
 
+def pack_state(config):
+    """the gate PACK:<config> of a pack made by this run: True when it passed its checks and is in the datasets
+    yaml, "skip" when it failed them (register.py), else waiting"""
+    for row in csv.DictReader(open(d3.PAPER / "results" / "store" / "configs.csv")):
+        if row["name"] == config and row["run"] == "norris-04" and row["label_check"] == "fail":
+            return "skip"
+    known = yaml.safe_load(open(d3.DATASETS_YAML))["configs"]
+    return True if config in known and "L1" in known[config]["levels"] else "waiting"
+
+
 class Driver04(d3.Driver03):
     def __init__(self, git=True):
         work = d3.WORK
         units = remake_units(work)
         d3.Driver.__init__(self, work, d3.OUT, git=git, settings=d3.SETTINGS, units=units, report=False)
+
+    def gate(self, gate):
+        kind, _, config = gate.partition(":")
+        if kind == "PACK":
+            return pack_state(config)
+        return super().gate(gate)
+
+    def after(self, unit, event):
+        """after every unit: the units of a tier whose code was added since the start (the file <work>/RELOAD,
+        written by the agent), counted only where their packs exist"""
+        super().after(unit, event)
+        reload = self.work / "RELOAD"
+        if reload.exists():
+            reload.unlink()
+            new = remake_units(self.work)
+            if new is not None:
+                old = {u["name"]: u for u in self.units}
+                for u in new:
+                    u["stages"] = old[u["name"]]["stages"] if u["name"] in old else \
+                        d3.count_known(u, self.work, self.log)
+                yaml.safe_dump(new, open(self.work / "units.yaml", "w"), sort_keys=False)
+                self.units = yaml.safe_load(open(self.work / "units.yaml"))
+                self.log(f"units reloaded: {len(self.units)} units")
 
     def commit(self, message):
         if not self.git:

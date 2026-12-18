@@ -1,0 +1,68 @@
+"""cpu_track.py (PLAN-Norris-2026-12-18-Weekend, sections 4 and 7.3): the CPU track. Runs the steps of section 4 in
+order; each step writes <work>/cpu_done/<step>.done with its outputs when it ends, and a step with a mark is skipped
+after a restart. A pack left as .partial is moved to _bad_<n> and made again (transform_pack.make).
+
+After each step that registered a pack, the datasets yaml of BerryPicker is committed and pushed (pull first); the
+store rows that register.py appended are committed by the driver with its next commit.
+
+The steps so far: the 93 packs of E1 (4.2), in the order of 4.2.
+
+usage: python cpu_track.py [--only N]"""
+import datetime
+import json
+import pathlib
+import subprocess
+import sys
+
+HERE = pathlib.Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import register  # noqa: E402
+import transform_pack as tp  # noqa: E402
+
+WORK = pathlib.Path.home() / "WORK/our_papers/paper-RAS2027-ProprioTransfer/build/norris_04"
+BP = HERE.parents[2]
+
+
+def now():
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def steps():
+    for hub, factor, strength in tp.all_packs():
+        name = tp.name(hub, factor, strength)
+        yield f"e1-{name}", lambda h=hub, f=factor, s=strength, n=name: (
+            tp.make(h, f, s), register.register(n, h, "E1", f, str(s)))
+
+
+def commit_bp(message):
+    git = lambda *a: subprocess.run(["git", "-C", str(BP), *a], capture_output=True, text=True)  # noqa: E731
+    git("add", str(tp.DATASETS_YAML))
+    if git("diff", "--cached", "--quiet").returncode == 0:
+        return
+    git("commit", "-m", f"Norris 04, CPU track: {message}\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
+    if git("pull", "--rebase", "origin", "main").returncode != 0:
+        git("rebase", "--abort")
+    git("push", "origin", "main")
+
+
+def main(only=None):
+    done_dir = WORK / "cpu_done"
+    done_dir.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for step, fn in steps():
+        mark = done_dir / f"{step}.done"
+        if mark.exists():
+            continue
+        start = now()
+        print(f"[{start}] {step}", flush=True)
+        result = fn()
+        mark.write_text(json.dumps({"start": start, "end": now(), "result": [str(r) for r in result]}) + "\n")
+        print(f"[{now()}] {step} done: {result}", flush=True)
+        commit_bp(step)
+        n += 1
+        if only and n >= only:
+            return
+
+
+if __name__ == "__main__":
+    main(int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] == "--only" else None)
