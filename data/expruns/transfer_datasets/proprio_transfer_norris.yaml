@@ -1387,3 +1387,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, ur5_asu_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: so101-side toward al5d-sim2-close
+  so101-side-t-reframe-for-al5d-sim2-close:
+    pack: ProprioTransfer/so101-side-t-reframe-for-al5d-sim2-close
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
