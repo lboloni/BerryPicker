@@ -585,3 +585,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, ur5_asu_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E1: ur5-asu with roll 2
+  ur5-asu-x-roll-2:
+    pack: ProprioTransfer/ur5-asu-x-roll-2
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_asu_L1]
