@@ -1495,3 +1495,9 @@ configs:
     camera: top
     levels:
       L1: [robot_levels, aloha_sim_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, panda
+  panda-lineup:
+    pack: ProprioTransfer/lineup-panda
+    camera: image
+    levels:
+      L1: [robot_levels, panda_lineup_L1]
