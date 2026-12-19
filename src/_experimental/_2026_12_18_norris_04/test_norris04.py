@@ -199,3 +199,79 @@ def test_so101_judge():
                                  "observation.images.wrist": {"dtype": "video"}})
     assert s.judge("a/b", [], "mit", wrist)[0].startswith("no third-person")
     assert s.judge("a/b", [], "mit", dict(info, total_episodes=5))[0] == "5 episodes"
+
+
+def test_so101_select_helpers():
+    import numpy as np
+    import pandas as pd
+    import so101_select as ss
+    info = {"features": {"observation.state": {"dtype": "float32"}, "observation.images.wrist": {"dtype": "video"},
+                         "observation.images.top": {"dtype": "video"}, "observation.images.side": {"dtype": "video"}}}
+    assert ss.camera_of(info) == "observation.images.top"
+    assert ss.camera_of({"features": {"observation.images.wrist": {"dtype": "video"}}}) is None
+    assert ss.sheet_indices(101) == [0, 50, 100] and ss.sheet_indices(1) == [0]
+    assert ss.frame_indices(4, 3) == [0, 3, 6, 9] and len(ss.frame_indices()) == 200
+    jpg = ss.as_imported(np.zeros((480, 640, 3), np.uint8))
+    import cv2
+    assert cv2.imdecode(np.frombuffer(jpg, np.uint8), 1).shape == (256, 256, 3)
+    d = pd.DataFrame({"a": [1.0, 2.0, 4.0], "b": [10.0, 20.0, 40.0]}, index=list("xyz"))
+    assert np.allclose(ss.combined(d).values, [0.5, 1.0, 2.0])
+    s = pd.Series(np.arange(11, dtype=float), index=[f"c{i}" for i in range(11)])
+    assert ss.choose(s) == ["c1", "c3", "c5", "c7", "c9"]
+    assert len(set(ss.choose(pd.Series([0.0, 0.0, 0.0, 0.0, 1.0], index=list("abcde"))))) == 5
+
+
+def test_so101_features_without_projection():
+    import torch
+    import torch.nn.functional as F
+    import so101_select as ss
+
+    class Enc(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.register_buffer("projection", torch.randn(3, 5))
+
+        def encode(self, x):
+            return F.linear(x * 2, self.projection)
+
+    enc, x = Enc(), torch.randn(4, 5)
+    f = ss.features(enc, x)
+    assert torch.allclose(f, x * 2) and enc.projection.shape == (3, 5)
+    assert torch.allclose(F.linear(f, enc.projection), enc.encode(x))
+
+
+def test_droid_fit_helpers():
+    import numpy as np
+    import pandas as pd
+    import droid04 as dr
+    assert dr.spread(100, 3) == [0, 50, 99] and dr.spread(5, 12) == [0, 1, 2, 3, 4]
+    assert dr.held_out([0, 1, 2, 3, 4, 5]) == ([0, 1, 3, 4], [2, 5])
+    cam = [0, 0, 0, 30, 20, 1, 0, 45]
+    assert abs(np.linalg.norm(dr.view_direction(cam)) - 1) < 1e-9
+    assert abs(dr.angle(cam, cam)) < 1e-6
+    assert abs(dr.angle([0, 0, 0, 0, 0, 1, 0, 45], [0, 0, 0, 90, 0, 1, 0, 45]) - 90) < 1e-6
+    three = pd.Series({"A": 50.0, "B": 10.0, "C": 30.0})
+    assert dr.choose_labs(three) == (["B", "C", "A"], "C")
+    many = pd.Series({f"L{i}": float(i) for i in range(11)})
+    chosen, median = dr.choose_labs(many)
+    assert chosen == ["L2", "L5", "L8"] and median == "L5"
+
+
+def test_import_lerobot04_spaced():
+    import import_lerobot04 as il
+    assert il.spaced(20) == list(range(20))
+    s = il.spaced(200)
+    assert len(s) == 50 and s[0] == 0 and s[-1] == 199
+
+
+def test_a11_pairs():
+    r = d4.a11_related(["droid-tri-ext1", "droid-tri-ext2"])
+    seen = []
+    for c in r:
+        seen += [p for p in d4.family_pairs([c], r) if p not in seen]
+    assert len(seen) == 18 + 6
+    hubs = []
+    for c in r:
+        hubs += [p for p in d4.hub_edges(c, seen + hubs)]
+    assert len(hubs) == 3 * 6 + 2 * 6
+    assert len(seen) + len(hubs) == 54

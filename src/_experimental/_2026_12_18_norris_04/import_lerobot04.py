@@ -5,10 +5,18 @@ some of the 14 joints moved >= 0.005 rad since the last kept frame, 256 x 256. T
 left arm, as `aloha-high` (the level run aloha_sim_L1 with the fields of aloha_left_L1, its limits from this pack).
 Downloaded to ~/lerobot_import04, written there, then copied to the demopacks (through .partial).
 
-usage: python import_lerobot04.py aloha-sim"""
+so101-c<n> (section 4.8, step 4): the SO-101 community dataset chosen as so101-c<n> by so101_select.py
+(<out>/candidates/so101_choice.yaml), imported as so101-side was: 10 fps, frames at rest dropped (some joint moved
+>= 0.5 units since the last kept frame), 256 x 256, the six joints in LeRobot's normalized units as so101_L1 (the
+level run so101_c<n>_L1, its limits from this pack). Every episode, at most MAX_EPISODES (evenly spaced), the number of
+so101-side's episodes. The camera is the one so101_select.py chose, named by the last part of its key.
+
+usage: python import_lerobot04.py aloha-sim | so101-c<n>"""
 import pathlib
 import shutil
 import sys
+
+import numpy as np
 
 import yaml
 
@@ -22,6 +30,25 @@ LOCAL = pathlib.Path.home() / "lerobot_import04"          # the pack is built he
 DOWNLOADS = pathlib.Path("/mnt/vm_external_10TB/robi/berry_things/ProprioTransfer-Explore/data/lerobot")   # the download: the 10 TB disk (the home disk has 26 GB free)
 SETS = {"aloha-sim": dict(repo="lerobot/aloha_sim_insertion_human", camera=("observation.images.top", "top"),
                           pack="aloha-sim-insertion-left", run="aloha_sim", like="aloha_left_L1", min_change=0.005)}
+CHOICE = pathlib.Path.home() / "WORK/our_papers/paper-RAS2027-ProprioTransfer/results/runs/norris-04/candidates/so101_choice.yaml"
+MAX_EPISODES = 50
+
+
+def so101_set(config):
+    """the SETS entry of so101-c<n> from the choice of so101_select.py"""
+    c = yaml.safe_load(open(CHOICE))["chosen"][config]
+    return dict(repo=c["repo"], camera=(c["camera"], c["camera"].split(".")[-1]), pack=config,
+                run=config.replace("-", "_"), like="so101_L1", min_change=0.5, units="lerobot",
+                header=f"# The SO-101 community dataset {c['repo']} (Hugging Face), chosen as {config} by so101_select.py\n"
+                       f"# (D-A to so101-side {c['combined']:.3f}, section 4.8 of PLAN-Norris-2026-12-18-Weekend), imported by\n"
+                       "# src/_experimental/_2026_12_18_norris_04/import_lerobot04.py with to_demopack.py. Joints in LeRobot's\n"
+                       "# normalized units as stated by the screening (names *.pos); the zero points are the owner's calibration.\n",
+                what="the six joints of an SO-101 of the community, in LeRobot's normalized units")
+
+
+def spaced(n, cap=MAX_EPISODES):
+    """every episode index if n <= cap, else cap evenly spaced ones"""
+    return list(range(n)) if n <= cap else sorted({int(round(x)) for x in np.linspace(0, n - 1, cap)})
 
 
 def make(config):
@@ -29,23 +56,27 @@ def make(config):
     from make_level_runs import level_run
     from to_demopack import convert
     from to_video import pack_to_video
-    s = SETS[config]
+    s = SETS[config] if config in SETS else so101_set(config)
     root = download(s["repo"], DOWNLOADS / s["repo"].split("/")[1], cameras=[s["camera"][0]])
     ds = LeRobotDataset(root)
     out = LOCAL / s["pack"]
     if out.exists():
         shutil.rmtree(out)
     like = yaml.safe_load(open(ri.EXPRUNS / "robot_levels" / f"{s['like']}.yaml"))
-    summary = convert(ds, out, list(range(len(ds.episodes))), {s["camera"][0]: s["camera"][1]}, fps=10, size=pack_io.SIZE,
-                      robot_exp="robot_levels", robot_run=f"{s['run']}_L1", units="rad", min_change=s["min_change"])
-    text = (out / f"{s['pack']}.yaml").read_text()
-    (out / f"{s['pack']}.yaml").write_text(
+    episodes = spaced(len(ds.episodes)) if config not in SETS else list(range(len(ds.episodes)))
+    units = s.get("units", "rad")
+    summary = convert(ds, out, episodes, {s["camera"][0]: s["camera"][1]}, fps=10, size=pack_io.SIZE,
+                      robot_exp="robot_levels", robot_run=f"{s['run']}_L1", units=units, min_change=s["min_change"])
+    header = s.get("header") or (
         f"# The simulated ALOHA of LeRobot ({s['repo']}, MIT licence), {config}: E3 of PLAN-Norris-2026-12-18-Weekend\n"
         "# (section 4.5), imported by src/_experimental/_2026_12_18_norris_04/import_lerobot04.py with to_demopack.py.\n"
-        "# Joints in radians, both arms; the labels are the 7 of the left arm, as aloha-high.\n" + text)
+        "# Joints in radians, both arms; the labels are the 7 of the left arm, as aloha-high.\n")
+    text = (out / f"{s['pack']}.yaml").read_text()
+    (out / f"{s['pack']}.yaml").write_text(header + text)
     pack_to_video(out)
-    r, comment = level_run(out, "joint-position", like["JOINTS"], "rad",
-                           "the joints of the left arm of the simulated ALOHA (ViperX 300), in radians", s["pack"], "L1")
+    r, comment = level_run(out, "joint-position", like["JOINTS"], units,
+                           s.get("what", "the joints of the left arm of the simulated ALOHA (ViperX 300), in radians"),
+                           s["pack"], "L1")
     comment.append("Generated by src/_experimental/_2026_12_18_norris_04/import_lerobot04.py with make_level_runs.level_run.")
     with open(ri.EXPRUNS / "robot_levels" / f"{s['run']}_L1.yaml", "w") as f:
         f.write("".join(f"# {line}\n" for line in comment))

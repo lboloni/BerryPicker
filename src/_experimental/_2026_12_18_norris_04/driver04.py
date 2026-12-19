@@ -64,7 +64,11 @@ A6_REAL = {"panda-twinbg": ["panda"], "so101-side-twinbg": ["so101-side"], "pand
 A8_NEW = ["panda-azure", "panda-kinect", "panda-orb"]
 PANDA_FAMILY = ["panda", "franka-toto", "franka-taco"] + A8_NEW   # 24 directed pairs with a new configuration
 LINEUP = ["panda", "fr3", "ur5e", "xarm7", "lite6", "iiwa", "gen3", "sawyer", "so101", "koch", "vx300s"]   # 4.4   # Q2: the second cameras
-EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}   # their controls of Norris 02
+EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}
+# section 4.8, A11: the SO-101 community datasets of pass A, and the files of the two choices
+SO101_A11 = ["so101-c1", "so101-c3", "so101-c5"]
+SO101_FAMILY = ["so101-side", "so101-up"]
+CANDIDATES = pathlib.Path.home() / "WORK/our_papers/paper-RAS2027-ProprioTransfer/results/runs/norris-04/candidates"   # their controls of Norris 02
 
 
 def q1_pairs():
@@ -197,10 +201,33 @@ class Units04(d3.Units03):
                                   needs=[packs], needs_gate=[f"PACK:{n}"])
                 a10 += [light, self.pair_unit(f"A10-pair-{n}", 11, [(n, t)], [kind], [light, copy])]
             self.checkpoint(11, a10)
+        # tier A11 (4.8): once both choices exist: light units of so101-c1, -c3, -c5 and of the two cameras of the DROID
+        # lab of pass A; pairs (vgg19) within the SO-101 family (so101-side, so101-up and each other) and, for DROID,
+        # between the two cameras and with panda; then the hub edges not among them
+        if (CANDIDATES / "so101_choice.yaml").exists() and (CANDIDATES / "droid_choice.yaml").exists():
+            self.checkpoint(12, self.a11(copy))
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]
         return self.units
+
+    def a11(self, copy):
+        lab = yaml.safe_load(open(CANDIDATES / "droid_choice.yaml"))["pass_a"].lower()
+        droid = [f"droid-{lab}-ext1", f"droid-{lab}-ext2"]
+        related = a11_related(droid)
+        light = {c: self.flow(f"A11-light-{c}", 12, {"configs": [c], "encoders": ["vgg19"], "r1": ["vgg19", "vit"]},
+                              needs_gate=[f"PACK:{c}"]) for c in related}
+        units, seen = list(light.values()), []
+        for c in related:
+            pairs = [p for p in family_pairs([c], related) if p not in seen]
+            seen += pairs
+            new = {x for p in pairs for x in p if x in light}
+            units.append(self.pair_unit(f"A11-pairs-{c}", 12, pairs, ["vgg19"], [light[x] for x in sorted(new)] + [copy]))
+        for c in related:
+            edges = [p for p in hub_edges(c, seen) if p not in seen]
+            seen += edges
+            units.append(self.pair_unit(f"A11-hubs-{c}", 12, edges, ["vgg19"], [light[c], copy]))
+        return units
 
     def family_tier(self, prefix, tier, related, copy):
         """own units of the new configurations (vgg19, vit), then per configuration its pairs with the related ones
@@ -230,6 +257,13 @@ def family_pairs(new, related):
             if r != c:
                 out += [p for p in ((c, r), (r, c)) if p not in out]
     return out
+
+
+def a11_related(droid):
+    """the related configurations of each new configuration of A11 (section 4.8)"""
+    related = {c: SO101_FAMILY + [o for o in SO101_A11 if o != c] for c in SO101_A11}
+    related.update({c: ["panda"] + [o for o in droid if o != c] for c in droid})
+    return related
 
 
 def hub_edges(c, skip):
