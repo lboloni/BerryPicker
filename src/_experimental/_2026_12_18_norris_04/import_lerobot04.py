@@ -93,5 +93,29 @@ def make(config):
     return {"configuration": config, "pack": s["pack"], "summary": str(summary)[:200]}
 
 
+def so101_fields(entry, info):
+    """the registry row of a chosen SO-101 candidate: entry from so101_choice.yaml, info its info.json"""
+    shape = info["features"][entry["camera"]]["shape"]
+    return {"robot": "SO-101", "kinematics": "YPPPR", "lab": entry["repo"].split("/")[0], "sim_real": "real",
+            "source_resolution": f"{shape[1]}x{shape[0]}",
+            "provenance": f"Hugging Face {entry['repo']}, {entry['camera']} (import_lerobot04.py); joint zero points "
+                          f"of the owner's calibration; D-A to so101-side {entry['combined']:.3f}"}
+
+
+def register_so101(config):
+    """register the imported pack so101-c<n> (A11, section 4.8)"""
+    import json
+    import register
+    entry = yaml.safe_load(open(CHOICE))["chosen"][config]
+    info = json.load(open(CHOICE.parents[4] / "build" / "norris_04" / "so101_info" /
+                          f"{entry['repo'].replace('/', '__')}.json"))
+    return register.register_new(config, "A11", config, entry["camera"].split(".")[-1],
+                                 {"L1": ["robot_levels", f"{config.replace('-', '_')}_L1"]},
+                                 so101_fields(entry, info), notes=f"imported, {config} ({entry['repo']})")
+
+
 if __name__ == "__main__":
+    if sys.argv[1] == "register":
+        print(register_so101(sys.argv[2]))
+        sys.exit()
     print(make(sys.argv[1]))

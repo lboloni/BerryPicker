@@ -212,6 +212,13 @@ def test_so101_select_helpers():
     assert ss.camera_of(video("ego", "external_D455")) == "observation.images.external_D455"
     assert ss.camera_of(video("follower_arm", "head", "front_depth", "overhead")) == "observation.images.overhead"
     assert ss.camera_of(video("camera1")) == "observation.images.camera1" and ss.camera_of(video("ego")) is None
+    rng = np.random.default_rng(0)
+    scene = rng.uniform(0, 255, (64, 64))
+    fixed = np.stack([scene * (0.5 + 0.1 * i) for i in range(10)])   # the same scene, the exposure changing
+    fixed[:, :16] = rng.uniform(0, 255, (10, 16, 64))                  # an arm moving in a quarter
+    assert 0.4 < ss.still_fraction(fixed) <= 0.8                        # the moving quarter shifts the normalization
+    moving = np.stack([np.roll(scene, 5 * i, axis=1) for i in range(10)])
+    assert ss.still_fraction(moving) < 0.05
     assert ss.camera_of({"features": {"observation.images.wrist": {"dtype": "video"}}}) is None
     assert ss.sheet_indices(101) == [0, 50, 100] and ss.sheet_indices(1) == [0]
     assert ss.frame_indices(4, 3) == [0, 3, 6, 9] and len(ss.frame_indices()) == 200
@@ -269,6 +276,10 @@ def test_import_lerobot04_spaced():
     assert il.spaced(20) == list(range(20))
     s = il.spaced(200)
     assert len(s) == 50 and s[0] == 0 and s[-1] == 199
+    entry = {"repo": "owner/set", "camera": "observation.images.top", "combined": 0.97}
+    f = il.so101_fields(entry, {"features": {"observation.images.top": {"shape": [480, 640, 3]}}})
+    assert f["source_resolution"] == "640x480" and f["lab"] == "owner" and f["kinematics"] == "YPPPR"
+    assert "owner/set" in f["provenance"] and "calibration" in f["provenance"]
 
 
 def test_a11_pairs():

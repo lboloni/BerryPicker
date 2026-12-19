@@ -48,6 +48,8 @@ OWN = FLOWS / "Norris_02" / "results" / "visual_proprioception_transfer"   # the
 # the head ("ego", "follower_arm", "head", not "overhead") and depth images
 WRIST = __import__("re").compile(r"wrist|gripper|hand|depth|(?<![a-z])(ego|arm|head)(?![a-z])", __import__("re").I)
 SIZE, QUALITY, STEP, N_FRAMES = 256, 95, 3, 200
+REJECTED = OUT / "so101_rejected.yaml"   # the chosen candidates that the sheet shows with a moving camera, and why
+STILL_MIN = 0.1   # the ego cameras of the first choice: 0-0.02; fixed cameras mostly 0.4-0.8 (deviation 32)
 PERCENTILES = [10, 30, 50, 70, 90]
 METHODS = {"R1-vgg19": ("sensorprocessing_random_projection_cnn", "rp_vgg19_pool4_128_s{seed}"),
            "R1-vit": ("sensorprocessing_transfer_randproj_vit", "rp_vit_b_16_128_s{seed}")}
@@ -81,6 +83,21 @@ def as_imported(rgb):
     ok, data = cv2.imencode(".jpg", cv2.cvtColor(small, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_JPEG_QUALITY, QUALITY])
     assert ok
     return data.tobytes()
+
+
+def still_fraction(frames, threshold=0.25):
+    """frames: (n, h, w) grey images -> the fraction of pixels that stay still once each frame is normalized (mean 0,
+    std 1, so that a change of exposure does not count); about 0 for a camera that moves"""
+    x = frames.astype(float)
+    x = (x - x.mean((1, 2), keepdims=True)) / (x.std((1, 2), keepdims=True) + 1e-6)
+    return float((x.std(0) < threshold).mean())
+
+
+def still_of(repo):
+    """still_fraction of every 4th D-A frame of repo at 64x64"""
+    import cv2
+    return still_fraction(np.stack([cv2.resize(cv2.imread(str(folder(repo) / f"da_{i:03d}.jpg"), 0), (64, 64))
+                                    for i in range(0, N_FRAMES, 4)]))
 
 
 def combined(distances):
@@ -355,13 +372,18 @@ def step_choose():
             fits = [distance.gaussian(torch.load(p, weights_only=True).numpy()) for p in paths]
             table.setdefault(repo, {})[method] = float(np.mean([distance.frechet(a, b) for a, b in zip(fits, own)]))
     d = pd.DataFrame.from_dict(table, orient="index").dropna()
+    d["still"] = [still_of(repo) for repo in d.index]
+    moving = d[d["still"] < STILL_MIN]   # not a fixed camera (the screen rule of 4.8, deviation 32): not a candidate
+    rejected = yaml.safe_load(open(REJECTED)) if REJECTED.exists() else {}   # {repo: reason}, from the sheet (deviation 32)
+    d = d[(d["still"] >= STILL_MIN) & ~d.index.isin(list(rejected))].copy()
+    moving.to_csv(OUT / "so101_moving.csv", index_label="repo")
     d["combined"] = combined(d[list(METHODS)])
     chosen = choose(d["combined"])
     d["chosen"] = ""
     for i, repo in enumerate(chosen, 1):
         d.loc[repo, "chosen"] = f"so101-c{i}"
     d.sort_values("combined").to_csv(OUT / "so101_distance.csv", index_label="repo")
-    choice = {"candidates": len(d), "percentiles": PERCENTILES,
+    choice = {"candidates": len(d), "moving_cameras_left_out": len(moving), "rejected_on_the_sheet": rejected, "still_min": STILL_MIN, "percentiles": PERCENTILES,
               "targets": {q: float(np.percentile(d["combined"], q)) for q in PERCENTILES},
               "chosen": {f"so101-c{i}": {"repo": repo, "camera": dict(rows)[repo]["camera"],
                                           **{k: float(v) for k, v in d.loc[repo, list(METHODS) + ["combined"]].items()}}
