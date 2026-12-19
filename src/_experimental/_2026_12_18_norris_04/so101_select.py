@@ -44,7 +44,9 @@ INFO = PAPER / "build" / "norris_04" / "so101_info"
 DATA = pathlib.Path("/mnt/vm_external_10TB/robi/berry_things/ProprioTransfer-Explore/data/so101_candidates")
 FLOWS = pathlib.Path("/mnt/vm_external_10TB/robi/berry_things/BerryPicker-Flows")
 OWN = FLOWS / "Norris_02" / "results" / "visual_proprioception_transfer"   # the R1 runs of so101-side
-WRIST = __import__("re").compile(r"wrist|gripper|hand", __import__("re").I)
+# not a fixed third-person view: wrist cameras, and (after the A11 sheet, deviation 31) the cameras on the arm or
+# the head ("ego", "follower_arm", "head", not "overhead") and depth images
+WRIST = __import__("re").compile(r"wrist|gripper|hand|depth|(?<![a-z])(ego|arm|head)(?![a-z])", __import__("re").I)
 SIZE, QUALITY, STEP, N_FRAMES = 256, 95, 3, 200
 PERCENTILES = [10, 30, 50, 70, 90]
 METHODS = {"R1-vgg19": ("sensorprocessing_random_projection_cnn", "rp_vgg19_pool4_128_s{seed}"),

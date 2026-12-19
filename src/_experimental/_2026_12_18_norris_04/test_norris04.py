@@ -208,6 +208,10 @@ def test_so101_select_helpers():
     info = {"features": {"observation.state": {"dtype": "float32"}, "observation.images.wrist": {"dtype": "video"},
                          "observation.images.top": {"dtype": "video"}, "observation.images.side": {"dtype": "video"}}}
     assert ss.camera_of(info) == "observation.images.top"
+    video = lambda *keys: {"features": {f"observation.images.{k}": {"dtype": "video"} for k in keys}}
+    assert ss.camera_of(video("ego", "external_D455")) == "observation.images.external_D455"
+    assert ss.camera_of(video("follower_arm", "head", "front_depth", "overhead")) == "observation.images.overhead"
+    assert ss.camera_of(video("camera1")) == "observation.images.camera1" and ss.camera_of(video("ego")) is None
     assert ss.camera_of({"features": {"observation.images.wrist": {"dtype": "video"}}}) is None
     assert ss.sheet_indices(101) == [0, 50, 100] and ss.sheet_indices(1) == [0]
     assert ss.frame_indices(4, 3) == [0, 3, 6, 9] and len(ss.frame_indices()) == 200
