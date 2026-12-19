@@ -1585,3 +1585,39 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_synth_dr_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, DROID AUTOLab ext1
+  droid-autolab-ext1:
+    pack: ProprioTransfer/droid-autolab-ext1
+    camera: image
+    levels:
+      L1: [robot_levels, droid_autolab_ext1_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, DROID AUTOLab ext2
+  droid-autolab-ext2:
+    pack: ProprioTransfer/droid-autolab-ext2
+    camera: image
+    levels:
+      L1: [robot_levels, droid_autolab_ext2_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, DROID TRI ext1
+  droid-tri-ext1:
+    pack: ProprioTransfer/droid-tri-ext1
+    camera: image
+    levels:
+      L1: [robot_levels, droid_tri_ext1_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, DROID TRI ext2
+  droid-tri-ext2:
+    pack: ProprioTransfer/droid-tri-ext2
+    camera: image
+    levels:
+      L1: [robot_levels, droid_tri_ext2_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, DROID IPRL ext1
+  droid-iprl-ext1:
+    pack: ProprioTransfer/droid-iprl-ext1
+    camera: image
+    levels:
+      L1: [robot_levels, droid_iprl_ext1_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, DROID IPRL ext2
+  droid-iprl-ext2:
+    pack: ProprioTransfer/droid-iprl-ext2
+    camera: image
+    levels:
+      L1: [robot_levels, droid_iprl_ext2_L1]

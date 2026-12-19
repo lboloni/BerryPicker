@@ -255,6 +255,9 @@ def test_droid_fit_helpers():
     many = pd.Series({f"L{i}": float(i) for i in range(11)})
     chosen, median = dr.choose_labs(many)
     assert chosen == ["L2", "L5", "L8"] and median == "L5"
+    f = dr.droid_fields("TRI", "ext2")
+    assert f["kinematics"] == "YPRPRPR" and f["lab"] == "DROID TRI"
+    assert "exterior_image_2_left" in f["provenance"] and "droid-tri-ext2" in f["provenance"]
 
 
 def test_import_lerobot04_spaced():

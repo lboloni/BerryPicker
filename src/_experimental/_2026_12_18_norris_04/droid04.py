@@ -323,9 +323,25 @@ def import_lab(lab, ext):
     return name, run, frames
 
 
+def droid_fields(lab, ext):
+    """the registry row of the pack of lab and exterior camera ext; source resolution as read from droid_100 (320x180)"""
+    return {"robot": "Franka Panda", "kinematics": "YPRPRPR", "lab": f"DROID {lab}", "sim_real": "real",
+            "source_resolution": "320x180",
+            "provenance": f"droid_100 (OXE bucket), lab {lab}, {CAMERAS[ext]} (droid04.py); "
+                          f"pack yaml ProprioTransfer/droid-{lab.lower()}-{ext}"}
+
+
+def register_lab(lab, ext):
+    """register the imported pack of lab and ext (A11, section 4.8)"""
+    import register
+    name = f"droid-{lab.lower()}-{ext}"
+    return register.register_new(name, "A11", name, "image", {"L1": ["robot_levels", f"droid_{lab.lower()}_{ext}_L1"]},
+                                 droid_fields(lab, ext), notes=f"imported, DROID {lab} {ext}")
+
+
 if __name__ == "__main__":
-    if sys.argv[1] == "import":
-        import_lab(*sys.argv[2:4])
+    if sys.argv[1] in ("import", "register"):
+        {"import": import_lab, "register": register_lab}[sys.argv[1]](*sys.argv[2:4])
         sys.exit()
     {"download": download, "labs": labs, "index": index, "fit": fit, "fit-one": fit_one, "choose": choose,
      "tables": tables}[sys.argv[1]](*sys.argv[2:])
