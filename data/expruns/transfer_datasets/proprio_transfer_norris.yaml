@@ -1621,3 +1621,33 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, droid_iprl_ext2_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, so101-c1 (leesangoh/so101-pick-and-place-mini-house)
+  so101-c1:
+    pack: ProprioTransfer/so101-c1
+    camera: image_front
+    levels:
+      L1: [robot_levels, so101_c1_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, so101-c2 (bluephysi01/so101_test30)
+  so101-c2:
+    pack: ProprioTransfer/so101-c2
+    camera: top
+    levels:
+      L1: [robot_levels, so101_c2_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, so101-c3 (Alkatt/eval_act_so101_CubeToBowl_ASN_FORMAL_20251119)
+  so101-c3:
+    pack: ProprioTransfer/so101-c3
+    camera: camera1
+    levels:
+      L1: [robot_levels, so101_c3_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, so101-c5 (avishekjana/so101-dataset-v2)
+  so101-c5:
+    pack: ProprioTransfer/so101-c5
+    camera: camera1
+    levels:
+      L1: [robot_levels, so101_c5_L1]
+  # PLAN-Norris-2026-12-18-Weekend, A11: imported, so101-c4 (whosricky/so101_pick_red_cube_3cams)
+  so101-c4:
+    pack: ProprioTransfer/so101-c4
+    camera: top
+    levels:
+      L1: [robot_levels, so101_c4_L1]
