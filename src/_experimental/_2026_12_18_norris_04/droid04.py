@@ -190,6 +190,7 @@ def fit_one(k):
     k = int(k)
     out = FITS / f"{k}.yaml"
     if out.exists():
+        print(k, "done before")
         return
     t0 = time.time()
     ex = episode(k)
