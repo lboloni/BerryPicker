@@ -60,10 +60,14 @@ def make(config):
     root = download(s["repo"], DOWNLOADS / s["repo"].split("/")[1], cameras=[s["camera"][0]])
     ds = LeRobotDataset(root)
     out = LOCAL / s["pack"]
-    if out.exists():
-        shutil.rmtree(out)
+    if out.exists():   # an earlier partial pack: kept as <pack>_bad_<n> (RULES-Norris: never delete)
+        n = 1
+        while out.with_name(f"{out.name}_bad_{n}").exists():
+            n += 1
+        out.rename(out.with_name(f"{out.name}_bad_{n}"))
     like = yaml.safe_load(open(ri.EXPRUNS / "robot_levels" / f"{s['like']}.yaml"))
-    episodes = spaced(len(ds.episodes)) if config not in SETS else list(range(len(ds.episodes)))
+    ids = sorted(ds.episodes["episode_index"].unique())   # some datasets list an episode in more than one row
+    episodes = [ids[i] for i in spaced(len(ids))] if config not in SETS else list(range(len(ds.episodes)))
     units = s.get("units", "rad")
     summary = convert(ds, out, episodes, {s["camera"][0]: s["camera"][1]}, fps=10, size=pack_io.SIZE,
                       robot_exp="robot_levels", robot_run=f"{s['run']}_L1", units=units, min_change=s["min_change"])
