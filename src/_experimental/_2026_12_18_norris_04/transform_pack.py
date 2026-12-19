@@ -220,7 +220,7 @@ def write_pack(parent, out_name, frame_fn, info, comment, packs=PACKS):
             k += 1
         w.release()
         meta = yaml.safe_load(open(d / "_metadata.yaml"))
-        meta["cameras"] = [camera]
+        meta.update(cameras=[camera], stored_as_images=False, stored_as_video=True)   # only the video is written
         yaml.safe_dump(meta, open(o / "_metadata.yaml", "w"), sort_keys=False)
         counts[d.name] = k
     src_yaml = yaml.safe_load(open(source / f"{source.name}.yaml"))

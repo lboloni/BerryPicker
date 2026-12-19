@@ -275,3 +275,24 @@ def test_a11_pairs():
         hubs += [p for p in d4.hub_edges(c, seen + hubs)]
     assert len(hubs) == 3 * 6 + 2 * 6
     assert len(seen) + len(hubs) == 54
+
+
+def test_write_pack_metadata_says_video(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+    import yaml
+    import transform_pack as tp
+    src = tmp_path / "parent-pack"
+    demo = src / "d0"
+    demo.mkdir(parents=True)
+    yaml.safe_dump({"name": "parent-pack", "cameras": {"cam": {}}}, open(src / "parent-pack.yaml", "w"))
+    yaml.safe_dump({"cameras": ["cam"], "maxsteps": 2, "stored_as_images": True, "stored_as_video": False},
+                   open(demo / "_metadata.yaml", "w"))
+    w = cv2.VideoWriter(str(demo / "video_cam.mp4"), cv2.VideoWriter_fourcc(*"mp4v"), 10, (tp.SIZE, tp.SIZE))
+    for _ in range(2):
+        w.write(np.zeros((tp.SIZE, tp.SIZE, 3), np.uint8))
+    w.release()
+    monkeypatch.setattr(tp, "config", lambda name: {"pack": "x/parent-pack", "camera": "cam"})
+    out = tp.write_pack("parent", "child", lambda d, i: (lambda bgr, k: bgr), {}, "# test\n", packs=tmp_path)
+    meta = yaml.safe_load(open(out / "d0" / "_metadata.yaml"))
+    assert meta["stored_as_video"] and not meta["stored_as_images"]

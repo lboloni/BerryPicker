@@ -2,8 +2,8 @@
 choice of five SO-101 community datasets by their image distance D-A to so101-side.
 
 Steps (each reads the previous one's files, so a step can run again alone):
-- frames: for every candidate that passed the screening (<out>/candidates/so101.csv), stream the first video file
-  of its camera from the Hub and keep (a) 3 frames of the first episode (its first, middle and last frame) for the
+- frames: for every candidate that passed the screening (<out>/candidates/so101.csv), stream the video files of its
+  camera from the Hub, from the first (file-000 of chunk-000) on, as far as needed and keep (a) 3 frames of the first episode (its first, middle and last frame) for the
   sheet and (b) 200 frames for D-A: every 3rd frame from the start of the file (10 fps at the 30 fps of the
   datasets, the rate of the imported packs), across the episode boundaries. Only the bytes of these frames are read
   (HTTP range requests: the PyAV of the venv has no https). Each frame is treated as the import treats it:
@@ -176,21 +176,30 @@ def candidate_frames(repo):
     tmp = out.with_name(out.name + ".partial")
     tmp.mkdir(parents=True, exist_ok=True)
     counts = {"sheet": 0, "da": 0}
-    with av.open(RangeFile(hf_hub_url(repo, path, repo_type="dataset"))) as container:
-        stream = container.streams.video[0]
-        for i, frame in enumerate(container.decode(stream)):
-            if i in sheet or i in wanted:
-                data = as_imported(frame.to_ndarray(format="rgb24"))
-                if i in sheet:
-                    (tmp / f"sheet_{counts['sheet']}.jpg").write_bytes(data)
-                    counts["sheet"] += 1
-                if i in wanted:
-                    (tmp / f"da_{counts['da']:03d}.jpg").write_bytes(data)
-                    counts["da"] += 1
-            if i >= last:
-                break
+    i, file_index = 0, 0
+    while i <= last:   # the frames of the camera, file after file (some datasets keep an episode or two per file)
+        try:
+            url = RangeFile(hf_hub_url(repo, info["video_path"].format(video_key=camera, chunk_index=0,
+                                                                       file_index=file_index), repo_type="dataset"))
+        except __import__("requests").HTTPError:
+            break   # no further file in chunk 0
+        with av.open(url) as container:
+            stream = container.streams.video[0]
+            for frame in container.decode(stream):
+                if i in sheet or i in wanted:
+                    data = as_imported(frame.to_ndarray(format="rgb24"))
+                    if i in sheet:
+                        (tmp / f"sheet_{counts['sheet']}.jpg").write_bytes(data)
+                        counts["sheet"] += 1
+                    if i in wanted:
+                        (tmp / f"da_{counts['da']:03d}.jpg").write_bytes(data)
+                        counts["da"] += 1
+                i += 1
+                if i > last:
+                    break
+        file_index += 1
     yaml.safe_dump({"repo": repo, "camera": camera, "video": path, "fps": fps, "first_episode_length": length,
-                    "first_frame": first, "frames": counts}, open(tmp / "info.yaml", "w"))
+                    "first_frame": first, "files_read": file_index, "frames": counts}, open(tmp / "info.yaml", "w"))
     tmp.rename(out)
 
 
