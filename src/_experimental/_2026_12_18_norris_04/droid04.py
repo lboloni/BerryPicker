@@ -51,7 +51,7 @@ OUT = PAPER / "results" / "runs" / "norris-04" / "candidates"
 MIN_EPISODES, HZ = 10, 15
 CAMERAS = {"ext1": "exterior_image_1_left", "ext2": "exterior_image_2_left"}
 FITS = LOCAL / "fits"
-FIT_FRAMES, ASPECT, N_RANDOM, WORKERS = 12, 16 / 9, 2000, 2
+FIT_FRAMES, ASPECT, N_RANDOM, WORKERS = 12, 16 / 9, 2000, 3
 PERCENTILES = [20, 50, 80]
 
 
