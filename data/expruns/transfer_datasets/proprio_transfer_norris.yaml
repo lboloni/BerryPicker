@@ -2012,3 +2012,9 @@ configs:
     camera: side
     levels:
       L1: [robot_levels, so101_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda B2: toward panda-twinbg
+  panda-t-reframe-for-panda-twinbg:
+    pack: ProprioTransfer/panda-t-reframe-for-panda-twinbg
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
