@@ -314,3 +314,17 @@ def test_write_pack_metadata_says_video(tmp_path, monkeypatch):
     out = tp.write_pack("parent", "child", lambda d, i: (lambda bgr, k: bgr), {}, "# test\n", packs=tmp_path)
     meta = yaml.safe_load(open(out / "d0" / "_metadata.yaml"))
     assert meta["stored_as_video"] and not meta["stored_as_images"]
+
+
+def test_pass_b_packs_and_pairs():
+    assert len(d4.b1_packs()) == 30 and len(d4.b7_packs()) == 15
+    assert not set(d4.b1_packs()) & set(d4.a2_packs())
+    twins = d4.twin_pairs()
+    assert len(twins) == 24 and ("panda-twin", "so101-side-twin") in twins and ("panda-twin", "panda-twinbg") not in twins
+    droid = [f"droid-{lab}-{e}" for lab in ("autolab", "tri", "iprl") for e in ("ext1", "ext2")]
+    related = d4.b9_related(droid, "tri")
+    assert sorted(related) == ["droid-autolab-ext1", "droid-autolab-ext2", "droid-iprl-ext1", "droid-iprl-ext2",
+                               "so101-c2", "so101-c4"]
+    assert len(related["so101-c2"]) == 6 and "so101-c2" not in related["so101-c2"]
+    assert related["droid-iprl-ext1"] == ["panda", "droid-autolab-ext1", "droid-autolab-ext2", "droid-tri-ext1",
+                                          "droid-tri-ext2", "droid-iprl-ext2"]

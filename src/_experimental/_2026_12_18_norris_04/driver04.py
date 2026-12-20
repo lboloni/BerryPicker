@@ -68,6 +68,12 @@ EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}
 # section 4.8, A11: the SO-101 community datasets of pass A, and the files of the two choices
 SO101_A11 = ["so101-c1", "so101-c3", "so101-c5"]
 SO101_FAMILY = ["so101-side", "so101-up"]
+SO101_B9 = ["so101-c2", "so101-c4"]
+# section 4.5 and 6.2, B4: the twins not made in A6 and panda-synth-dr, each with its real robot
+TWIN_ROBOTS = ["panda", "so101-side", "koch-laptop", "aloha-high"]
+B4_REAL = {"panda-twin": ["panda"], "so101-side-twin": ["so101-side"], "koch-laptop-twin": ["koch-laptop"],
+           "koch-laptop-twinbg": ["koch-laptop"], "aloha-high-twin": ["aloha-high"],
+           "aloha-high-twinbg": ["aloha-high"], "panda-synth-dr": ["panda"]}
 CANDIDATES = pathlib.Path.home() / "WORK/our_papers/paper-RAS2027-ProprioTransfer/results/runs/norris-04/candidates"   # their controls of Norris 02
 
 
@@ -206,10 +212,67 @@ class Units04(d3.Units03):
         # between the two cameras and with panda; then the hub edges not among them
         if (CANDIDATES / "so101_choice.yaml").exists() and (CANDIDATES / "droid_choice.yaml").exists():
             self.checkpoint(12, self.a11(copy))
+        # pass B (6.2), the tiers whose packs exist; B2, B3, B6 and pairs 13-14 of B8 are added when their packs are made
+        self.pass_b(copy)
         for unit in self.units:
             unit["expects"] = [str(e) for e in unit["expects"]]
             unit["command"] = [str(c) for c in unit["command"]]
         return self.units
+
+    def pass_b(self, copy):
+        # tier B1 (6.2): strengths 1 and 3 of al5d-real and ur5-asu as targets (R1), each from all 4 hubs (vgg19), as A2
+        b1 = []
+        for name in b1_packs():
+            b1.append(self.flow(f"B1-target-{name}", 13, {"configs": [name], "r1": ["vgg19", "vit"]},
+                                needs=[copy], needs_gate=[f"PACK:{name}"]))
+            b1.append(self.pair_unit(f"B1-pairs-{name}", 13, [(h, name) for h in HUBS], ["vgg19"], [copy]))
+        self.checkpoint(13, b1)
+        # tier B4 (6.2, section 5 E3): own units of the other twins and panda-synth-dr, twin <-> real (vgg19, vit),
+        # hub edges (vgg19), as A6; then each twin to the other twins of its kind (vgg19)
+        b4 = self.family_tier("B4", 16, B4_REAL, copy)
+        for s, t in twin_pairs():
+            needs = [f"B4-own-{c}" for c in (s, t) if c in B4_REAL] + [copy]
+            b4.append(self.pair_unit(f"B4-twins-{s}-{t}", 16, [(s, t)], ["vgg19"], needs))
+        self.checkpoint(16, b4)
+        # tier B7 (6.2): strength 2 of al5d-real (8) and ur5-asu (7) as sources (light), to its parent and the other
+        # 3 hubs (vgg19), as A9
+        b7 = []
+        for n in b7_packs():
+            light = self.flow(f"B7-light-{n}", 19, {"configs": [n], "encoders": ["vgg19"], "r1": ["vgg19", "vit"]},
+                              needs_gate=[f"PACK:{n}"])
+            b7 += [light, self.pair_unit(f"B7-pairs-{n}", 19, [(n, h) for h in HUBS], ["vgg19"], [light, copy])]
+        self.checkpoint(19, b7)
+        # tier B8 (4.3), pairs 1-12: the second technique of A4 at the source, as A10
+        if make_a10.CHOICE.exists():
+            packs = self.add("B8-make-packs", 20, 20, [d3.PYTHON, str(HERE / "make_a10.py"), "B8"])
+            b8 = [packs]
+            for i, s, t, tech, kind, n in make_a10.source_packs("B8"):
+                light = self.flow(f"B8-light-{n}", 20, {"configs": [n], "encoders": [kind], "r1": ["vgg19", "vit"]},
+                                  needs=[packs], needs_gate=[f"PACK:{n}"])
+                b8 += [light, self.pair_unit(f"B8-pair-{n}", 20, [(n, t)], [kind], [light, copy])]
+            self.checkpoint(20, b8)
+        # tier B9 (4.8): so101-c2, so101-c4 and the two DROID labs not of pass A (light), their pairs within the
+        # SO-101 family and among all DROID cameras (vgg19), then the hub edges not among them
+        if (CANDIDATES / "so101_choice.yaml").exists() and (CANDIDATES / "droid_choice.yaml").exists():
+            self.checkpoint(21, self.b9(copy))
+
+    def b9(self, copy):
+        choice = yaml.safe_load(open(CANDIDATES / "droid_choice.yaml"))
+        related = b9_related([f"droid-{lab.lower()}-{e}" for lab in choice["chosen"] for e in ("ext1", "ext2")],
+                             choice["pass_a"].lower())
+        light = {c: self.flow(f"B9-light-{c}", 21, {"configs": [c], "encoders": ["vgg19"], "r1": ["vgg19", "vit"]},
+                              needs_gate=[f"PACK:{c}"]) for c in related}
+        units, seen = list(light.values()), []
+        for c in related:
+            pairs = [p for p in family_pairs([c], related) if p not in seen]
+            seen += pairs
+            new = {x for p in pairs for x in p if x in light}
+            units.append(self.pair_unit(f"B9-pairs-{c}", 21, pairs, ["vgg19"], [light[x] for x in sorted(new)] + [copy]))
+        for c in related:
+            edges = [p for p in hub_edges(c, seen) if p not in seen]
+            seen += edges
+            units.append(self.pair_unit(f"B9-hubs-{c}", 21, edges, ["vgg19"], [light[c], copy]))
+        return units
 
     def a11(self, copy):
         lab = yaml.safe_load(open(CANDIDATES / "droid_choice.yaml"))["pass_a"].lower()
@@ -263,6 +326,37 @@ def a11_related(droid):
     """the related configurations of each new configuration of A11 (section 4.8)"""
     related = {c: SO101_FAMILY + [o for o in SO101_A11 if o != c] for c in SO101_A11}
     related.update({c: ["panda"] + [o for o in droid if o != c] for c in droid})
+    return related
+
+
+def b1_packs():
+    """tier B1: strengths 1 and 3 of al5d-real and ur5-asu (ur5-asu has no background transform), 30 packs"""
+    return [tp.name(h, f, s) for h in ("al5d-real", "ur5-asu") for s in (1, 3) for f in tp.FACTORS
+            if not (h == "ur5-asu" and f == "background")]
+
+
+def b7_packs():
+    """tier B7: strength 2 of al5d-real (8) and ur5-asu (7)"""
+    return [tp.name(h, f, 2) for h in ("al5d-real", "ur5-asu") for f in tp.FACTORS
+            if not (h == "ur5-asu" and f == "background")]
+
+
+def twin_pairs():
+    """tier B4, 'twin -> the other twins' (section 5, 24 pairs): each twin to the other 3 twins of its kind (-twin
+    among -twin, -twinbg among -twinbg)"""
+    out = []
+    for suffix in ("-twin", "-twinbg"):
+        twins = [r + suffix for r in TWIN_ROBOTS]
+        out += [(s, t) for s in twins for t in twins if s != t]
+    return out
+
+
+def b9_related(droid, pass_a_lab):
+    """the related configurations of each new configuration of B9 (section 5): the SO-101 family for so101-c2 and
+    -c4; all other DROID cameras and panda for the cameras of the labs not of pass A"""
+    so101 = SO101_FAMILY + [f"so101-c{i}" for i in range(1, 6)]
+    related = {c: [o for o in so101 if o != c] for c in SO101_B9}
+    related.update({c: ["panda"] + [o for o in droid if o != c] for c in droid if f"droid-{pass_a_lab}-" not in c})
     return related
 
 

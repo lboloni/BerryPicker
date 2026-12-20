@@ -1651,3 +1651,64 @@ configs:
     camera: top
     levels:
       L1: [robot_levels, so101_c4_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: al5d-sim2-close A10: at the source, toward al5d-real (pair 1)
+  al5d-sim2-close-t-reframe-for-al5d-real:
+    pack: ProprioTransfer/al5d-sim2-close-t-reframe-for-al5d-real
+    camera: dev2
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E5: franka-toto A10: at the source, toward panda (pair 2)
+  franka-toto-t-reframe-for-panda:
+    pack: ProprioTransfer/franka-toto-t-reframe-for-panda
+    camera: image
+    levels:
+      L1: [robot_levels, franka_toto_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: xarm7-ucsd A10: at the source, toward panda (pair 5)
+  xarm7-ucsd-t-hist-for-panda:
+    pack: ProprioTransfer/xarm7-ucsd-t-hist-for-panda
+    camera: image
+    levels:
+      L1: [robot_levels, xarm7_ucsd_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: cobotta-lsmo A10: at the source, toward panda (pair 6)
+  cobotta-lsmo-t-combo-for-panda:
+    pack: ProprioTransfer/cobotta-lsmo-t-combo-for-panda
+    camera: image
+    levels:
+      L1: [robot_levels, cobotta_lsmo_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: franka-taco A10: at the source, toward so101-side (pair 7)
+  franka-taco-t-hist-for-so101-side:
+    pack: ProprioTransfer/franka-taco-t-hist-for-so101-side
+    camera: image
+    levels:
+      L1: [robot_levels, franka_taco_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: cobotta-lsmo A10: at the source, toward al5d-real (pair 9)
+  cobotta-lsmo-t-reframe-for-al5d-real:
+    pack: ProprioTransfer/cobotta-lsmo-t-reframe-for-al5d-real
+    camera: image
+    levels:
+      L1: [robot_levels, cobotta_lsmo_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: al5d-real A10: at the source, toward ur5-asu (pair 10)
+  al5d-real-t-grey-for-ur5-asu:
+    pack: ProprioTransfer/al5d-real-t-grey-for-ur5-asu
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E5: al5d-sim2-close A10: at the source, toward so101-side (pair 11)
+  al5d-sim2-close-t-grey-for-so101-side:
+    pack: ProprioTransfer/al5d-sim2-close-t-grey-for-so101-side
+    camera: dev2
+    levels:
+      L1: [robot_levels, al5d_oct_L1]
+      L2: [robot_levels, al5d_oct_L2]
+      L3: [robot_levels, al5d_oct_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E5: ur5-asu A10: at the source, toward so101-side (pair 12)
+  ur5-asu-t-grey-for-so101-side:
+    pack: ProprioTransfer/ur5-asu-t-grey-for-so101-side
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_asu_L1]
