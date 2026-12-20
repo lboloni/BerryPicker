@@ -1874,3 +1874,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, panda_lineup_links125_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda B2: toward cobotta-lsmo
+  panda-t-sharp-for-cobotta-lsmo:
+    pack: ProprioTransfer/panda-t-sharp-for-cobotta-lsmo
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
