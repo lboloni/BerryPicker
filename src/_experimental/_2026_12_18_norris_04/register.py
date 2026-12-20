@@ -11,7 +11,9 @@ Nothing is registered twice: a name already in configs.csv is left alone.
 
 usage: python register.py <name> <parent> <experiment> [factor strength]"""
 import csv
+import fcntl
 import filecmp
+import functools
 import pathlib
 import sys
 
@@ -57,10 +59,29 @@ def check(pack, camera, parent_pack=None):
     return not reasons, total, "; ".join(reasons[:5])
 
 
+LOCK = PAPER / "build" / "norris_04" / "register.lock"
+
+
+def locked(fn):
+    """registrations from processes that run at the same time took the same next id (store check, B1 checkpoint,
+    2026-12-20): read, number and append under one exclusive file lock"""
+    @functools.wraps(fn)
+    def wrap(*args, **kwargs):
+        LOCK.parent.mkdir(parents=True, exist_ok=True)
+        with open(LOCK, "a") as f:
+            fcntl.flock(f, fcntl.LOCK_EX)
+            try:
+                return fn(*args, **kwargs)
+            finally:
+                fcntl.flock(f, fcntl.LOCK_UN)
+    return wrap
+
+
 def next_id(rows):
     return f"C{max(int(r['id'][1:]) for r in rows) + 1:03d}"
 
 
+@locked
 def register(name, parent, experiment, factor="", strength="", sim_real=None, provenance=None, notes="",
              pack_name=None, compare_parent=True):
     path = STORE / "configs.csv"
@@ -107,6 +128,7 @@ if __name__ == "__main__":
     print(register(*sys.argv[1:]))
 
 
+@locked
 def register_new(name, experiment, pack_name, camera, levels, fields, notes=""):
     """a pack without a parent (a render or an import): the checks without the parent's, the datasets yaml entry with
     the given levels ({level: [exp, run]}), and the registry row from fields (robot, kinematics, lab, sim_real,

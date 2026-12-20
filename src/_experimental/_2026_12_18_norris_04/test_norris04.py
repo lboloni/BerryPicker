@@ -383,3 +383,28 @@ def test_b3_partners():
     assert d4.variant_partners("panda-lineup-grey") == ["panda-lineup", "fr3-lineup", "ur5e-lineup"]
     assert d4.variant_partners("iiwa-lineup-grey") == ["iiwa-lineup", "gen3-lineup", "sawyer-lineup"]
     assert sum(2 * len(d4.variant_partners(v)) for v in d4.VARIANTS) == 48
+
+
+def _take_id(path, lock):
+    import time
+    import register as rg
+    rg.LOCK = lock
+
+    @rg.locked
+    def take():
+        n = len(path.read_text().split())
+        time.sleep(0.2)
+        with open(path, "a") as f:
+            f.write(f"C{n:03d}\n")
+    take()
+
+
+def test_register_lock_gives_distinct_ids(tmp_path):
+    import multiprocessing
+    path = tmp_path / "ids.txt"
+    path.write_text("")
+    procs = [multiprocessing.Process(target=_take_id, args=(path, tmp_path / "x.lock")) for _ in range(4)]
+    [p.start() for p in procs]
+    [p.join() for p in procs]
+    ids = path.read_text().split()
+    assert len(ids) == 4 and len(set(ids)) == 4
