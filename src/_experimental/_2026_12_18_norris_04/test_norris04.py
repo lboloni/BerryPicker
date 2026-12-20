@@ -367,3 +367,19 @@ def test_lineup_variants():
     s = spec("iiwa")
     rl.all_grey(s)
     assert all(list(g.rgba) == rl.ARM_GREY for g in s.geoms if g.contype == 0)
+
+
+def test_import_oxe04_source():
+    import import_oxe04 as io4
+    src = io4.SOURCES["xarm7-utokyo"]
+    assert src["joints"] == ("joint_state", 0, 7) and src["camera"] == "image"
+    assert io4.rlds_import.step_of(src) == 1
+    assert io4.FIELDS["xarm7-utokyo"]["kinematics"] == "YPRPRPR"
+
+
+def test_b3_partners():
+    import render_lineup as rl
+    assert sorted(d4.VARIANTS) == sorted(rl.VARIANTS)
+    assert d4.variant_partners("panda-lineup-grey") == ["panda-lineup", "fr3-lineup", "ur5e-lineup"]
+    assert d4.variant_partners("iiwa-lineup-grey") == ["iiwa-lineup", "gen3-lineup", "sawyer-lineup"]
+    assert sum(2 * len(d4.variant_partners(v)) for v in d4.VARIANTS) == 48

@@ -69,6 +69,9 @@ EXISTING = {("so101-up", "so101-side"), ("so101-side", "so101-up")}
 SO101_A11 = ["so101-c1", "so101-c3", "so101-c5"]
 SO101_FAMILY = ["so101-side", "so101-up"]
 SO101_B9 = ["so101-c2", "so101-c4"]
+# section 4.4, B3: the variants of the line-up (render_lineup.VARIANTS)
+VARIANTS = ["panda-lineup-colorur5e", "ur5e-lineup-colorpanda", "panda-lineup-grey", "xarm7-lineup-grey",
+            "iiwa-lineup-grey", "panda-lineup-lockj3", "panda-lineup-links080", "panda-lineup-links125"]
 # section 4.5 and 6.2, B4: the twins not made in A6 and panda-synth-dr, each with its real robot
 TWIN_ROBOTS = ["panda", "so101-side", "koch-laptop", "aloha-high"]
 B4_REAL = {"panda-twin": ["panda"], "so101-side-twin": ["so101-side"], "koch-laptop-twin": ["koch-laptop"],
@@ -227,6 +230,25 @@ class Units04(d3.Units03):
                                 needs=[copy], needs_gate=[f"PACK:{name}"]))
             b1.append(self.pair_unit(f"B1-pairs-{name}", 13, [(h, name) for h in HUBS], ["vgg19"], [copy]))
         self.checkpoint(13, b1)
+        # tier B2 (6.2): the techniques of B2 as targets (R1), each from the pair's source with its kind, as A4
+        b2 = []
+        for s, t, tech, kind in techniques.b2_packs():
+            n = techniques.name(t, tech, s)
+            b2.append(self.flow(f"B2-target-{n}", 14, {"configs": [n], "r1": ["vgg19", "vit"]},
+                                needs=[copy], needs_gate=[f"PACK:{n}"]))
+            b2.append(self.pair_unit(f"B2-pair-{n}", 14, [(s, n)], [kind], [copy]))
+        self.checkpoint(14, b2)
+        # tier B3 (6.2, section 5 E2): the 8 variants (light), each <-> its base arm and 2 other arms, then the
+        # hub edges (vgg19)
+        light = {v: self.flow(f"B3-light-{v}", 15, {"configs": [v], "encoders": ["vgg19"], "r1": ["vgg19", "vit"]},
+                              needs_gate=[f"PACK:{v}"]) for v in VARIANTS}
+        b3 = list(light.values())
+        for v in VARIANTS:
+            b3.append(self.pair_unit(f"B3-pairs-{v}", 15, [p for o in variant_partners(v) for p in ((v, o), (o, v))],
+                                     ["vgg19"], [light[v], copy]))
+        for v in VARIANTS:
+            b3.append(self.pair_unit(f"B3-hubs-{v}", 15, hub_edges(v, []), ["vgg19"], [light[v], copy]))
+        self.checkpoint(15, b3)
         # tier B4 (6.2, section 5 E3): own units of the other twins and panda-synth-dr, twin <-> real (vgg19, vit),
         # hub edges (vgg19), as A6; then each twin to the other twins of its kind (vgg19)
         b4 = self.family_tier("B4", 16, B4_REAL, copy)
@@ -234,6 +256,8 @@ class Units04(d3.Units03):
             needs = [f"B4-own-{c}" for c in (s, t) if c in B4_REAL] + [copy]
             b4.append(self.pair_unit(f"B4-twins-{s}-{t}", 16, [(s, t)], ["vgg19"], needs))
         self.checkpoint(16, b4)
+        # tier B6 (6.2): xarm7-utokyo (own), its pair with xarm7-ucsd (vgg19, vit) and its hub edges, as A8
+        self.checkpoint(18, self.family_tier("B6", 18, {"xarm7-utokyo": ["xarm7-ucsd"]}, copy))
         # tier B7 (6.2): strength 2 of al5d-real (8) and ur5-asu (7) as sources (light), to its parent and the other
         # 3 hubs (vgg19), as A9
         b7 = []
@@ -339,6 +363,13 @@ def b7_packs():
     """tier B7: strength 2 of al5d-real (8) and ur5-asu (7)"""
     return [tp.name(h, f, 2) for h in ("al5d-real", "ur5-asu") for f in tp.FACTORS
             if not (h == "ur5-asu" and f == "background")]
+
+
+def variant_partners(v):
+    """section 5, E2: a variant's base arm and 2 other arms, the next two after the base in the line-up order"""
+    arm = v.split("-lineup-")[0]
+    i = LINEUP.index(arm)
+    return [f"{a}-lineup" for a in (arm, LINEUP[(i + 1) % len(LINEUP)], LINEUP[(i + 2) % len(LINEUP)])]
 
 
 def twin_pairs():
