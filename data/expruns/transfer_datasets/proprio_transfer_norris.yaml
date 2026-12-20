@@ -1764,3 +1764,9 @@ configs:
     levels:
       L1: [robot_levels, ur5_L1]
       L3: [robot_levels, ur5_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, variant panda-lineup-colorur5e
+  panda-lineup-colorur5e:
+    pack: ProprioTransfer/lineup-panda-colorur5e
+    camera: image
+    levels:
+      L1: [robot_levels, panda_lineup_colorur5e_L1]
