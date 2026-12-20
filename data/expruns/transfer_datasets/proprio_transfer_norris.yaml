@@ -1886,3 +1886,9 @@ configs:
     camera: side
     levels:
       L1: [robot_levels, so101_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: so101-side B2: toward franka-taco
+  so101-side-t-clahe-for-franka-taco:
+    pack: ProprioTransfer/so101-side-t-clahe-for-franka-taco
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
