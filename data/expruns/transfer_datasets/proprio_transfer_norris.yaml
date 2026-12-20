@@ -1868,3 +1868,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, variant panda-lineup-links125
+  panda-lineup-links125:
+    pack: ProprioTransfer/lineup-panda-links125
+    camera: image
+    levels:
+      L1: [robot_levels, panda_lineup_links125_L1]
