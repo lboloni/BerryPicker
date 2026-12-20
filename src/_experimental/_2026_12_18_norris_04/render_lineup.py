@@ -17,7 +17,16 @@ one view, so that only the arm differs.
 - The pack as the imports of Norris 03b (write_demo, a level run robot_levels/<arm>_lineup_L1, video), written on
   the local disk and copied to the demopacks.
 
-usage: python render_lineup.py <arm> [--gpu N]"""
+The variants of B3 (4.4), the base arm with one change of its spec (VARIANTS):
+- -colorur5e / -colorpanda: the materials of the arm's visual geoms, ranked by the surface area of their meshes, are
+  given the colours of the other arm's materials in the same rank (the largest to the largest);
+- -grey: every visual geom one common grey (ARM_GREY, lighter than the scene's), no material;
+- -lockj3: joint 3 removed from the model, so its link is fixed at 0 and the arm has 6 moving joints (6 labels);
+- -links080 / -links125: the upper arm and the forearm scaled (the positions and meshes of link3 and link4, the
+  offset of link5); the base, the shoulder and the hand keep their size. A uniform scale would not show, since the
+  camera rule makes every arm fill the same part of the frame.
+
+usage: python render_lineup.py <arm | variant> [--gpu N]"""
 import os
 import pathlib
 import sys
@@ -49,6 +58,7 @@ GRIPPER = ("finger", "driver", "knuckle", "gripper")
 DEMOS, STEPS, THETA, SIGMA, MAX_STEPS = 10, 500, 0.02, 0.06, 10000
 SIZE, FOVY, FILL, ELEVATION, AZIMUTH = 256, 45.0, 0.7, 30.0, 45.0
 GREY = [0.5, 0.5, 0.5, 1]
+ARM_GREY = [0.7, 0.7, 0.7, 1]
 
 
 def arm_joints(m):
@@ -129,6 +139,66 @@ def model(arm, spec_edit=None):
     return m, joints, lo, hi, r
 
 
+def materials_by_use(spec):
+    """the materials of the visual geoms (contype 0), by the surface area of their meshes, largest first"""
+    m = spec.copy().compile()
+    area = {}
+    for g in range(m.ngeom):
+        mat, mesh = m.geom_matid[g], m.geom_dataid[g]
+        if mat < 0 or m.geom_contype[g] != 0 or m.geom_type[g] != mujoco.mjtGeom.mjGEOM_MESH:
+            continue
+        v = m.mesh_vert[m.mesh_vertadr[mesh]:m.mesh_vertadr[mesh] + m.mesh_vertnum[mesh]]
+        f = m.mesh_face[m.mesh_faceadr[mesh]:m.mesh_faceadr[mesh] + m.mesh_facenum[mesh]]
+        a = 0.5 * np.linalg.norm(np.cross(v[f[:, 1]] - v[f[:, 0]], v[f[:, 2]] - v[f[:, 0]]), axis=1).sum()
+        name = m.material(mat).name
+        area[name] = area.get(name, 0.0) + float(a)
+    return sorted(area, key=area.get, reverse=True)
+
+
+def colours_of(other):
+    def edit(spec):
+        o = mujoco.MjSpec.from_file(str(MENAGERIE / ARMS[other]))
+        theirs = [list(o.material(n).rgba) for n in materials_by_use(o)]
+        for i, n in enumerate(materials_by_use(spec)):
+            mat = spec.material(n)
+            mat.rgba = theirs[i % len(theirs)]
+    return edit
+
+
+def all_grey(spec):
+    for g in spec.geoms:
+        if g.contype == 0:
+            g.material, g.rgba = "", ARM_GREY
+
+
+def lock(joint):
+    def edit(spec):
+        for a in [a for a in spec.actuators if a.target == joint]:
+            spec.delete(a)
+        for k in list(spec.keys):                    # the keyframes have one qpos entry per joint
+            spec.delete(k)
+        spec.delete(spec.joint(joint))
+    return edit
+
+
+def links(factor, bodies=("link3", "link4"), offsets=("link3", "link4", "link5")):
+    def edit(spec):
+        for b in offsets:
+            spec.body(b).pos = np.array(spec.body(b).pos) * factor
+        meshes = {g.meshname for b in bodies for g in spec.body(b).geoms if g.meshname}
+        for g in (g for b in bodies for g in spec.body(b).geoms):
+            g.pos = np.array(g.pos) * factor
+        for n in meshes:
+            spec.mesh(n).scale = np.array(spec.mesh(n).scale) * factor
+    return edit
+
+
+VARIANTS = {"panda-lineup-colorur5e": ("panda", colours_of("ur5e")), "ur5e-lineup-colorpanda": ("ur5e", colours_of("panda")),
+            "panda-lineup-grey": ("panda", all_grey), "xarm7-lineup-grey": ("xarm7", all_grey),
+            "iiwa-lineup-grey": ("iiwa", all_grey), "panda-lineup-lockj3": ("panda", lock("joint3")),
+            "panda-lineup-links080": ("panda", links(0.8)), "panda-lineup-links125": ("panda", links(1.25))}
+
+
 def collides(m, d):
     if (d.xpos[1:, 2] < -1e-3).any():
         return True
@@ -203,4 +273,8 @@ def render(arm, config_name=None, pack_name=None, spec_edit=None, note=""):
 if __name__ == "__main__":
     if "--gpu" in sys.argv:
         os.environ["MUJOCO_EGL_DEVICE_ID"] = sys.argv[sys.argv.index("--gpu") + 1]
-    print(render(sys.argv[1]))
+    if sys.argv[1] in VARIANTS:
+        arm, edit = VARIANTS[sys.argv[1]]
+        print(render(arm, sys.argv[1], spec_edit=edit, note=f"variant of B3: {sys.argv[1]}"))
+    else:
+        print(render(sys.argv[1]))

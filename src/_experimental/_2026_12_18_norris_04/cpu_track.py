@@ -5,9 +5,9 @@ after a restart. A pack left as .partial is moved to _bad_<n> and made again (tr
 After each step that registered a pack, the datasets yaml of BerryPicker is committed and pushed (pull first); the
 store rows that register.py appended are committed by the driver with its next commit.
 
-The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 8 twins and the imports panda-synth-photo, aloha-sim (E3, 4.5); the 11 arms of the line-up (E2, 4.4); the DREAM real cameras (E4, 4.6); panda-synth-dr (pass B); the 50 packs of B2 (E5 at test time, 4.3).
+The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 8 twins and the imports panda-synth-photo, aloha-sim (E3, 4.5); the 11 arms of the line-up (E2, 4.4); the DREAM real cameras (E4, 4.6); panda-synth-dr (pass B); the 50 packs of B2 (E5 at test time, 4.3); the 8 variants of the line-up (B3, 4.4).
 
-usage: python cpu_track.py [--only N]"""
+usage: python cpu_track.py [--only N | --prefix P]   (--prefix: only the steps whose name starts with P)"""
 import datetime
 import json
 import pathlib
@@ -63,6 +63,16 @@ def steps():
         n = techniques.name(t, tech, s)
         yield f"e5-{n}", lambda s=s, t=t, tech=tech, n=n: (
             techniques.make(t, tech, s), register.register(n, t, "E5", tech, "", notes=f"B2: toward {s}"))
+    for v in rl_variants():                                                # B3 (E2, the variants of 4.4)
+        arm = v.split("-lineup-")[0]
+        axes = rl_axes()[arm] if not v.endswith("-lockj3") else rl_axes()[arm][:2] + rl_axes()[arm][3:]
+        pack = f"lineup-{v.replace('-lineup-', '-')}"
+        yield f"e2-{v}", lambda v=v, arm=arm, axes=axes, pack=pack: (render_arm(v), register.register_new(
+            v, "E2", pack, "image", {"L1": ["robot_levels", f"{v.replace('-', '_')}_L1"]},
+            {"robot": rl_names()[arm], "kinematics": axes, "lab": "render (MuJoCo Menagerie)",
+             "sim_real": "render", "source_resolution": "256x256",
+             "provenance": f"rendered, MuJoCo Menagerie, variant {v} (render_lineup.py); pack yaml ProprioTransfer/{pack}"},
+            notes=f"the line-up, variant {v}"))
 
 
 TWINS = ["panda", "so101-side", "koch-laptop", "aloha-high"]   # 4.5
@@ -72,6 +82,11 @@ LINEUP = ["panda", "fr3", "ur5e", "xarm7", "lite6", "iiwa", "gen3", "sawyer", "s
 def rl_names():
     import render_lineup
     return render_lineup.NAMES
+
+
+def rl_variants():
+    import render_lineup
+    return list(render_lineup.VARIANTS)
 
 
 def rl_axes():
@@ -141,13 +156,13 @@ def commit_bp(message):
     git("push", "origin", "main")
 
 
-def main(only=None):
+def main(only=None, prefix=""):
     done_dir = WORK / "cpu_done"
     done_dir.mkdir(parents=True, exist_ok=True)
     n = 0
     for step, fn in steps():
         mark = done_dir / f"{step}.done"
-        if mark.exists():
+        if mark.exists() or not step.startswith(prefix):
             continue
         start = now()
         print(f"[{start}] {step}", flush=True)
@@ -161,4 +176,5 @@ def main(only=None):
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[2]) if len(sys.argv) > 2 and sys.argv[1] == "--only" else None)
+    flag, value = (sys.argv[1], sys.argv[2]) if len(sys.argv) > 2 else (None, None)
+    main(int(value) if flag == "--only" else None, value if flag == "--prefix" else "")

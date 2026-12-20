@@ -344,3 +344,26 @@ def test_b2_packs_and_sharp():
     s = te.blur_sigma(sharp, te.sharpness(soft))
     assert 1.0 <= s <= 2.5
     assert te.blur_sigma(soft, te.sharpness(sharp)) == 0.0
+
+
+def test_lineup_variants():
+    import os
+    os.environ.setdefault("MUJOCO_GL", "egl")
+    import mujoco
+    import render_lineup as rl
+    assert len(rl.VARIANTS) == 8
+    spec = lambda a: mujoco.MjSpec.from_file(str(rl.MENAGERIE / rl.ARMS[a]))  # noqa: E731
+    assert rl.materials_by_use(spec("ur5e"))[0] != "black"
+    s = spec("panda")
+    rl.lock("joint3")(s)
+    assert len(rl.arm_joints(s.compile())) == 6
+    for f, longer in ((0.8, False), (1.25, True)):
+        s0, s1 = spec("panda"), spec("panda")
+        rl.links(f)(s1)
+        m0, m1 = s0.compile(), s1.compile()
+        j = rl.arm_joints(m0)
+        lo, hi = rl.limits(m0, j)
+        assert (rl.reach(m1, j, lo, hi, n=200) > rl.reach(m0, j, lo, hi, n=200)) == longer
+    s = spec("iiwa")
+    rl.all_grey(s)
+    assert all(list(g.rgba) == rl.ARM_GREY for g in s.geoms if g.contype == 0)
