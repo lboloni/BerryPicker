@@ -1796,3 +1796,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, ur5_asu_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E2: the line-up, variant panda-lineup-grey
+  panda-lineup-grey:
+    pack: ProprioTransfer/lineup-panda-grey
+    camera: image
+    levels:
+      L1: [robot_levels, panda_lineup_grey_L1]
