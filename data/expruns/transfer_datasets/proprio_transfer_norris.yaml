@@ -1922,3 +1922,12 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, xarm7_utokyo_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: al5d-real B2: toward so101-side
+  al5d-real-t-sharp-for-so101-side:
+    pack: ProprioTransfer/al5d-real-t-sharp-for-so101-side
+    camera: dev2
+    levels:
+      L0: [robot_levels, al5d_real_L0]
+      L1: [robot_levels, al5d_real_L1]
+      L2: [robot_levels, al5d_real_L2]
+      L3: [robot_levels, al5d_real_L3]
