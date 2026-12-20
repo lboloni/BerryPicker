@@ -13,6 +13,9 @@ target's (transform_pack.write_pack).
 - meanstd: per channel, the pooled mean and standard deviation of the target's training frames mapped to the
   source's;
 - grey: greyscale, three equal channels; clahe: CLAHE on the lightness (clip 2.0, 8 x 8 tiles);
+- sharp: the variance of the Laplacian of the grey training frames (their mean) of both; when the target is the
+  sharper, a Gaussian blur of the target with the sigma that brings it to the source's; when the source is the
+  sharper, the target is left as it is (only the target is changed at test time; recorded in the pack);
 - seg: the target's segmented pack (the robot on white);
 - combo: seg (where it applies), then reframe, then hist.
 "Training frames": every 5th frame of the demonstrations of the training groups (the first 80 % by sorted name).
@@ -39,6 +42,8 @@ PAIRS = [("al5d-sim2-close", "al5d-real", "vgg19"), ("franka-toto", "panda", "ft
          ("cobotta-lsmo", "panda", "vgg19"), ("franka-taco", "so101-side", "vit"), ("so101-side", "al5d-real", "vgg19"),
          ("cobotta-lsmo", "al5d-real", "vgg19"), ("al5d-real", "ur5-asu", "vit"),
          ("al5d-sim2-close", "so101-side", "vgg19"), ("ur5-asu", "so101-side", "vit")]
+# section 4.3, pairs 13 and 14 (tier B2), with the kind the store chose for them on the selection split in A6
+PAIRS_B2 = [("panda-twinbg", "panda", "vgg19"), ("so101-side-twinbg", "so101-side", "vit")]
 SEG_PAIRS = [1, 8]                     # the pairs where seg applies (both configurations have segmented packs)
 N_BOX = 50
 
@@ -162,6 +167,22 @@ def clahe(img):
     return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
 
 
+def sharpness(frames):
+    """the mean variance of the Laplacian of the grey frames"""
+    return float(np.mean([cv2.Laplacian(cv2.cvtColor(f, cv2.COLOR_BGR2GRAY), cv2.CV_64F).var() for f in frames]))
+
+
+def blur_sigma(frames, goal, sigmas=np.arange(0.25, 8.01, 0.25)):
+    """the smallest sigma of the Gaussian blur that brings the sharpness of the frames down to the goal (0 if they
+    are not sharper)"""
+    if sharpness(frames) <= goal:
+        return 0.0
+    for s in sigmas:
+        if sharpness([cv2.GaussianBlur(f, (0, 0), s) for f in frames]) <= goal:
+            return float(s)
+    return float(sigmas[-1])
+
+
 def make(target, technique, source):
     info = {"technique": {"code": technique, "toward": source}}
     steps = ["seg", "reframe", "hist"] if technique == "combo" else [technique]
@@ -185,6 +206,12 @@ def make(target, technique, source):
         ops.append(lambda img, k, d: np.clip((img - mt) / st * ss + ms, 0, 255).astype(np.uint8))
     if "grey" in steps:
         ops.append(lambda img, k, d: grey(img))
+    if "sharp" in steps:
+        ft, fs = training_frames(target), training_frames(source)
+        sigma = blur_sigma(ft[::10], sharpness(fs[::10]))
+        info["technique"]["sharp"] = {"target": sharpness(ft[::10]), "source": sharpness(fs[::10]), "sigma": sigma}
+        if sigma > 0:
+            ops.append(lambda img, k, d: cv2.GaussianBlur(img, (0, 0), sigma))
     if "clahe" in steps:
         ops.append(lambda img, k, d: clahe(img))
     camera = tp.config(target)["camera"]
@@ -210,6 +237,14 @@ def a4_packs():
     for i, (s, t, kind) in enumerate(PAIRS, 1):
         for tech in ["reframe", "hist", "grey", "combo"] + (["seg"] if i in SEG_PAIRS else []):
             out.append((s, t, tech, kind))
+    return out
+
+
+def b2_packs():
+    """section 6.2, B2: pairs 1-12 x meanstd, clahe, sharp; pairs 13-14 x the 7 techniques (seg does not apply)"""
+    out = [(s, t, tech, kind) for s, t, kind in PAIRS for tech in ["meanstd", "clahe", "sharp"]]
+    out += [(s, t, tech, kind) for s, t, kind in PAIRS_B2
+            for tech in ["reframe", "hist", "meanstd", "grey", "clahe", "sharp", "combo"]]
     return out
 
 

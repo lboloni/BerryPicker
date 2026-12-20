@@ -328,3 +328,19 @@ def test_pass_b_packs_and_pairs():
     assert len(related["so101-c2"]) == 6 and "so101-c2" not in related["so101-c2"]
     assert related["droid-iprl-ext1"] == ["panda", "droid-autolab-ext1", "droid-autolab-ext2", "droid-tri-ext1",
                                           "droid-tri-ext2", "droid-iprl-ext2"]
+
+
+def test_b2_packs_and_sharp():
+    import cv2
+    import numpy as np
+    import techniques as te
+    packs = te.b2_packs()
+    assert len(packs) == 50 and not {p[2] for p in packs} & {"seg"}
+    assert ("panda-twinbg", "panda", "combo", "vgg19") in packs
+    rng = np.random.default_rng(0)
+    sharp = rng.integers(0, 256, (3, 64, 64, 3)).astype(np.uint8)
+    soft = np.stack([cv2.GaussianBlur(f, (0, 0), 2.0) for f in sharp])
+    assert te.sharpness(sharp) > te.sharpness(soft)
+    s = te.blur_sigma(sharp, te.sharpness(soft))
+    assert 1.0 <= s <= 2.5
+    assert te.blur_sigma(soft, te.sharpness(sharp)) == 0.0

@@ -5,7 +5,7 @@ after a restart. A pack left as .partial is moved to _bad_<n> and made again (tr
 After each step that registered a pack, the datasets yaml of BerryPicker is committed and pushed (pull first); the
 store rows that register.py appended are committed by the driver with its next commit.
 
-The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 8 twins and the imports panda-synth-photo, aloha-sim (E3, 4.5); the 11 arms of the line-up (E2, 4.4); the DREAM real cameras (E4, 4.6); panda-synth-dr (pass B).
+The steps so far: the 93 packs of E1 (4.2), in the order of 4.2; the 8 second splits of E0 (4.7); the 50 packs of A4 (E5 at test time, 4.3); the 8 twins and the imports panda-synth-photo, aloha-sim (E3, 4.5); the 11 arms of the line-up (E2, 4.4); the DREAM real cameras (E4, 4.6); panda-synth-dr (pass B); the 50 packs of B2 (E5 at test time, 4.3).
 
 usage: python cpu_track.py [--only N]"""
 import datetime
@@ -59,6 +59,10 @@ def steps():
             notes=f"the line-up, {arm}"))
     yield from imports(["panda-azure", "panda-kinect", "panda-orb"])      # A8 (E4, 4.6)
     yield from imports(["panda-synth-dr"])                                # pass B (E3, 4.5)
+    for s, t, tech, _ in techniques.b2_packs():                           # B2 (E5 at test time, 4.3)
+        n = techniques.name(t, tech, s)
+        yield f"e5-{n}", lambda s=s, t=t, tech=tech, n=n: (
+            techniques.make(t, tech, s), register.register(n, t, "E5", tech, "", notes=f"B2: toward {s}"))
 
 
 TWINS = ["panda", "so101-side", "koch-laptop", "aloha-high"]   # 4.5
