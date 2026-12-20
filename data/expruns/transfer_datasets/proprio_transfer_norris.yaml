@@ -1988,3 +1988,9 @@ configs:
     camera: side
     levels:
       L1: [robot_levels, so101_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: so101-side B2: toward al5d-sim2-close
+  so101-side-t-sharp-for-al5d-sim2-close:
+    pack: ProprioTransfer/so101-side-t-sharp-for-al5d-sim2-close
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
