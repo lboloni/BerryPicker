@@ -1826,3 +1826,9 @@ configs:
     camera: image
     levels:
       L1: [robot_levels, iiwa_lineup_grey_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda B2: toward xarm7-ucsd
+  panda-t-meanstd-for-xarm7-ucsd:
+    pack: ProprioTransfer/panda-t-meanstd-for-xarm7-ucsd
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
