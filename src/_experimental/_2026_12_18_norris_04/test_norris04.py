@@ -408,3 +408,22 @@ def test_register_lock_gives_distinct_ids(tmp_path):
     [p.join() for p in procs]
     ids = path.read_text().split()
     assert len(ids) == 4 and len(set(ids)) == 4
+
+
+def test_b8_pairs_13_14():
+    import pandas as pd
+    import make_a10
+    import select_a10
+    import techniques
+    s, t, kind = techniques.PAIRS_B2[0]
+    rows = [dict(configuration=t, split="selection", regressor="mlp", method=f"transfer-{kind}-from-{s}", rmse=0.10)]
+    for tech, e in [("hist", 0.08), ("grey", 0.09), ("combo", 0.12)]:
+        rows.append(dict(configuration=techniques.name(t, tech, s), split="selection", regressor="mlp",
+                         method=f"transfer-{kind}-from-{s}", rmse=e))
+    c = select_a10.choose_b2(pd.DataFrame(rows))
+    assert list(c) == [13, 14] and c[13]["best"] == "hist" and c[13]["second"] == "grey" and c[14]["best"] is None
+    a10 = {1: {"source": "a", "target": "b", "kind": "vgg19", "gains": {"hist": 0.1, "grey": 0.2}}}
+    packs = make_a10.source_packs("B8", a10, c)
+    assert [(p[0], p[3]) for p in packs] == [(1, "hist"), (13, "hist"), (13, "grey")]
+    assert packs[1][5] == techniques.name(s, "hist", t)
+    assert [p[0] for p in make_a10.source_packs("A10", a10, c)] == [1]
