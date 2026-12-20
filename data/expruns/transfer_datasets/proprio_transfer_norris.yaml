@@ -1777,3 +1777,10 @@ configs:
     levels:
       L1: [robot_levels, ur5_L1]
       L3: [robot_levels, ur5_L3]
+  # PLAN-Norris-2026-12-18-Weekend, E5: ur5 B2: toward ur5-asu
+  ur5-t-sharp-for-ur5-asu:
+    pack: ProprioTransfer/ur5-t-sharp-for-ur5-asu
+    camera: image
+    levels:
+      L1: [robot_levels, ur5_L1]
+      L3: [robot_levels, ur5_L3]
