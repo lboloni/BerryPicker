@@ -2066,3 +2066,9 @@ configs:
     camera: side
     levels:
       L1: [robot_levels, so101_L1]
+  # PLAN-Norris-2026-12-18-Weekend, E5: so101-side B2: toward so101-side-twinbg
+  so101-side-t-meanstd-for-so101-side-twinbg:
+    pack: ProprioTransfer/so101-side-t-meanstd-for-so101-side-twinbg
+    camera: side
+    levels:
+      L1: [robot_levels, so101_L1]
