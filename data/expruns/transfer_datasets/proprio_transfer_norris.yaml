@@ -1751,3 +1751,9 @@ configs:
     camera: dev000
     levels:
       L1: [robot_franka, panda]
+  # PLAN-Norris-2026-12-18-Weekend, E5: panda B2: toward franka-toto
+  panda-t-sharp-for-franka-toto:
+    pack: ProprioTransfer/panda-t-sharp-for-franka-toto
+    camera: dev000
+    levels:
+      L1: [robot_franka, panda]
