@@ -427,3 +427,18 @@ def test_b8_pairs_13_14():
     assert [(p[0], p[3]) for p in packs] == [(1, "hist"), (13, "hist"), (13, "grey")]
     assert packs[1][5] == techniques.name(s, "hist", t)
     assert [p[0] for p in make_a10.source_packs("A10", a10, c)] == [1]
+
+
+def test_export_predictions():
+    import pandas as pd
+    import torch
+    import export_predictions as ep
+    assert ep.run_names("control-vgg19-from-a", "b")[2] == "selfvp_control_vgg19_a_to_b_L1_s2"
+    assert ep.run_names("R1-vit", "b")[0] == "selfvp_r1-vit_b_L1_s0"
+    p = pd.DataFrame(dict(method=["control-vgg19-from-a", "transfer-vit-from-c"], target=["b", "b"],
+                          generic=["R1-vit", "R1-vit"]))
+    assert ep.needed(p) == {"b": {"control-vgg19-from-a", "transfer-vit-from-c", "R1-vit"}}
+    d = {"y": torch.zeros(4, 2), "demo_index": torch.tensor([0, 0, 1, 1]), "frame_index": torch.tensor([0, 1, 0, 1]),
+         "pred": {f"{k}|mlp": torch.ones(4, 2) for k in ep.KS}}
+    rows = ep.frame_rows(d, "r", "m", 1)
+    assert len(rows) == 8 and list(rows.joint[:2]) == [0, 1] and rows.pred_all.eq(1).all() and rows.seed.eq(1).all()
