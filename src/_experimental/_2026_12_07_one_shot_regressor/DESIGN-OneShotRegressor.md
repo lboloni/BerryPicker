@@ -2,7 +2,7 @@
 
 ## Status and purpose
 
-**Design only, nothing implemented** (2026-12-07). The idea comes from the whiteboard discussion of Levente Tamás, Robi Konjevic and Lotzi on 2026-12-07 (transcribed in Lotzi-ActivityReports, `Projects/1-Working/2027-01-01-PAPER-RAS-ProprioTransfer/ProprioTransfer-Whiteboard-2026-12-07.md`, "Project 2").
+**Design only, nothing implemented** (2026-12-07). The idea comes from the whiteboard discussion of Levente Tamás, Robi Konjevic and Lotzi on 2026-12-07 (transcribed in Lotzi-Projects, `Projects/1-Working/2027-01-01-PAPER-RAS-ProprioTransfer/ProprioTransfer-Whiteboard-2026-12-07.md`, "Project 2").
 
 The question: given a latent encoder `E` and a proprioception regressor `R_F` trained on one robot (the Franka), and **one picture of a different robot X**, can we create a working regressor `R_X` for X?
 

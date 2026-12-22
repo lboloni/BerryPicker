@@ -97,7 +97,7 @@ BerryPicker demonstration(s)
 
 The method repositories are external checkouts, like `ExpRunFlow`; their code is not vendored into BerryPicker. Their
 paths, the Python of their environments, their checkpoint directories and the machine-specific driver arguments are in
-the machine settings (`Lotzi-ActivityReports/Projects/2-Continuous/CODE-BerryPicker/settings/settings-<machine>.yaml`),
+the machine settings (`Lotzi-Projects/Projects/2-Continuous/CODE-BerryPicker/settings/settings-<machine>.yaml`),
 under `external_proprioception`, next to the directories of the source sequences. `src/install/settings-sample.yaml`
 has a commented template:
 
