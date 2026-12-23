@@ -1,6 +1,6 @@
 # DESIGN: the WidowX 250s robot
 
-**Status (2026-12-23):** everything in this document is implemented. What is planned, and the checks that are still open, are in `PLAN-WIDOWX.md`. The start and the soft stop are tested on the real robot (2026-11-27); the automove and the gamepad only in Gazebo.
+**Status (2026-12-23):** everything in this document is implemented. What is planned, and the checks that are still open, are in `PLAN-WIDOWX.md`. The start and the soft stop are tested on the real robot (2026-11-27); the automove, the gamepad and the safe area only in Gazebo.
 
 **How to stop the robot**: through the ready pose to the rest joints, then a soft torque off; see the decision at the end of §10.6.
 
@@ -58,9 +58,9 @@ Condition 2 belongs to a motion that is about to be executed. For `can_reach` wi
 The gamepad controller calls `can_reach(candidate, check_speed=True)`. Without the speed check a step could pass `can_reach` and then raise in `move`, which ended the collection; this happened near full stretch, where 1 cm needs a large elbow movement, and when the roll passed ±180° (2026-12-23, Gazebo).
 
 - When the full step is refused, it tries a half and a quarter step. Near full stretch only these are slow enough; without them the arm could not move back.
-- When all are refused, the step is skipped: the target stays, the gamepad rumbles on every refused tick, and the terminal shows `NOT REACHABLE, step skipped: ...` once, then `OK` when a step is accepted again. `last_target_rejected` and `rejected_target_count` are in the telemetry.
+- When all are refused, the step is skipped: the target stays, the gamepad rumbles on every refused tick, and the terminal shows `NOT REACHABLE: ...` once, then `OK` when a step is accepted again (the signals are configurable, §11). `last_target_rejected` and `rejected_target_count` are in the telemetry.
 - The home button asks for the whole way in one step, so it works only close to the starting pose.
-- The edge of `POSE_MIN`/`POSE_MAX` clamps the target without a signal.
+- The edge of `POSE_MIN`/`POSE_MAX` clamps the target without a signal; the safe area (§11) is normally smaller and does signal.
 
 Tested in Gazebo with a scripted gamepad: full stretch and back, roll past ±180°, a large yaw, and the home button from far away, with no stop of the collection.
 
@@ -260,3 +260,62 @@ Open after these runs, answered below: whether `Goal_PWM` limits the output in p
 4. torque off for all motors; `Goal_PWM` back to `pwm_max`.
 
 Keep these settings (`torque_off_ramp_time: 2.0`, `pwm_ramp_start: 90`, the five `pwm_ramp_motors`) in both `robot_widowx` exp/runs, and do not stop the real robot by switching off the torque, killing `xs_sdk`, or with Interbotix's `go_to_sleep_pose` (the arm drops onto the cradle with a knock). Lowering `pwm_ramp_start` to about 45 would spread the sinking further, but is not needed.
+
+## 11. Safe area: a wrapper around the robot controller, with feedback
+
+### 11.1 Goal
+
+Whatever controls the robot, the end effector stays inside a safe area. A command that leaves it is not executed, and the person at the robot gets a configurable signal. The safe area describes the surroundings of the robot (table, cameras). It is independent of the workspace of an automove, which describes a task and is limited by the safe area. `POSE_MIN` / `POSE_MAX` are only the representable range, also used to normalize poses.
+
+### 11.2 Three parts
+
+```
+control tool -> SafeAreaController -> PositionController -> Interbotix
+     |                 |
+     +--> Feedback <---+      (rumble, beep, print)
+```
+
+| Part | Code | Configured in |
+|---|---|---|
+| Safe area: is this pose allowed? | `SafeBox` in `robot/safe_area.py`; another shape is another class with `violation(pose)` | `safe_area` of the robot exp/run, in the machine settings |
+| Wrapper: what happens to a command? | `SafeAreaController` in `robot/safe_area.py` | - |
+| Feedback: how is the person told? | `Feedback` in `remote_control/feedback.py` | `feedback` of the exp/run of the control tool |
+
+- `can_reach` is a question: False outside, no signal, the cause in `reject_reason`.
+- `move` is a command: outside, the robot keeps its last safe position, the gripper action is still executed, and the feedback signals. `WidowXParticipant` records the executed pose, not the refused one.
+- `move_joint_positions` and `move_cartesian` raise, since they are not checked.
+- The start and the stop run inside the wrapped controller and are not checked: the sleep pose is outside the area. The default pose must be inside, checked when the wrapper is created.
+- `rumble` repeats on every refused tick; `beep` (the terminal bell) and `print` come once, and `print` shows `OK` when the commands are accepted again.
+
+`WidowXParticipant` creates the wrapper when `safe_area` is set, and prints a warning when it is null. The gamepad participant attaches the feedback.
+
+### 11.3 How the tools use it
+
+- **Gamepad**: asks `can_reach` first, with the full, half and quarter steps, so its target never leaves the area; the edge and an unreachable pose give the same rumble with a different text.
+- **Automove**: `can_reach` is False outside, so it samples only waypoints inside; without a common part it stops with its "could not sample" error.
+- **Any other tool** is protected by `move`, without code of its own.
+
+### 11.4 Configuration
+
+```yaml
+# robot exp/run, in the _sysdep file of the machine; m, frame of the robot base
+safe_area:
+  type: box
+  x: [0.20, 0.40]
+  y: [-0.17, 0.17]
+  z: [0.10, 0.34]
+
+# exp/run of the gamepad
+feedback: [rumble, print]
+```
+
+### 11.5 Limits
+
+- Only the position of the end effector is checked: not the fingertips of a tilted gripper, the elbow, the cameras, or the arm against itself.
+- The real arm sags about 1 cm. The automove steps from the measured pose, so a waypoint within about 1 cm of the edge can end its episode with an error.
+- A diagonal step at the edge is refused as a whole; the arm does not slide along the edge.
+- Notebooks that create a `PositionController` themselves (`Verify_Robot_WidowX.ipynb`, `Run_BehaviorCloning.ipynb`) are not protected.
+
+### 11.6 Tests
+
+Unit tests in `test/robot/test_safe_area.py`. Gazebo (2026-12-23, glassy, the box of §11.4): a scripted gamepad pushed against each of the six sides and back, the measured end effector stayed within x 0.202..0.400, y ±0.168, z 0.101..0.339; an automove with a workspace much larger than the box (x 0.10..0.55, y ±0.40, z 0..0.50) completed 5 waypoints inside it. Not tested on the real robot.

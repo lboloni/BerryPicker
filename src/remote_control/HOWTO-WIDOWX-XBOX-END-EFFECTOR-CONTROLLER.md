@@ -118,10 +118,15 @@ collection. Full robot, camera, and simulator startup instructions are in
 Before sending a changed pose to the robot, the controller:
 
 1. Limits every Cartesian component to the configured WidowX pose range.
-2. Asks the robot controller to perform an inverse-kinematics reachability
-   check.
-3. Retains the preceding target if the candidate is unreachable.
-4. Increments <code>rejected_target_count</code> for rejected targets.
+2. Asks the robot controller whether the pose is inside the safe area, reachable,
+   and slow enough for the joints; if not, tries a half and a quarter step.
+3. Retains the preceding target if all of them are refused.
+4. Increments <code>rejected_target_count</code> and signals the refused step as set
+   in <code>feedback</code> (any of <code>rumble</code>, <code>beep</code>,
+   <code>print</code>).
+
+The safe area is described in [DESIGN-WIDOWX.md](../robot/widowx/DESIGN-WIDOWX.md),
+section 11.
 
 LB and RB issue one-shot gripper commands. Holding both simultaneously raises
 an exception. If both presses accumulated between collection polls, the

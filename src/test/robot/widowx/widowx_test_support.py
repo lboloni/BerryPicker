@@ -11,6 +11,7 @@ def robot_exp():
         "startup_pose": "hold",
         "shutdown_pose": "hold",
         "moving_time": 0.1,
+        "safe_area": None,
         "accel_time": 0.05,
         "READY_JOINTS": [0.0, -0.4, 1.09, 0.0, -0.7, 0.0],
         "transition_time": 3.0,

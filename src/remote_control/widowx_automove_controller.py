@@ -20,8 +20,8 @@ class WidowXAutoMoveController:
         self.exp = exp
         self.robot_controller = robot_controller
         # the pose and command classes of the robot, WidowX or WidowX AI
-        self.Pose = type(robot_controller).POSE
-        self.Command = type(robot_controller).COMMAND
+        self.Pose = robot_controller.POSE
+        self.Command = robot_controller.COMMAND
         self.automove_type = exp["automove_type"]
         runtime = getattr(Config._instance, "runtime", {})
         self.random_seed = runtime.get("automove_random_seed", exp["random_seed"])

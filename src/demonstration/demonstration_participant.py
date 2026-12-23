@@ -9,6 +9,7 @@ import math
 
 from exp_run_config import Config
 from robot.al5d import PositionController, SimulatedPositionController
+from robot.safe_area import SafeAreaController, create_safe_area
 from robot.widowx import (
     PositionController as WidowXPositionController,
     SimulatedPositionController as SimulatedWidowXPositionController,
@@ -114,20 +115,25 @@ class WidowXParticipant(DemonstrationParticipant):
             if simulated
             else WidowXPositionController(exp)
         )
+        if exp["safe_area"]:
+            self.controller = SafeAreaController(
+                self.controller, create_safe_area(exp["safe_area"]))
+        else:
+            print(f"WARNING: no safe_area is configured for {name}")
         self.command_name = spec["command"]
         self.target = WidowXCommand(WidowXPose(exp))
 
     def start(self, context):
         self.controller.start_robot()
-        self.target = type(self.controller).COMMAND(self.controller.get_target())
+        self.target = self.controller.COMMAND(self.controller.get_target())
 
     def update(self, context, dt):
         if self.command_name not in context.commands:
             return
         command = context.commands[self.command_name]
-        if isinstance(command, type(self.controller).POSE):
-            command = type(self.controller).COMMAND(command)
-        if not isinstance(command, type(self.controller).COMMAND):
+        if isinstance(command, self.controller.POSE):
+            command = self.controller.COMMAND(command)
+        if not isinstance(command, self.controller.COMMAND):
             raise TypeError(
                 f"WidowX participant {self.name} received an invalid command"
             )
@@ -137,6 +143,9 @@ class WidowXParticipant(DemonstrationParticipant):
             moving_time=self.spec.get("moving_time", self.exp.get("moving_time")),
             blocking=self.spec.get("blocking", False),
         )
+        if isinstance(self.controller, SafeAreaController):
+            # record what was executed: a refused command keeps the last target
+            self.target.pose = self.controller.get_target()
 
     def sample(self, context):
         return DemonstrationSample(
@@ -451,6 +460,10 @@ class WidowXXboxEndEffectorLeaderParticipant(DemonstrationParticipant):
             self.resource.__exit__(None, None, None)
             self.resource = None
             raise RuntimeError("Unable to acquire configured XBox controller")
+        from remote_control.feedback import Feedback
+
+        self.controller.feedback = Feedback(self.exp["feedback"], self.joystick)
+        self.target_robot.controller.feedback = self.controller.feedback
 
     def update(self, context, dt):
         if not self.joystick.connected:

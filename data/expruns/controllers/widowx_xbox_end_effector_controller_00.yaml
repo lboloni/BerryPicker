@@ -9,6 +9,9 @@ button_grasp: r1
 max_input_dt: 0.25
 gripper_pressure: 0.5
 
+# signals for a refused step: any of rumble, beep, print
+feedback: [rumble, print]
+
 velocity:
   x: 0.10
   y: 0.10

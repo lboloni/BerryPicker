@@ -11,6 +11,7 @@ sys.path.extend([
 from remote_control.widowx_xbox_end_effector_controller import (
     WidowXXboxEndEffectorController,
 )
+from remote_control.feedback import Feedback
 from robot.widowx import SimulatedPositionController, WidowXPose
 from widowx_test_support import robot_exp
 
@@ -116,6 +117,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
         controller, robot = self.make_controller()
         robot.can_reach = lambda pose, check_speed: False
         joystick = FakeJoystick(ly=1.0)
+        controller.feedback = Feedback(["rumble"], joystick)
         command = controller.poll_controller(joystick, 0.1)
         self.assertEqual(joystick.rumbles, 1)
         self.assertAlmostEqual(command.pose["x"], 0.3)
@@ -126,6 +128,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
         controller, robot = self.make_controller()
         robot.can_reach = lambda pose, check_speed: pose["x"] < 0.36
         joystick = FakeJoystick(ly=1.0)
+        controller.feedback = Feedback(["rumble"], joystick)
         command = controller.poll_controller(joystick, 0.1)
         self.assertAlmostEqual(command.pose["x"], 0.35)
         self.assertFalse(controller.last_target_rejected)

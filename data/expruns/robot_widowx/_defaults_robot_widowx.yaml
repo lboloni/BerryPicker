@@ -1,2 +1,6 @@
 # Native Interbotix WidowX controller defaults belong in explicit runs.
 input-to-notebook: []
+# The area where the end effector may go (robot/safe_area.py); null: no protection.
+# It depends on the table, so it is set in the _sysdep files of the machine:
+# safe_area: {type: box, x: [low, high], y: [low, high], z: [low, high]}  # meters, robot base
+safe_area: null

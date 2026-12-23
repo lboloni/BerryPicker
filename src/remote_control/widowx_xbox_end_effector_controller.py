@@ -32,8 +32,8 @@ class WidowXXboxEndEffectorController:
         self.exp = exp
         self.robot_controller = robot_controller
         # the pose and command classes of the robot, WidowX or WidowX AI
-        self.Pose = type(robot_controller).POSE
-        self.Command = type(robot_controller).COMMAND
+        self.Pose = robot_controller.POSE
+        self.Command = robot_controller.COMMAND
         self.velocity = self._read_velocity(exp["velocity"])
         self.max_input_dt = self._positive_finite(
             exp.get("max_input_dt", 0.25), "max_input_dt"
@@ -53,6 +53,7 @@ class WidowXXboxEndEffectorController:
         self.synchronized = False
         self.last_target_rejected = False
         self.rejected_target_count = 0
+        self.feedback = None  # attached by the participant, which has the joystick
 
     @staticmethod
     def _positive_finite(value, name):
@@ -195,7 +196,6 @@ class WidowXXboxEndEffectorController:
                 for scale in (1.0, 0.5, 0.25)
             ]
 
-        was_rejected = self.last_target_rejected
         self.last_target_rejected = False
         if candidates[0].as_dict() != self.pos_target.as_dict():
             for candidate in candidates:
@@ -217,12 +217,14 @@ class WidowXXboxEndEffectorController:
             else:
                 self.last_target_rejected = True
                 self.rejected_target_count += 1
-                joystick.rumble(milliseconds=200)
-        if self.last_target_rejected and not was_rejected:
-            print("NOT REACHABLE, step skipped:",
-                  " ".join(f"{k} {v:.2f}" for k, v in candidate.as_dict().items()), flush=True)
-        elif was_rejected and not self.last_target_rejected:
-            print("OK", flush=True)
+        if self.feedback:
+            if self.last_target_rejected:
+                # reject_reason is set by the safe area, see robot/safe_area.py
+                self.feedback.signal(
+                    getattr(self.robot_controller, "reject_reason", None) or "NOT REACHABLE: "
+                    + " ".join(f"{k} {v:.2f}" for k, v in candidate.as_dict().items()))
+            else:
+                self.feedback.clear()
 
         pressure = self.gripper_pressure if gripper_action != "hold" else None
         self.last_command = self.Command(
