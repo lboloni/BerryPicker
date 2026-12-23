@@ -9,6 +9,10 @@
 - Line endings are LF everywhere (`.gitattributes`: `* text=auto eol=lf`). The files that had CRLF or mixed endings were converted on 2026-11-03. If a file still has CRLF (e.g. a new file written on Windows), convert it to LF instead of preserving the CRLF.
 - When asked to design or propose a fix, produce a design only — do not change existing code unless explicitly told to implement it. When implementing, make the smallest possible change and follow the surrounding code's existing style.
 
+## Git
+
+Commit directly on `main`; do not create new branches unless explicitly asked.
+
 ## Config / exp_run_config bootstrap
 The codebase is driven by the `Config` singleton of the ExpRunFlow library (`exprunflow.exp_run_config`, installed editable from the `ExpRunFlow` checkout next to BerryPicker). `src/exp_run_config.py` and `src/flow.py` are thin shims that re-export the library and set the BerryPicker values `Config.PROJECTNAME`, `Config.SRC_ROOT` and `Config.KERNEL_NAME`; code keeps importing `from exp_run_config import Config` and `from flow import ...`. The torch device (`Config().runtime["device"]`) and `exprunflow.reproducibility` also come from the library.
 - Every entry point sets `Config.PROJECTNAME = "BerryPicker"` before first use (now redundant with the shim, but harmless).
