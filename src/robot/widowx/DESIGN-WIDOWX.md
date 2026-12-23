@@ -1,10 +1,10 @@
 # DESIGN: the WidowX 250s robot
 
-**Status (2026-11-27):** §5, §6, §9 and §10 implemented; tested in Gazebo on glassy; start and stop, with the soft stop of §10, tested on the real robot (§7, step 7); the automove episode on the real robot is open. §11 (safe area) is a proposal.
+**Status (2026-12-23):** everything in this document is implemented. What is planned, and the checks that are still open, are in `PLAN-WIDOWX.md`. The start and the soft stop are tested on the real robot (2026-11-27); the automove and the gamepad only in Gazebo.
 
 **How to stop the robot**: through the ready pose to the rest joints, then a soft torque off; see the decision at the end of §10.6.
 
-This document describes the driver of the Interbotix **WidowX 250s** (`robot/widowx`, ROS 2 Humble, Interbotix SDK, Gazebo Classic), and the changes planned for it. The installation is in `INSTALL-WIDOWX.md`. The WidowX AI (`robot/wxai`, Trossen, MuJoCo) is a different robot with its own driver.
+This document describes the driver of the Interbotix **WidowX 250s** (`robot/widowx`, ROS 2 Humble, Interbotix SDK, Gazebo Classic) as it is implemented. The installation is in `INSTALL-WIDOWX.md`. The WidowX AI (`robot/wxai`, Trossen, MuJoCo) is a different robot with its own driver.
 
 ## 1. Components
 
@@ -27,7 +27,7 @@ The exp/runs are in `data/expruns/robot_widowx/`:
 - `position_controller_wx250s_00`: the real robot (`interbotix_robot_name: wx250s`, the `xs_sdk` driver).
 - `position_controller_gazebo_wx250s_00`: Gazebo (`interbotix_robot_name: wx250s_sdk`, the SDK simulator).
 
-Both stream commands at 10 Hz: `moving_time: 0.1`, `accel_time: 0.05`. `startup_pose: hold` leaves the arm where it is at the start, `shutdown_pose: sleep` is meant to park it at the end (but see §6.1). The task-space limits `POSE_MIN`/`POSE_MAX` are only a coarse box; whether a pose can actually be reached is decided by the IK (§4).
+Both stream commands at 10 Hz: `moving_time: 0.1`, `accel_time: 0.05`. `startup_pose: ready` and `shutdown_pose: sleep` start from and return to the parked arm (§6, §10). The task-space limits `POSE_MIN`/`POSE_MAX` are only a coarse box; whether a pose can actually be reached is decided by the IK (§4).
 
 ## 3. Motion
 
@@ -40,7 +40,7 @@ The streaming controllers (the automove `remote_control/widowx_automove_controll
 `PositionController.can_reach(pose)` asks whether the arm can go to a pose. It calls `set_ee_pose_components(..., custom_guess=<current joints>, execute=False)` and returns its success flag. It is used in two ways:
 
 - **Waypoint sampling**: the automove samples random poses in its workspace and keeps the reachable ones (`generate_waypoints`), before any motion.
-- **Per-tick step check**: the automove checks every intermediate step (`next_command`), the gamepad controller every candidate step.
+- **Per-tick step check**: the automove checks every intermediate step (`next_command`), the gamepad controller every candidate step (§4.2).
 
 The automove is shared with the WidowX AI (`robot/wxai`), whose `can_reach` is a pure IK check on the MuJoCo model, with no speed condition.
 
@@ -51,9 +51,20 @@ The automove is shared with the WidowX AI (`robot/wxai`), whose `can_reach` is a
 1. every joint is within its position limits, **and**
 2. every joint can get there from the last commanded joints (`joint_commands`) within `self.moving_time` without exceeding its velocity limit: `|goal - current| / moving_time <= joint_velocity_limit`.
 
-Condition 2 belongs to a motion that is about to be executed. For `can_reach` with `execute=False` it turns the question "can the arm be at this pose" into "can the arm get there within one `moving_time`".
+Condition 2 belongs to a motion that is about to be executed. For `can_reach` with `execute=False` it turns the question "can the arm be at this pose" into "can the arm get there within one `moving_time`". `can_reach` therefore leaves it out (§5), unless it is called with `check_speed=True`: then the pose must be reachable in the next step, with a 10 % margin (`0.9 * moving_time`), because `move` solves the IK again from newer measured joints.
 
-## 5. Known issue: waypoint sampling fails with the streaming `moving_time`
+### 4.2 Infeasible steps of the gamepad
+
+The gamepad controller calls `can_reach(candidate, check_speed=True)`. Without the speed check a step could pass `can_reach` and then raise in `move`, which ended the collection; this happened near full stretch, where 1 cm needs a large elbow movement, and when the roll passed ±180° (2026-12-23, Gazebo).
+
+- When the full step is refused, it tries a half and a quarter step. Near full stretch only these are slow enough; without them the arm could not move back.
+- When all are refused, the step is skipped: the target stays, the gamepad rumbles on every refused tick, and the terminal shows `NOT REACHABLE, step skipped: ...` once, then `OK` when a step is accepted again. `last_target_rejected` and `rejected_target_count` are in the telemetry.
+- The home button asks for the whole way in one step, so it works only close to the starting pose.
+- The edge of `POSE_MIN`/`POSE_MAX` clamps the target without a signal.
+
+Tested in Gazebo with a scripted gamepad: full stretch and back, roll past ±180°, a large yaw, and the home button from far away, with no stop of the collection.
+
+## 5. Waypoint sampling with the streaming `moving_time`
 
 **Observed** (2026-11-27, glassy/lboloni, Gazebo, `automove_gazebo_widowx_gazebo_cameras`): the automove rejected all 10000 sampled waypoints, `RuntimeError: Could not sample 10 reachable WidowX waypoints in 10000 attempts`. The arm was in the sleep pose `[0, -1.8, 1.55, 0, 0.8, 0]`. The log shows IK solutions that are valid joint configurations, for instance `[-0.06, -0.31, 1.06, -0.07, -0.93, 0.05]` for x=0.31, z=0.22, pitch=-0.18, still marked unreachable.
 
@@ -63,38 +74,15 @@ Condition 2 belongs to a motion that is about to be executed. For `can_reach` wi
 
 `can_reach` checks only the joint position limits (condition 1). The speed is still checked by `move`, which runs the same Interbotix check with the real `moving_time` before publishing a step. This gives `can_reach` the same meaning as in the WidowX AI driver: the pose has an IK solution within the joint limits, found from the current joints.
 
-The smallest change: during the check, set the arm's `moving_time` to infinity, which makes every speed in condition 2 zero, and restore it afterwards. `moving_time` is a public attribute of `InterbotixArmXSInterface` (set by `set_trajectory_time`); setting it directly, unlike `set_trajectory_time`, does not write the motor profile registers, so the check stays free of side effects.
+During the check, `can_reach` sets the arm's `moving_time` to infinity, which makes every speed in condition 2 zero, and restores it afterwards. `moving_time` is a public attribute of `InterbotixArmXSInterface` (set by `set_trajectory_time`); setting it directly, unlike `set_trajectory_time`, does not write the motor profile registers, so the check stays free of side effects.
 
-```python
-    def can_reach(self, pose):
-        """IK check from the current joints, against the joint position limits only.
-        Interbotix would also reject solutions that cannot be reached within one
-        moving_time; that check is left to move, so it is switched off here."""
-        if not isinstance(pose, WidowXPose):
-            raise TypeError("WidowX reachability requires a WidowXPose")
-        pose.validate(self.exp)
-        joints = self.bot.arm.get_joint_positions()
-        moving_time = self.bot.arm.moving_time
-        self.bot.arm.moving_time = float("inf")
-        started = perf_counter()
-        try:
-            solution, reachable = self.bot.arm.set_ee_pose_components(
-                **self._pose_kwargs(pose), custom_guess=joints, execute=False,
-            )
-        finally:
-            self.bot.arm.moving_time = moving_time
-        logger.info(...)  # unchanged
-        return bool(reachable)
-```
-
-**Consequence for the per-tick checks**: a step that has an IK solution but would need a jump (for instance to another IK branch near a singularity) is now accepted by `can_reach`, and then rejected by `move` with `ValueError`, which ends the collection. With 0.1 s steps from the current joints this should be rare; previously the gamepad controller silently dropped such a step. If it happens in practice, the gamepad controller can catch it, but that is not part of this fix.
-
+**Consequence for the per-tick checks**: a step that has an IK solution but would need a jump (for instance to another IK branch near a singularity) is accepted by `can_reach`, and then rejected by `move` with `ValueError`, which ends the collection. For the automove this is still so; the gamepad controller checks the speed as well (§4.2).
 
 ## 6. Start and stop through the ready pose
 
 ### 6.1 Problem
 
-The sleep pose (joints `[0, -1.8, 1.55, 0, 0.8, 0]`, gripper at x=0.12, z=0.08) is folded down on the rest, far outside the workspace of the demonstrations. Starting from it is a general problem, not only for the waypoint sampling of §5:
+This section describes the behavior before the ready pose was introduced. The sleep pose (joints `[0, -1.8, 1.55, 0, 0.8, 0]`, gripper at x=0.12, z=0.08) is folded down on the rest, far outside the workspace of the demonstrations. Starting from it is a general problem, not only for the waypoint sampling of §5:
 
 - the first streamed segment interpolates in task space from the sleep pose to the first target; the intermediate poses pass close to the base and may have no IK solution;
 - every move from it is far more than one `moving_time` (0.1 s) of motion, so Interbotix rejects it (§4.1);
@@ -120,63 +108,18 @@ A **ready pose**, in the middle of the workspace, between the sleep pose and the
 **Stop** (`shutdown_pose: sleep`):
 
 1. Transition to `READY_JOINTS`, stabilize. From the last pose of a demonstration (inside the workspace) this is a short move.
-2. Transition to the sleep joints, stabilize.
-3. Torque off for all motors (`robot_torque_enable("group", "all", False)`): the arm rests on its cradle. The `xs_sdk` driver keeps running; the next start switches the torque on again (step 2 of Start).
+2. Transition to the joints where the arm rested at the start (§10.2), stabilize.
+3. Soft torque off for all motors (§10.3): the arm rests on its cradle. The `xs_sdk` driver keeps running; the next start switches the torque on again (step 2 of Start).
 
 The transitions happen in `WidowXParticipant.start` / `stop`, which the recorder calls before the first and after the last tick (`DemonstrationRecorder.run`), so they are not part of the recorded demonstration: every demonstration starts at the ready pose.
 
 **Waypoint sampling before the start**: the automove samples its waypoints in `bind`, before `start_robot`, with the arm still in the sleep pose. Before the start, `can_reach` seeds the IK with `READY_JOINTS` instead of the measured joints, since the arm will move from there (the WidowX AI `can_reach` uses its `SLEEP_JOINTS` before the start in the same way). The fix of §5 is still needed: before the start Interbotix's `joint_commands` are the sleep joints, so the speed check would still reject every sample.
 
-### 6.3 Code sketch (`position_controller.py`)
+### 6.3 Implementation
 
-```python
-    def _transition(self, joints):
-        """Joint-space move with the transition time, then wait until the joints settle."""
-        self.bot.arm.set_trajectory_time(
-            moving_time=self.exp["transition_time"], accel_time=self.exp["transition_time"] / 4)
-        if not self.bot.arm.set_joint_positions(joints, blocking=True):
-            raise ValueError(f"Interbotix rejected the WidowX transition to {joints}")
-        deadline = monotonic() + self.exp["settle_timeout"]
-        while not self._at_joints(joints):
-            if monotonic() > deadline:
-                raise RuntimeError(f"WidowX did not settle at {joints}")
-            sleep(0.05)
-        self.bot.arm.set_trajectory_time(
-            moving_time=self.exp["moving_time"], accel_time=self.exp["accel_time"])
+In `position_controller.py`: `_transition` (the joint-space move and the wait until the joints settle), `_at_joints`, the `ready` branch of `start_robot`, and `go_sleep` / `go_home`, which use `_transition`. The options `hold` and `default` also exist; `default` streams to `POSE_DEFAULT` with `moving_time` and has the flaw of §6.1, it is superseded by `ready`.
 
-    def _at_joints(self, joints):
-        return max(abs(m - j) for m, j in zip(self.bot.arm.get_joint_positions(), joints)) \
-            <= self.exp["settle_tolerance"]
-```
-
-In `start_robot`, a new branch:
-
-```python
-            elif startup_pose == "ready":
-                if not self._at_joints(self.bot.arm.group_info.joint_sleep_positions,
-                                       self.exp["sleep_tolerance"]):
-                    raise RuntimeError("WidowX must start from the sleep pose; park it first")
-                self.bot.arm.set_trajectory_time(
-                    moving_time=self.exp["transition_time"],
-                    accel_time=self.exp["transition_time"] / 4,
-                )
-                self.bot.core.robot_torque_enable("group", "all", True)
-                self.bot.arm.capture_joint_positions()
-                self._transition(self.exp["READY_JOINTS"])
-```
-
-In `stop_robot`, `sleep` becomes:
-
-```python
-            elif shutdown_pose == "sleep":
-                self._transition(self.exp["READY_JOINTS"])
-                self._transition(self.bot.arm.group_info.joint_sleep_positions)
-                self.bot.core.robot_torque_enable("group", "all", False)
-```
-
-and `home` uses `_transition` with the zero joints, so that it is no longer rejected (§6.1). In `can_reach`, the seed is `self.bot.arm.get_joint_positions() if self.started else self.exp["READY_JOINTS"]`. The existing options `hold` and `default` stay as they are; `default` streams to `POSE_DEFAULT` with `moving_time` and has the flaw of §6.1, it is superseded by `ready`.
-
-New fields of both `robot_widowx` exp/runs (`position_controller_wx250s_00`, `position_controller_gazebo_wx250s_00`):
+Fields of both `robot_widowx` exp/runs (`position_controller_wx250s_00`, `position_controller_gazebo_wx250s_00`):
 
 ```yaml
 # "ready": from the sleep pose, torque on, joint-space move to READY_JOINTS (= POSE_DEFAULT).
@@ -190,32 +133,20 @@ settle_timeout: 2.0
 sleep_tolerance: 0.2
 ```
 
-`SimulatedPositionController` needs no change: it starts at `POSE_DEFAULT`, which is the ready pose, and ignores the new fields.
+`SimulatedPositionController` starts at `POSE_DEFAULT`, which is the ready pose, and ignores the new fields.
 
-## 7. Implementation plan (§5 and §6)
+## 7. Tests of §5 and §6
 
-Steps 1-6 done on 2026-11-27 (glassy/lboloni). Step 7: start and stop done on the real robot (two cycles, the second from the torqued-off arm on the cradle, see §8); the automove episode with half velocities is open.
+- **Unit tests** (`test/robot/widowx/test_widowx_controller.py`, with the fakes of `widowx_test_support.py`): `can_reach` runs with an infinite `moving_time`, restored afterwards, seeded with `READY_JOINTS` before the start and the measured joints after it; the start from the sleep joints goes to `READY_JOINTS`, from another pose it raises; the stop goes through `READY_JOINTS` to the rest joints, then torque off; a transition that does not settle raises.
+- **Gazebo** (2026-11-27, glassy/lboloni): full episode with `automove_gazebo_widowx_gazebo_cameras` (§9.4).
+- **Real robot** (2026-11-27, glassy/lboloni): start and stop, two cycles, the second from the torqued-off arm on the cradle (§8).
 
-1. **Code** (`position_controller.py`): `can_reach` as in §5.1, with the seed of §6.2; `_transition`, `_at_joints`; the `ready` branch of `start_robot`; `sleep` and `home` of `stop_robot` and `go_sleep` / `go_home` through `_transition`.
-2. **Exp/runs**: the new fields of §6.3 in both `robot_widowx` runs.
-3. **Test support** (`test/robot/widowx/widowx_test_support.py`): the test exp gets the new fields; `FakeArm` gets `moving_time` (recorded in `pose_calls` at each call), `set_trajectory_time`, `set_joint_positions` (sets `joints`), `capture_joint_positions`, and `group_info.joint_sleep_positions`; `FakeCore` gets `robot_torque_enable` (records the calls).
-4. **Unit tests** (`test/robot/widowx/test_widowx_controller.py`):
-   - `can_reach` runs with an infinite `moving_time`, which is restored afterwards; before the start it seeds with `READY_JOINTS`, after the start with the measured joints;
-   - start with `ready` from the sleep joints: torque on, then the joints are `READY_JOINTS`, and the trajectory time is back to the streaming one;
-   - start with `ready` from another pose raises;
-   - stop with `sleep`: `READY_JOINTS`, then the sleep joints, then torque off, in this order;
-   - a transition that does not settle raises.
-5. **Run the tests**: `pytest src/test/robot/widowx src/test/remote_control/test_widowx_automove_controller.py src/test/demonstration/test_widowx_participant.py`, in the regular venv and in `berrypickervenv-ros` inside the container.
-6. **Gazebo** (glassy/lboloni): Gazebo spawns the arm in the sleep pose. Collect one episode with `automove_gazebo_widowx_gazebo_cameras`, seed 73017; watch sleep → ready → waypoints → ready → sleep in the Gazebo window. Check in `collection.log`: the waypoints are sampled (`reachable=True` among the `IK check` lines), the per-tick IK durations against the 0.1 s tick, the first recorded pose is `POSE_DEFAULT`.
-7. **Real robot** (glassy/lboloni, `xs_sdk`, hand on the power switch): first only start and stop (a run with `waypoint_count` 1 or the controller alone): sleep → ready → sleep → torque off, then start again from the torqued-off sleep pose, checking that the arm does not jump when the torque comes on. Then one automove episode with half velocities.
-8. **Document**: mark §5 and §6 as implemented here; update `PLAN-WidowXRandomMovement.md` (Steps 4 and 5).
+## 8. Findings from the tests
 
-## 8. Open questions
-
-- **IK seed for sampling**: with the `READY_JOINTS` seed the sampling should converge much better than from the sleep joints (where many samples ended at joint values in the hundreds of radians). If not, `can_reach` can retry with Interbotix's `initial_guesses`. First Gazebo run (2026-11-27): 10 waypoints in 10 attempts.
+- **IK seed for sampling**: with the `READY_JOINTS` seed the sampling converges much better than from the sleep joints, where many samples ended at joint values in the hundreds of radians. First Gazebo run (2026-11-27): 10 waypoints in 10 attempts.
 - **Start and stop through the ready pose, first Gazebo run (2026-11-27, glassy/lboloni)**: confirmed by watching and by a joint-state log: sleep → `READY_JOINTS` in about 3 s, the waypoints, then back to `READY_JOINTS` and sleep.
-- **Wrist singularity with a fixed yaw (fixed by option 1, see §9)**: the random-pose automove (`automove_widowx_random_pose_00`) fixes `yaw: 0` (and `roll: 0`), so the gripper always points along +x, whatever the waist heading. For `y != 0` the wrist must twist back against the waist: `forearm_roll` and `wrist_rotate` move in opposite directions (up to ±1.05 rad at a waist of 0.73 rad in the log). With a pitch near 0, `wrist_angle` is near 0 and these two axes are aligned: this is the singular configuration, in which the numerical IK can jump between solutions. On 2026-11-27, at tick 81, the per-tick `can_reach` accepted a step (after §5.1 it no longer checks the speed) whose solution moved `forearm_roll` from -0.74 to -0.11 and `wrist_rotate` from 0.73 to 0.11, about 6 rad/s; `move` rejected it (`Interbotix could not reach WidowX target`, x=0.29, y=0.00, z=0.28, pitch=0.11) and the collection ended. Before §5.1 the same step would have been rejected by `can_reach`, and the automove would have raised `intermediate pose is unreachable` instead. Possible fixes, to be decided:
-  1. **Yaw follows the heading** (recommended): sample the yaw as `atan2(y, x)` (optionally plus a small random offset), so that the gripper points away from the base, as on the 5-DOF AL5D. `forearm_roll` and `wrist_rotate` then stay near 0 and the arm stays away from the singularity. Needs a new pose option in the automove (for instance `yaw: {heading: [-0.2, 0.2]}`) and in `move_pose_towards` the yaw interpolated along with it.
+- **Wrist singularity with a fixed yaw (fixed by option 1, see §9)**: the random-pose automove (`automove_widowx_random_pose_00`) fixes `yaw: 0` (and `roll: 0`), so the gripper always points along +x, whatever the waist heading. For `y != 0` the wrist must twist back against the waist: `forearm_roll` and `wrist_rotate` move in opposite directions (up to ±1.05 rad at a waist of 0.73 rad in the log). With a pitch near 0, `wrist_angle` is near 0 and these two axes are aligned: this is the singular configuration, in which the numerical IK can jump between solutions. On 2026-11-27, at tick 81, the per-tick `can_reach` accepted a step (after §5.1 it no longer checks the speed) whose solution moved `forearm_roll` from -0.74 to -0.11 and `wrist_rotate` from 0.73 to 0.11, about 6 rad/s; `move` rejected it (`Interbotix could not reach WidowX target`, x=0.29, y=0.00, z=0.28, pitch=0.11) and the collection ended. Before §5.1 the same step would have been rejected by `can_reach`, and the automove would have raised `intermediate pose is unreachable` instead. Three fixes were considered; the first was chosen:
+  1. **Yaw follows the heading** (implemented, §9): sample the yaw as `atan2(y, x)` (optionally plus a small random offset), so that the gripper points away from the base, as on the 5-DOF AL5D. `forearm_roll` and `wrist_rotate` then stay near 0 and the arm stays away from the singularity.
   2. **Keep the pitch away from 0**: for instance pitch in [-0.6, -0.2]. Avoids the alignment of the two axes but narrows the workspace, and the large wrist twist remains.
   3. **Fixed `forearm_roll`**: solve the IK with `forearm_roll` locked at 0, i.e. treat the arm as 5-DOF, so that the yaw cannot be chosen freely. Larger change, in the IK itself.
 - **Gazebo camera rate (fixed 2026-12-23, glassy)**: the camera publishes at 10 Hz, but the recorder saw about 8 Hz or less, with long gaps, and stopped with `Stale ROS camera frames`. The frames were lost in the delivery: `RosImageCameraController` subscribed with the best effort QoS. Measured over 20 s on the same topic: best effort 61 frames, largest gap 4.8 s; reliable 200 frames, largest gap 0.11 s. It now subscribes with reliable QoS (the publisher must be reliable too). `max_frame_age` is 2.0 s: a late frame is repeated in the recording, with its age in the telemetry, and only a silent camera stops the collection. An `automove_gazebo_widowx_gazebo_cameras` episode then had no repeated frame in 135 steps (largest age 0.09 s). The `max_frame_age: 0.5` override of glassy was removed.
@@ -241,7 +172,7 @@ The yaw is the heading of the gripper position seen from the base, plus an offse
 
 **Limits check** (`_read_pose_fields`): the minimum and maximum poses checked against `POSE_MIN`/`POSE_MAX` use the offset range for the yaw, since the heading depends on the sampled position; the yaw of every sampled pose is checked anyway when the pose is created.
 
-**Exp/run**: `automove_widowx_random_pose_00` changes from `yaw: {fixed: 0.0}` to `yaw: {heading: [0.0, 0.0]}`. This changes the run on every machine; with a fixed yaw it runs into the singularity on any machine with the real IK (Gazebo or the real robot). The headless simulation is not affected, apart from the different yaw values.
+**Exp/run**: `automove_widowx_random_pose_00` uses `yaw: {heading: [0.0, 0.0]}`, before `yaw: {fixed: 0.0}`. With a fixed yaw it runs into the singularity on any machine with the real IK (Gazebo or the real robot). The headless simulation is not affected, apart from the different yaw values.
 
 ### 9.2 Implementation and tests
 
@@ -260,7 +191,7 @@ With offset 0 the bend is purely vertical, `forearm_roll` and `wrist_rotate` sta
 
 ### 9.4 Result
 
-Gazebo, 2026-11-27, glassy/lboloni, `automove_gazebo_widowx_gazebo_cameras`, seed 73017 (`data/demonstration/freeform/2026_11_27__16_07_17`): the full episode, 10 waypoints, 136 steps, 136 frames. The first recorded pose is the ready pose (x=0.30, y=0, z=0.20). `forearm_roll` stayed within [-0.02, 0.03] rad and `wrist_rotate` within [-0.03, 0.02]; the largest joint step per tick was 0.15 rad (`wrist_angle`). No tick overran (largest work 16 ms of the 0.1 s tick). The joint log showed sleep → ready → waypoints → ready → sleep. The largest camera frame age was 0.31 s, which passed only with the glassy workaround of §8.
+Gazebo, 2026-11-27, glassy/lboloni, `automove_gazebo_widowx_gazebo_cameras`, seed 73017 (`data/demonstration/freeform/2026_11_27__16_07_17`): the full episode, 10 waypoints, 136 steps, 136 frames. The first recorded pose is the ready pose (x=0.30, y=0, z=0.20). `forearm_roll` stayed within [-0.02, 0.03] rad and `wrist_rotate` within [-0.03, 0.02]; the largest joint step per tick was 0.15 rad (`wrist_angle`). No tick overran (largest work 16 ms of the 0.1 s tick). The joint log showed sleep → ready → waypoints → ready → sleep. The largest camera frame age was 0.31 s, which passed only with a workaround on glassy, no longer needed (§8).
 
 ## 10. A soft stop: no drop when the torque goes off
 
@@ -284,7 +215,7 @@ The writes go through `bot.core.robot_set_motor_registers("single", name, "Goal_
 
 Not used: `Goal_Current` limits the current only in the current-based position mode, and switching the operating mode needs the torque off, which is the drop to avoid.
 
-To check on the real robot: that `Goal_PWM` indeed limits the output in position mode (the arm sinks during the ramp), and that the writes reach the shadow motors (otherwise the shoulder and the elbow keep holding through their shadows).
+On the real robot the arm sinks during the ramp, so `Goal_PWM` does limit the output in position mode (§10.6).
 
 ### 10.4 Configuration
 
@@ -299,7 +230,7 @@ pwm_ramp_motors: [shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle]
 
 A has no switch: it applies whenever the start was `ready`.
 
-### 10.5 Plan
+### 10.5 Implementation and tests
 
 1. `position_controller.py`: `rest_joints` in `start_robot`; `go_sleep` to `rest_joints`; `_set_pwm(value)` over `pwm_ramp_motors`; the ramp and the restore in `stop_robot`; the restore before the torque on in `start_robot`.
 2. Both `robot_widowx` exp/runs: the fields of §10.4.
@@ -315,7 +246,7 @@ Two cycles from the torqued-off arm on the cradle (shoulder -1.911, elbow 1.649)
 
 The remaining drop comes from the clamping: the cradle is 0.026 rad below the shoulder limit and 0.043 rad above the elbow limit. These limits are also the position limits in the EEPROM of the motors (`wx250s.yaml`), so the motors cannot be commanded onto the cradle.
 
-Open: whether `Goal_PWM` limits the output in position mode at all (read it back during a ramp with `robot_get_motor_registers`), or only the last steps matter (holding the arm against gravity may need only a few percent of the PWM, so a linear ramp from 885 releases it in its last step). If B is kept: ramp only the motors that carry the arm (shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle), and spend the ramp in the low range (for instance from 20 % to 0).
+Open after these runs, answered below: whether `Goal_PWM` limits the output in position mode at all (read it back during a ramp with `robot_get_motor_registers`), or only the last steps matter (holding the arm against gravity may need only a few percent of the PWM, so a linear ramp from 885 releases it in its last step). If B is kept: ramp only the motors that carry the arm (shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle), and spend the ramp in the low range (for instance from 20 % to 0).
 
 **First decision (2026-11-27)**: A and B together, B still ramping from `pwm_max`. Listening at the robot: with A only there was still a knock; with A and B the stop was quiet ("nice"). In the joint log of that run the shoulder began to sink in the last step before 0 (5 % of `pwm_max`) and reached the cradle over 0.2 s instead of at once: `Goal_PWM` does limit the output in position mode, but holding the arm needs only a few percent of it. Possible refinement, not needed now: start the ramp at about 10 % and ramp only the motors that carry the arm, which would spread the sinking over the ramp and shorten the stop (now 18.9 s).
 
@@ -329,150 +260,3 @@ Open: whether `Goal_PWM` limits the output in position mode at all (read it back
 4. torque off for all motors; `Goal_PWM` back to `pwm_max`.
 
 Keep these settings (`torque_off_ramp_time: 2.0`, `pwm_ramp_start: 90`, the five `pwm_ramp_motors`) in both `robot_widowx` exp/runs, and do not stop the real robot by switching off the torque, killing `xs_sdk`, or with Interbotix's `go_to_sleep_pose` (the arm drops onto the cradle with a knock). Lowering `pwm_ramp_start` to about 45 would spread the sinking further, but is not needed.
-
-## 11. Safe area: a wrapper around the robot controller, with feedback (proposal, not implemented)
-
-### 11.1 Goal
-
-Whatever controls the robot (gamepad, automove, later a learned controller), the end effector stays inside a safe area. A command that leaves it is not executed, and the person at the robot gets a signal, in a way that can be configured. The safe area describes the surroundings of the robot (table, cameras). It is independent of the workspace of an automove, which describes a task: the automove may use a small part of the safe area, or ask for more and be limited by it.
-
-Today there is no such place: `POSE_MIN` / `POSE_MAX` are the representable range (z down to -0.20, also used to normalize poses), checked in `move`, `can_reach` and `move_pose_by_clamped`.
-
-### 11.2 Three parts
-
-```
-control tool -> SafeAreaController -> PositionController -> Interbotix
-     |                 |
-     +--> Feedback <---+      (rumble, beep, print)
-```
-
-| Part | Question it answers | Configured in |
-|---|---|---|
-| Safe area | Is this pose allowed? | the robot exp/run, machine settings |
-| `SafeAreaController` (wrapper) | What happens to a command? | - |
-| `Feedback` | How is the person told? | the exp/run of the control tool |
-
-**Safe area**, `src/robot/safe_area.py`. One method, `violation(pose)`, returns `None` or a text. The first shape is a box; another shape is another class with the same method.
-
-```python
-class SafeBox:
-    def __init__(self, exp_area):
-        self.limits = {f: exp_area[f] for f in ("x", "y", "z")}
-
-    def violation(self, pose):
-        out = [f"{f} {pose[f]:.2f}" for f, (low, high) in self.limits.items()
-               if not low <= pose[f] <= high]
-        return "OUTSIDE SAFE AREA: " + " ".join(out) if out else None
-```
-
-**Wrapper**, in the same file:
-
-```python
-class SafeAreaController:
-    def __init__(self, controller, area):
-        self.controller, self.area = controller, area
-        self.feedback = None              # attached by the control tool
-        self.reject_reason = None
-        start = controller.POSE(controller.exp)       # POSE_DEFAULT, the ready pose
-        if area.violation(start):
-            raise ValueError(f"The ready pose is not in the safe area: {area.violation(start)}")
-
-    def __getattr__(self, name):          # start, stop, get_position, get_target, exp...
-        return getattr(self.controller, name)
-
-    def can_reach(self, pose, check_speed=False):     # a question: no signal
-        self.reject_reason = self.area.violation(pose)
-        if self.reject_reason:
-            return False
-        self.reject_reason = "NOT REACHABLE"
-        return self.controller.can_reach(pose, check_speed)
-
-    def move(self, command, **kwargs):                # a command: signal, and hold the position
-        if isinstance(command, self.POSE):
-            command = self.COMMAND(command)
-        reason = self.area.violation(command.pose)
-        if reason:
-            if self.feedback:
-                self.feedback.signal(reason)
-            command = self.COMMAND(self.get_target(), command.gripper_action,
-                                   command.gripper_pressure)
-        self.controller.move(command, **kwargs)
-
-    def move_joint_positions(self, *args, **kwargs):
-        raise NotImplementedError("Joint moves are not checked against the safe area")
-
-    move_cartesian = move_joint_positions
-```
-
-A command outside the area keeps the last safe position; its gripper action is still executed. The start and the stop pass through the sleep pose, outside the area; they run inside the wrapped controller and are not checked, as intended.
-
-**Feedback**, `src/remote_control/feedback.py`:
-
-```python
-class Feedback:
-    def __init__(self, kinds, joystick=None):
-        self.kinds, self.joystick, self.last = kinds, joystick, None
-
-    def signal(self, reason):             # every tick while the command is refused
-        if "rumble" in self.kinds:
-            self.joystick.rumble(milliseconds=200)
-        if self.last is None:             # only when it begins
-            if "beep" in self.kinds:
-                print("\a", end="", flush=True)
-            if "print" in self.kinds:
-                print(reason, flush=True)
-        self.last = reason
-
-    def clear(self):                      # the commands are accepted again
-        if self.last and "print" in self.kinds:
-            print("OK", flush=True)
-        self.last = None
-```
-
-A new kind of signal (a sound file, a light) is one more `if`. `beep` is the terminal bell; whether it is audible depends on the terminal.
-
-### 11.3 How each tool uses it
-
-- **Gamepad**: asks `can_reach` first, with the full, half and quarter steps, so its target never leaves the area; when all are refused it calls `feedback.signal(reject_reason)`, otherwise `feedback.clear()`. This replaces the rumble and the prints that are now inside the gamepad controller, so an unreachable pose and the edge of the area give the same buzz, with a different text.
-- **Automove**: `can_reach` is False outside, so it samples only waypoints inside; if its workspace has no common part with the safe area, it stops with its existing "could not sample" error.
-- **Any other tool**: needs no code of its own; `move` protects the robot and signals.
-
-### 11.4 Changes to the existing code
-
-1. `WidowXParticipant.__init__`: wrap the controller if `exp["safe_area"]` is set. `sample` records `controller.get_target()` as the pose of the action, so that the demonstration contains what was executed, not a refused command.
-2. `WidowXXboxEndEffectorLeaderParticipant.start`: create the `Feedback` with the joystick, give it to the gamepad controller and to the wrapper.
-3. Gamepad controller: as in §11.3.
-4. `type(controller).POSE` / `.COMMAND` becomes `controller.POSE` / `.COMMAND` in `WidowXParticipant` and in the gamepad and automove controllers, since the type is now the wrapper.
-
-WidowX first. The WidowX AI has the same interface and can be wrapped the same way, except for its leader arm, which sends joints.
-
-### 11.5 Configuration
-
-Shared defaults: `safe_area: null` in `_defaults_robot_widowx.yaml`, and in `widowx_xbox_end_effector_controller_00.yaml`
-
-```yaml
-feedback: [rumble, print]       # any of rumble, beep, print
-```
-
-The area belongs to the table, so it goes to the machine settings, `settings/experiment-config/glassy/robot_widowx/position_controller_wx250s_00_sysdep.yaml`, and to the one of the Gazebo run for the tests:
-
-```yaml
-safe_area:       # m, end effector in the frame of the robot base; TO BE MEASURED on the table
-  type: box
-  x: [..., ...]
-  y: [..., ...]
-  z: [..., ...]
-```
-
-### 11.6 Limits
-
-- Only the position of the end effector is checked: not the fingertips of a tilted gripper, the elbow, the cameras, or the arm against itself. The lowest z must leave room for the fingertips.
-- The real arm sags about 1 cm. The automove steps from the measured pose, so a waypoint within about 1 cm of the edge can end its episode with an error. This is on the safe side.
-- A diagonal step at the edge is refused as a whole; the arm does not slide along the edge.
-- With `safe_area: null` there is no protection. Notebooks that create a `PositionController` themselves (`Verify_Robot_WidowX.ipynb`, `Run_BehaviorCloning.ipynb`) are not protected.
-
-### 11.7 Tests
-
-1. Unit tests with the fake robot: inside passes; outside `can_reach` is False without a signal, `move` holds the position, executes the gripper action and signals; start and stop work with the sleep pose outside; `Feedback` repeats the rumble and prints once.
-2. Gazebo, with an example area: push the gamepad against each of the six sides (buzz, text, the arm can go back); an automove with a workspace larger than the area stays inside it.
-3. Real robot, with the measured area: at half speed, hand on the power switch, each side slowly, the table last.
