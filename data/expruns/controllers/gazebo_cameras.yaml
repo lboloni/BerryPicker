@@ -7,6 +7,8 @@ saved_image_size: [512, 512]
 encoding: bgr8
 startup_timeout: 5.0
 shutdown_timeout: 0.5
-max_frame_age: 0.25
+# a late frame is repeated in the recording (its age is in the telemetry);
+# only a camera silent for this long stops the collection
+max_frame_age: 2.0
 max_frame_skew: 0.05
 visualize: true

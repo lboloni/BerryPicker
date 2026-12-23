@@ -22,7 +22,6 @@ class _RosApi:
             import rclpy
             from rclpy.context import Context
             from rclpy.executors import SingleThreadedExecutor
-            from rclpy.qos import qos_profile_sensor_data
             from sensor_msgs.msg import Image
         except ModuleNotFoundError as error:
             raise RuntimeError(
@@ -32,7 +31,6 @@ class _RosApi:
         self.Context = Context
         self.SingleThreadedExecutor = SingleThreadedExecutor
         self.Image = Image
-        self.qos_profile_sensor_data = qos_profile_sensor_data
 
     def create_context(self):
         return self.Context()
@@ -174,7 +172,8 @@ class RosImageCameraController:
                     self._api.Image,
                     topic,
                     callback,
-                    self._api.qos_profile_sensor_data,
+                    # queue depth 1, reliable: best effort loses many of the large images
+                    1,
                 )
                 self._subscriptions.append(subscription)
             self._executor = self._api.create_executor(self._context)

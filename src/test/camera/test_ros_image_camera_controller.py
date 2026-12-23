@@ -68,7 +68,6 @@ class FakeExecutor:
 
 class FakeRosApi:
     Image = object
-    qos_profile_sensor_data = object()
 
     def __init__(self, initial_messages=None):
         self.initial_messages = initial_messages or {}
