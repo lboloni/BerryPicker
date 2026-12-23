@@ -123,17 +123,19 @@ class PositionController:
     def _pose_kwargs(pose):
         return {field: pose[field] for field in WidowXPose.FIELDS}
 
-    def can_reach(self, pose):
+    def can_reach(self, pose, check_speed=False):
         """IK check against the joint position limits only, from the current joints,
         or from READY_JOINTS before the start (the arm will move from there).
         Interbotix would also reject solutions that cannot be reached within one
-        moving_time; that check is left to move, so it is switched off here."""
+        moving_time; that check is left to move, so it is switched off here, unless
+        check_speed is set: then the pose must be reachable in the next step, with a 10 %
+        margin, because move solves the IK again from newer measured joints."""
         if not isinstance(pose, WidowXPose):
             raise TypeError("WidowX reachability requires a WidowXPose")
         pose.validate(self.exp)
         joints = self.bot.arm.get_joint_positions() if self.started else self.exp["READY_JOINTS"]
         moving_time = self.bot.arm.moving_time
-        self.bot.arm.moving_time = float("inf")
+        self.bot.arm.moving_time = 0.9 * moving_time if check_speed else float("inf")
         started = perf_counter()
         try:
             solution, reachable = self.bot.arm.set_ee_pose_components(

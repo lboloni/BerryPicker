@@ -77,6 +77,12 @@ class TestWidowXPositionController(unittest.TestCase):
         self.assertEqual(bot.arm.moving_time, 0.1)
         self.assertEqual(bot.arm.pose_calls[-1]["custom_guess"], robot_exp()["READY_JOINTS"])
 
+    def test_reachability_in_the_next_step_checks_the_speed_with_a_margin(self):
+        controller, _, bot = self.make_controller()
+        controller.can_reach(WidowXPose(robot_exp()), check_speed=True)
+        self.assertAlmostEqual(bot.arm.pose_calls[-1]["check_moving_time"], 0.09)
+        self.assertEqual(bot.arm.moving_time, 0.1)
+
     def test_move_raises_on_ik_failure_and_delegates_gripper(self):
         controller, _, bot = self.make_controller()
         controller.start_robot()

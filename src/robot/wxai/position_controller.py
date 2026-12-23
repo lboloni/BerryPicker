@@ -95,10 +95,11 @@ class PositionController:
             "gripper_position": float(self.driver.get_gripper_position()),
         }
 
-    def can_reach(self, pose):
+    def can_reach(self, pose, check_speed=False):
         """IK check on the MuJoCo model, from the current joints, or from the
         sleep joints before the start (the driver has no joints before it is
-        configured). The driver has no motion-free reachability check."""
+        configured). The driver has no motion-free reachability check. check_speed has
+        no effect: move does not check the speed either."""
         if not isinstance(pose, WXAIPose):
             raise TypeError("WidowX AI reachability requires a WXAIPose")
         pose.validate(self.exp)

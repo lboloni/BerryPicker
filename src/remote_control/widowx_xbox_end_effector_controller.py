@@ -162,7 +162,7 @@ class WidowXXboxEndEffectorController:
         gripper_action = "release" if release else "grasp" if grasp else "hold"
 
         if self.buttons["button_home"] in pressed:
-            candidate = copy(self.pos_home)
+            candidates = [copy(self.pos_home)]
         else:
             axes = {
                 name: self._axis(joystick, name)
@@ -186,28 +186,43 @@ class WidowXXboxEndEffectorController:
                 "pitch": -axes["dy"] * self.velocity["pitch"] * dt,
                 "yaw": axes["rx"] * self.velocity["yaw"] * dt,
             }
-            candidate = move_pose_by_clamped(
-                self.robot_controller.exp, self.pos_target, deltas
-            )
+            # near full stretch only a smaller step is slow enough for the joints
+            candidates = [
+                move_pose_by_clamped(
+                    self.robot_controller.exp, self.pos_target,
+                    {field: delta * scale for field, delta in deltas.items()},
+                )
+                for scale in (1.0, 0.5, 0.25)
+            ]
 
+        was_rejected = self.last_target_rejected
         self.last_target_rejected = False
-        if candidate.as_dict() != self.pos_target.as_dict():
-            logger.info(
-                "Intended WidowX movement before IK check (meters/radians): from=%s to=%s",
-                self.pos_target.as_dict(),
-                candidate.as_dict(),
-            )
-            reachable = self.robot_controller.can_reach(candidate)
-            logger.info(
-                "Gamepad IK accepted=%s gripper_action=%s",
-                reachable,
-                gripper_action,
-            )
+        if candidates[0].as_dict() != self.pos_target.as_dict():
+            for candidate in candidates:
+                logger.info(
+                    "Intended WidowX movement before IK check (meters/radians): from=%s to=%s",
+                    self.pos_target.as_dict(),
+                    candidate.as_dict(),
+                )
+                reachable = self.robot_controller.can_reach(candidate, check_speed=True)
+                logger.info(
+                    "Gamepad IK accepted=%s gripper_action=%s",
+                    reachable,
+                    gripper_action,
+                )
+                if reachable:
+                    break
             if reachable:
                 self.pos_target = candidate
             else:
                 self.last_target_rejected = True
                 self.rejected_target_count += 1
+                joystick.rumble(milliseconds=200)
+        if self.last_target_rejected and not was_rejected:
+            print("NOT REACHABLE, step skipped:",
+                  " ".join(f"{k} {v:.2f}" for k, v in candidate.as_dict().items()), flush=True)
+        elif was_rejected and not self.last_target_rejected:
+            print("OK", flush=True)
 
         pressure = self.gripper_pressure if gripper_action != "hold" else None
         self.last_command = self.Command(

@@ -49,7 +49,7 @@ class SimulatedPositionController:
             "gripper_position": None,
         }
 
-    def can_reach(self, pose):
+    def can_reach(self, pose, check_speed=False):
         if not isinstance(pose, self.POSE):
             raise TypeError("WidowX reachability requires a WidowXPose")
         pose.validate(self.exp)

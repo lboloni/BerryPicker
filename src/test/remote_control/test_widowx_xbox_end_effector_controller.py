@@ -41,9 +41,13 @@ class FakeJoystick:
         self.presses = list(presses)
         self.connected = connected
         self.held = set(held)
+        self.rumbles = 0
 
     def __getitem__(self, name):
         return 0.0 if name in self.held else None
+
+    def rumble(self, milliseconds):
+        self.rumbles += 1
 
     def check_presses(self):
         presses, self.presses = self.presses, []
@@ -110,11 +114,22 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
 
     def test_unreachable_candidate_is_rejected(self):
         controller, robot = self.make_controller()
-        robot.can_reach = lambda pose: False
-        command = controller.poll_controller(FakeJoystick(ly=1.0), 0.1)
+        robot.can_reach = lambda pose, check_speed: False
+        joystick = FakeJoystick(ly=1.0)
+        command = controller.poll_controller(joystick, 0.1)
+        self.assertEqual(joystick.rumbles, 1)
         self.assertAlmostEqual(command.pose["x"], 0.3)
         self.assertTrue(controller.last_target_rejected)
         self.assertEqual(controller.rejected_target_count, 1)
+
+    def test_smaller_step_is_used_when_the_full_step_is_rejected(self):
+        controller, robot = self.make_controller()
+        robot.can_reach = lambda pose, check_speed: pose["x"] < 0.36
+        joystick = FakeJoystick(ly=1.0)
+        command = controller.poll_controller(joystick, 0.1)
+        self.assertAlmostEqual(command.pose["x"], 0.35)
+        self.assertFalse(controller.last_target_rejected)
+        self.assertEqual(joystick.rumbles, 0)
 
     def test_home_and_gripper_buttons_are_one_shot_commands(self):
         controller, _ = self.make_controller()
