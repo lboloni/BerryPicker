@@ -166,8 +166,10 @@ class WidowXXboxEndEffectorController:
         else:
             axes = {
                 name: self._axis(joystick, name)
-                for name in ("lx", "ly", "rx", "ry", "lt", "rt", "dy")
+                for name in ("lx", "ly", "rx", "ry", "lt", "rt")
             }
+            # approxeng.input exposes the D-pad as buttons, not as an axis
+            axes["dy"] = float(joystick["ddown"] is not None) - float(joystick["dup"] is not None)
             logger.info("XBox end-effector axes=%s", axes)
             trigger_axis = max(
                 -1.0,

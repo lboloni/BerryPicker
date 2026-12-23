@@ -32,15 +32,15 @@ mode-switch button is used.
 | Right stick vertical | <code>ry</code> | Move along z |
 | Right stick horizontal | <code>rx</code> | Change yaw |
 | Left trigger minus right trigger | <code>lt - rt</code> | Change roll |
-| D-pad up/down | <code>dy</code> | Change pitch |
+| D-pad up/down | <code>dup</code> / <code>ddown</code> | Change pitch |
 | X | <code>square</code> | End collection |
 | Guide/Home | <code>home</code> | Restore the captured startup pose |
 | LB | <code>l1</code> | Release the gripper |
 | RB | <code>r1</code> | Grasp with the configured pressure |
 
-The current controller profile is expected to report D-pad up as
-<code>dy=-1</code>. The controller negates this value, so D-pad up increases
-pitch and D-pad down decreases pitch. The D-pad is digital and therefore
+<code>approxeng.input</code> exposes the D-pad as the buttons <code>dup</code>
+and <code>ddown</code>, not as an axis. D-pad up increases pitch and D-pad down
+decreases pitch. The D-pad is digital and therefore
 changes pitch at the full configured pitch velocity while held. Stick and
 trigger inputs remain analog.
 

@@ -29,7 +29,7 @@ def xbox_end_effector_exp():
 
 class FakeJoystick:
     def __init__(
-        self, *, lx=0.0, ly=0.0, rx=0.0, ry=0.0, lt=0.0, rt=0.0, dy=0.0,
+        self, *, lx=0.0, ly=0.0, rx=0.0, ry=0.0, lt=0.0, rt=0.0,
         presses=(), connected=True, held=(),
     ):
         self.lx = lx
@@ -38,7 +38,6 @@ class FakeJoystick:
         self.ry = ry
         self.lt = lt
         self.rt = rt
-        self.dy = dy
         self.presses = list(presses)
         self.connected = connected
         self.held = set(held)
@@ -73,7 +72,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
         controller, _ = self.make_controller()
         command = controller.poll_controller(FakeJoystick(
             lx=0.5, ly=1.0, rx=0.25, ry=-0.25,
-            lt=0.75, rt=0.25, dy=-1.0,
+            lt=0.75, rt=0.25, held=["dup"],
         ), 0.1)
 
         self.assertAlmostEqual(command.pose["x"], 0.4)
@@ -86,9 +85,9 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
 
     def test_dpad_controls_both_pitch_directions(self):
         controller, _ = self.make_controller()
-        command = controller.poll_controller(FakeJoystick(dy=-1.0), 0.1)
+        command = controller.poll_controller(FakeJoystick(held=["dup"]), 0.1)
         self.assertAlmostEqual(command.pose["pitch"], 0.1)
-        command = controller.poll_controller(FakeJoystick(dy=1.0), 0.1)
+        command = controller.poll_controller(FakeJoystick(held=["ddown"]), 0.1)
         self.assertAlmostEqual(command.pose["pitch"], 0.0)
 
     def test_trigger_difference_cannot_exceed_configured_velocity(self):
@@ -171,11 +170,11 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
                 exp, SimulatedPositionController(robot_exp())
             )
 
-    def test_rejects_invalid_dpad_axis(self):
+    def test_rejects_invalid_axis(self):
         controller, _ = self.make_controller()
-        for dy in (float("nan"), 1.1, -1.1):
-            with self.assertRaisesRegex(ValueError, "axis dy"):
-                controller.poll_controller(FakeJoystick(dy=dy), 0.1)
+        for ry in (float("nan"), 1.1, -1.1):
+            with self.assertRaisesRegex(ValueError, "axis ry"):
+                controller.poll_controller(FakeJoystick(ry=ry), 0.1)
 
 
 if __name__ == "__main__":
