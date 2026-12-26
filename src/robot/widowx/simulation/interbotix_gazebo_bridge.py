@@ -88,7 +88,7 @@ class InterbotixGazeboBridge(Node):
 def _arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sdk-robot-name", default="wx250s_sdk")
-    parser.add_argument("--gazebo-robot-name", default="wx250s")
+    parser.add_argument("--gazebo-robot-name", default="widowx_gazebo")
     parser.add_argument("--moving-time", type=_positive_float, default=0.1)
     return parser.parse_args()
 

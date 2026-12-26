@@ -155,7 +155,7 @@ The same container drives the real WidowX (`xs_sdk` instead of `xs_sdk_sim`). Th
   sudo usermod -aG dialout,input <username>
   ```
 
-Distrobox shares `/dev` with the host. Check with the robot plugged in, inside the container: `ls -l /dev/ttyDXL; id` (dialout should be listed). The simulation and the real robot use the same robot names, so run only one of them at a time. 
+Distrobox shares `/dev` with the host. Check with the robot plugged in, inside the container: `ls -l /dev/ttyDXL; id` (dialout should be listed). The robot is named `widowx_gazebo` (and `wx250s_sdk` for its SDK simulator) in the simulation, and `wx250s` on the real arm, so they do not interfere. 
 
 For VS Code, either run it from inside the container (`distrobox enter humble -- code`), or attach to the running container with the Dev Containers extension, so that the interpreter and the ROS paths resolve. 
 

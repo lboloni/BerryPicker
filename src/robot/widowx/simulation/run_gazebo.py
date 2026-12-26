@@ -11,6 +11,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 import time
 
 
@@ -138,7 +139,7 @@ def _stop_process(process):
 def _arguments():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--robot-model", default="wx250s")
-    parser.add_argument("--robot-name", default="wx250s")
+    parser.add_argument("--robot-name", default="widowx_gazebo")
     parser.add_argument("--sdk-robot-name", default="wx250s_sdk")
     parser.add_argument("--camera-model", type=Path, default=DEFAULT_CAMERA_MODEL)
     parser.add_argument("--image-topic", default=DEFAULT_IMAGE_TOPIC)
@@ -148,6 +149,25 @@ def _arguments():
     )
     parser.add_argument("--rviz", action=argparse.BooleanOptionalAction, default=False)
     return parser.parse_args()
+
+
+def _robot_description(args, directory):
+    """The URDF of the robot. The controller configuration of Interbotix only applies to a
+    robot named as its model, so the URDF gets a copy of it with the name of this robot."""
+    from ament_index_python.packages import get_package_share_directory
+
+    urdf = Path(get_package_share_directory("interbotix_xsarm_descriptions"),
+                "urdf", f"{args.robot_model}.urdf.xacro")
+    config = Path(get_package_share_directory("interbotix_xsarm_sim"), "config",
+                  "trajectory_controllers", f"{args.robot_model}_trajectory_controllers.yaml")
+    renamed = Path(directory, config.name)
+    renamed.write_text(config.read_text().replace(
+        f"/{args.robot_model}:", f"/{args.robot_name}:"))
+    description = subprocess.run(
+        ["xacro", str(urdf), f"robot_name:={args.robot_name}", "use_world_frame:=true",
+         "hardware_type:=gz_classic"],
+        check=True, capture_output=True, text=True).stdout
+    return description.replace(str(config), str(renamed))
 
 
 def run(args):
@@ -165,6 +185,7 @@ def run(args):
         raise RuntimeError(f"Gazebo command bridge does not exist: {DEFAULT_BRIDGE}")
     print(f"Using Gazebo camera plugin: {plugin}")
 
+    directory = tempfile.TemporaryDirectory()
     launch_command = [
         ros2,
         "launch",
@@ -173,6 +194,7 @@ def run(args):
         f"robot_model:={args.robot_model}",
         f"robot_name:={args.robot_name}",
         "hardware_type:=gz_classic",
+        f"robot_description:={_robot_description(args, directory.name)}",
         f"use_gazebo_gui:={str(args.gazebo_gui).lower()}",
         f"use_rviz:={str(args.rviz).lower()}",
     ]
