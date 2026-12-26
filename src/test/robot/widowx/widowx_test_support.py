@@ -24,6 +24,9 @@ def robot_exp():
         "pwm_ramp_motors": ["shoulder", "shoulder_shadow"],
         "position_p_gain": 1500,
         "position_p_gain_motors": ["waist", "shoulder", "shoulder_shadow"],
+        "temperature_motors": ["shoulder", "shoulder_shadow"],
+        "temperature_max_start": 50,
+        "temperature_max_stop": 60,
         "POSE_DEFAULT": {
             "x": 0.3, "y": 0.0, "z": 0.2,
             "roll": 0.0, "pitch": 0.0, "yaw": 0.0,
@@ -48,6 +51,7 @@ class FakeCore:
         self.torque_calls = []
         self.torque_moving_times = []
         self.register_calls = []
+        self.temperatures = {"shoulder": 30, "shoulder_shadow": 30}
         self.arm = None
 
     def robot_torque_enable(self, cmd_type, name, enable):
@@ -56,6 +60,10 @@ class FakeCore:
 
     def robot_set_motor_registers(self, cmd_type, name, reg, value):
         self.register_calls.append((cmd_type, name, reg, value))
+
+    def robot_get_motor_registers(self, cmd_type, name, reg):
+        assert (cmd_type, reg) == ("single", "Present_Temperature")
+        return [self.temperatures[name]]
 
     def get_node(self):
         return self.node

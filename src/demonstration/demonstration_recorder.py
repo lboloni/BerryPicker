@@ -80,9 +80,12 @@ class DemonstrationRecorder:
             logger.exception("Collection failed at tick=%d", self.counter)
             raise
         finally:
-            for participant in reversed(started_participants):
-                participant.stop(context)
-            self.demonstration.save_metadata()
+            try:
+                for participant in reversed(started_participants):
+                    participant.stop(context)
+            finally:
+                # also if a stop raises, for instance because the motors are hot
+                self.demonstration.save_metadata()
 
     def save(self, samples):
         """Persist one sample from every participant using a common timestep prefix."""

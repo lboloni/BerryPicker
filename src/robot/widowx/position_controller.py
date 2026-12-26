@@ -47,6 +47,8 @@ class PositionController:
         self.runtime.acquire(self)
         self.started = True
         try:
+            self.start_temperatures = self._read_temperatures()
+            self._check_temperatures("start", self.start_temperatures, self.exp["temperature_max_start"])
             self._set_position_gain()
             startup_pose = self.exp.get("startup_pose", "hold")
             if startup_pose == "hold":
@@ -249,6 +251,25 @@ class PositionController:
         self._transition(self.exp["READY_JOINTS"])
         self._transition(self.rest_joints or self.bot.arm.group_info.joint_sleep_positions)
 
+    def _read_temperatures(self):
+        """In Celsius, by motor. Motor by motor, since a group read leaves out the shadow motors."""
+        return {
+            name: self.bot.core.robot_get_motor_registers("single", name, "Present_Temperature")[0]
+            for name in self.exp["temperature_motors"]
+        }
+
+    def _check_temperatures(self, moment, temperatures, limit):
+        """Print the temperatures, with the change since the start, and raise if a motor is
+        hotter than the limit. A motor which reaches its own limit switches its torque off,
+        and the arm falls; these limits are lower, to stop between two demonstrations."""
+        text = ", ".join(f"{name} {value} ({value - self.start_temperatures[name]:+d})"
+                         for name, value in temperatures.items())
+        print(f"WidowX motor temperatures at the {moment}, C (since the start): {text}")
+        hot = [name for name, value in temperatures.items() if value > limit]
+        if hot:
+            raise RuntimeError(f"WidowX motors {hot} are hotter than {limit} C at the {moment}: "
+                               f"{text}. Let the arm cool down, parked, with the torque off")
+
     def _set_position_gain(self):
         """Raise the proportional gain of the motors, so that the arm sags less.
 
@@ -306,6 +327,8 @@ class PositionController:
                 self._torque_off_softly()
             elif shutdown_pose != "hold":
                 raise ValueError(f"Unsupported WidowX shutdown_pose: {shutdown_pose}")
+            # last, so that a hot arm is parked before the error
+            self._check_temperatures("stop", self._read_temperatures(), self.exp["temperature_max_stop"])
         finally:
             self.started = False
             self.runtime.release(self)

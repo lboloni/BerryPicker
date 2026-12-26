@@ -32,6 +32,10 @@ pwm_ramp_motors: [shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle]
 # as on the real arm; no effect in the simulation, which has no motor controller and no sag
 position_p_gain: 1500
 position_p_gain_motors: [waist, shoulder, shoulder_shadow, elbow, elbow_shadow]
+# the simulation has no motor temperatures
+temperature_motors: []
+temperature_max_start: 50
+temperature_max_stop: 60
 
 POSE_DEFAULT:
   x: 0.30

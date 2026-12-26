@@ -45,6 +45,15 @@ The streaming controllers (the automove `remote_control/widowx_automove_controll
 
 `start_robot` writes `Position_P_Gain` = `position_p_gain` (1500; factory value 800) to the motors in `position_p_gain_motors`: waist, shoulder, elbow, and the shadow motors of the last two. The controller in the motors is proportional only, so the arm needs a position error to carry its weight, and sags; a higher gain needs a smaller error. The reasons for the value are in `PositionController._set_position_gain`, the measurements on the real arm in `PLAN-WIDOWX.md` §6. It is written motor by motor, since a group write does not reach the shadow motors, and at every start, since the motors lose it when they lose power. The simulator accepts the write and ignores it.
 
+### 3.2 Temperature of the motors
+
+A motor that reaches its own temperature limit (read on glassy: 80 C, and 72 C for wrist_rotate and gripper) switches its torque off, and the arm falls. `PositionController` therefore reads `Present_Temperature` of the motors in `temperature_motors`, prints them, and raises if one is too hot:
+
+- **Start**, before the torque on: hotter than `temperature_max_start` (50 C). The arm stays parked.
+- **Stop**, after the arm is parked and the torque is off: hotter than `temperature_max_stop` (60 C). The printed text has the change since the start. The recorder still saves the metadata of the demonstration; its images are not converted to video.
+
+The limits are first estimates; the motors were at 28-36 C after the motion tests. Nothing is checked during the movement, so one very long demonstration is not protected. After the error the driver is left running, as after every exception. The simulation has no temperatures: its `temperature_motors` is empty.
+
 ## 4. Reachability
 
 `PositionController.can_reach(pose)` asks whether the arm can go to a pose. It calls `set_ee_pose_components(..., custom_guess=<current joints>, execute=False)` and returns its success flag. It is used in two ways:

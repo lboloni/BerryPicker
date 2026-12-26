@@ -157,6 +157,24 @@ class TestWidowXPositionController(unittest.TestCase):
         self.assertEqual(shoulder[:-1], sorted(shoulder[:-1], reverse=True))
         self.assertEqual((shoulder[0], shoulder[-2], shoulder[-1]), (90, 0, 885))
 
+    def test_hot_motor_refuses_the_start_before_the_torque_on(self):
+        controller, bot = self.make_ready_controller()
+        bot.core.temperatures["shoulder_shadow"] = 51
+        with self.assertRaisesRegex(RuntimeError, "shoulder_shadow.*hotter than 50 C at the start"):
+            controller.start_robot()
+        self.assertFalse(controller.started)
+        self.assertEqual(bot.core.torque_calls, [])
+
+    def test_hot_motor_raises_at_the_stop_after_the_arm_is_parked(self):
+        controller, bot = self.make_ready_controller()
+        controller.start_robot()
+        bot.core.temperatures["shoulder_shadow"] = 61
+        with self.assertRaisesRegex(RuntimeError, r"hotter than 60 C at the stop.*61 \(\+31\)"):
+            controller.stop_robot()
+        self.assertFalse(controller.started)
+        self.assertEqual(bot.arm.joints, SLEEP_JOINTS)
+        self.assertEqual(bot.core.torque_calls[-1], ("group", "all", False))
+
     def test_sleep_goes_to_where_the_arm_rested_at_the_start(self):
         controller, bot = self.make_ready_controller()
         controller.exp["torque_off_ramp_time"] = 0

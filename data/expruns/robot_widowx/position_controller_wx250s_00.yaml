@@ -34,6 +34,12 @@ pwm_ramp_motors: [shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle]
 # value of the Interbotix demos, halves it. Explained in PositionController._set_position_gain.
 position_p_gain: 1500
 position_p_gain_motors: [waist, shoulder, shoulder_shadow, elbow, elbow_shadow]
+# The start and the stop read the temperature of these motors, and raise if one is hotter than
+# the limit (C): the start before the torque on, the stop after the arm is parked. The motors
+# have their own limit, at which they switch off and the arm falls.
+temperature_motors: [waist, shoulder, shoulder_shadow, elbow, elbow_shadow, forearm_roll, wrist_angle, wrist_rotate, gripper]
+temperature_max_start: 50
+temperature_max_stop: 60
 
 POSE_DEFAULT:
   x: 0.30

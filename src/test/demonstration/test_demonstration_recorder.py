@@ -105,6 +105,16 @@ class TestDemonstrationRecorder(unittest.TestCase):
         self.assertTrue(demonstration.saved)
         write.assert_called_once()
 
+    def test_saves_the_metadata_if_a_stop_raises(self):
+        demonstration = FakeDemonstration()
+        robot = FakeActionParticipant()
+        with tempfile.TemporaryDirectory() as directory:
+            recorder = DemonstrationRecorder(demonstration, [robot], directory, tick_interval=0.0)
+            with patch.object(robot, "stop", side_effect=RuntimeError("hot")):
+                with self.assertRaisesRegex(RuntimeError, "hot"):
+                    recorder.run()
+        self.assertTrue(demonstration.saved)
+
     def test_rejects_more_than_one_action_producer(self):
         demonstration = FakeDemonstration()
         with tempfile.TemporaryDirectory() as directory:
