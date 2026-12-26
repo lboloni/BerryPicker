@@ -92,11 +92,11 @@ class WidowXAutoMoveController:
         for field in WidowXPose.FIELDS:
             definition = fields[field]
             if not isinstance(definition, dict) or set(definition) not in (
-                {"fixed"}, {"random"}, {"choices"}, {"heading"}
+                {"fixed"}, {"random"}, {"choices"}, {"heading"}, {"sequence"}
             ):
                 raise ValueError(
                     f"pose.{field} must contain exactly one of fixed, random, choices, "
-                    "or heading"
+                    "heading, or sequence"
                 )
             if "heading" in definition and field != "yaw":
                 raise ValueError("Only pose.yaw can follow the heading")
@@ -118,8 +118,10 @@ class WidowXAutoMoveController:
                 result[field] = ("random", limits)
                 minimum[field], maximum[field] = limits
             else:
-                choices = self._choices(definition["choices"], f"pose.{field}.choices")
-                result[field] = ("choices", choices)
+                # choices: one at random; sequence: one after the other, by waypoint
+                kind = next(iter(definition))
+                choices = self._choices(definition[kind], f"pose.{field}.{kind}")
+                result[field] = (kind, choices)
                 minimum[field], maximum[field] = min(choices), max(choices)
         self.Pose(self.robot_controller.exp, minimum)
         self.Pose(self.robot_controller.exp, maximum)
@@ -157,6 +159,8 @@ class WidowXAutoMoveController:
             elif kind == "heading":
                 values[field] = self._wrap(
                     self._heading(values) + self.rng.uniform(*definition))
+            elif kind == "sequence":
+                values[field] = definition[len(self.waypoints) % len(definition)]
             else:
                 values[field] = self.rng.choice(definition)
         return self.Pose(self.robot_controller.exp, values)
@@ -193,7 +197,9 @@ class WidowXAutoMoveController:
         """Return the next velocity-limited command, or ``None`` when complete."""
         if not isinstance(dt, (int, float)) or not math.isfinite(dt) or dt <= 0:
             raise ValueError("WidowX AutoMove timestep must be positive and finite")
-        current = self.robot_controller.get_position()
+        # the last commanded pose, not the measured one: the real arm sags under its weight,
+        # and steps from the measured pose would add up the sag until the arm is on the table
+        current = self.robot_controller.get_target()
         while self.waypoints:
             waypoint = self.waypoints[0]
             if current.empirical_distance(self.robot_controller.exp, waypoint.pose) \

@@ -1,0 +1,32 @@
+# From the ready pose (x 0.30, y 0, z 0.20) 6 cm to the front and back, slowly.
+# Used by the motion test, src/demonstration/widowx_motion_test.py
+automove_type: random_widowx_pose
+random_seed: 0
+waypoint_count: 2
+max_timesteps: 200
+max_sampling_attempts: 10
+interactive_confirm: false
+controller_interval: 0.1
+robot_interval: 0.1
+# relative to the pose ranges: about 7 mm in x
+waypoint_reached_distance: 0.001
+
+pose:
+  x: {sequence: [0.36, 0.30]}
+  y: {fixed: 0.0}
+  z: {fixed: 0.20}
+  roll: {fixed: 0.0}
+  pitch: {fixed: 0.0}
+  yaw: {fixed: 0.0}
+
+gripper_actions: [hold]
+
+motion:
+  type: widowx_pose_velocity
+  velocity:
+    x: 0.04
+    y: 0.04
+    z: 0.04
+    roll: 0.25
+    pitch: 0.25
+    yaw: 0.25

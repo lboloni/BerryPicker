@@ -85,6 +85,32 @@ class TestWidowXAutoMoveController(unittest.TestCase):
         robot.move(command)
         self.assertIsNone(controller.next_command(0.1))
 
+    def test_sequence_visits_the_values_in_order(self):
+        exp = automove_exp()
+        exp.values["pose"]["x"] = {"sequence": [0.36, 0.30]}
+        controller, _ = self.make_controller(exp)
+        controller.generate_waypoints()
+        self.assertEqual([command.pose["x"] for command in controller.waypoints],
+                         [0.36, 0.30, 0.36, 0.30])
+
+    def test_sag_of_the_arm_does_not_add_up(self):
+        exp = automove_exp()
+        exp.values["pose"].update({"x": {"sequence": [0.36, 0.30]}, "y": {"fixed": 0.0},
+                                   "z": {"fixed": 0.2}, "pitch": {"fixed": 0.0}})
+        exp.values["motion"]["velocity"]["z"] = 0.04
+        controller, robot = self.make_controller(exp)
+        robot.start_robot()
+
+        def sagging_position():
+            pose = robot.get_target()
+            pose["z"] -= 0.01
+            return pose
+        robot.get_position = sagging_position
+        controller.generate_waypoints()
+        while (command := controller.next_command(0.1)) is not None:
+            robot.move(command)
+            self.assertAlmostEqual(command.pose["z"], 0.2)
+
     def heading_exp(self):
         exp = automove_exp()
         exp.values["pose"]["yaw"] = {"heading": [-0.2, 0.2]}
