@@ -301,12 +301,13 @@ class FixedCameraParticipant(DemonstrationParticipant):
             context.values["camera_key"] = self.controller.last_key
 
     def sample(self, context):
+        telemetry = {"capture_time": dict(self.controller.capture_times)}
         if self.spec.get("record_timing"):
             if set(self.controller.read_times) != set(self.controller.capture_devs):
                 raise RuntimeError("Missing a camera frame in the teaching take")
             return DemonstrationSample(images=dict(self.controller.images),
-                                       telemetry={"read_monotonic": dict(self.controller.read_times)})
-        return DemonstrationSample(images=dict(self.controller.images))
+                                       telemetry={**telemetry, "read_monotonic": dict(self.controller.read_times)})
+        return DemonstrationSample(images=dict(self.controller.images), telemetry=telemetry)
 
     def stop(self, context):
         self.controller.stop()

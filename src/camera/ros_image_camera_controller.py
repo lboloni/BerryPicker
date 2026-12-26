@@ -10,6 +10,8 @@ import time
 import cv2
 import numpy as np
 
+from camera.camera_modes import square
+
 
 logger = logging.getLogger(__name__)
 
@@ -199,7 +201,7 @@ class RosImageCameraController:
             try:
                 image = self._message_to_bgr(message)
                 if (image.shape[1], image.shape[0]) != self.image_size:
-                    image = cv2.resize(image, self.image_size)
+                    image = square(image, self.image_size)
                 stamp = message.header.stamp
                 source_timestamp = float(stamp.sec) + float(stamp.nanosec) / 1e9
             except Exception as error:

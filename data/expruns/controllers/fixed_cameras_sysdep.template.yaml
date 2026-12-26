@@ -3,4 +3,6 @@
 views:
   overhead:
     device: 0
+    # Verify_Cameras.ipynb finds the mode with the best square image
+    mode: {format: MJPG, width: 1280, height: 720, fps: 30}
 saved_image_size: [512, 512]

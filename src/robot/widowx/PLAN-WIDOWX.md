@@ -10,7 +10,7 @@ What is still to be done for the Interbotix **WidowX 250s** (`robot/widowx`). Th
 | §2 | Checks on the real robot | the gamepad should wait for §1 |
 | §3 | Smaller items | ideas, not decided |
 | §4 | Simulation: from Gazebo Classic to MuJoCo | planned, nothing implemented |
-| §5 | Recording the measured position, and demopacks for proprioception | the recording is implemented |
+| §5 | Recording the measured position, and demopacks for proprioception | the recording and the cameras are implemented |
 
 ## 1. Limits of the safe area on the real table
 
@@ -104,7 +104,7 @@ It is a larger change: the stand-in needs its own inverse kinematics with the li
 
 ## 5. Recording the measured position, and demopacks for proprioception
 
-Planned 2026-12-26. Step 1 is implemented.
+Planned 2026-12-26. Steps 1 and 2 are implemented.
 
 ### 5.1 The issue
 
@@ -128,11 +128,14 @@ The measured pose includes the sag at the motors, but not the bending of the lin
 
 Implemented 2026-12-26, `DESIGN-WIDOWX.md` §1. Not yet run on the real arm.
 
-### 5.4 Step 2: the delay of the images
+### 5.4 Step 2: the cameras
 
-In `camera/camera_controller.py`, which the AL5D uses too:
-1. `CAP_PROP_BUFFERSIZE` 1: 0.19 s instead of 0.36 s for the Orbbec, no change for the LifeCam (measured).
-2. The capture time of every frame (`CAP_PROP_POS_MSEC`) in the telemetry of the cameras, next to the `timestamp` of the robot, on the same clock. The rest of the delay can then be corrected exactly, for any camera.
+Implemented 2026-12-26 in `camera/camera_modes.py` and `camera/camera_controller.py`; not yet used in a recording with the real arm.
+- **Cause of the delay:** the Orbbec has no 10 images per second at 640x480 and sent 15; with a queue of 4 the recorder always got the oldest. Its 640x480 is also squeezed from 16:9.
+- **Square images,** cut from the middle, never squeezed. Every view of `fixed_cameras_sysdep.yaml` has a `mode` (format, size, rate); `Verify_Cameras.ipynb` measures the modes and shows the best one. A camera that does not do what its mode says, or gives no image, is an error.
+- **30 images per second and a queue of 1:** the images are about 0.1 s old when read, 0.1 s apart, and reading does not wait. At 10 per second every read waited for the next image, 0.2 s.
+- **Capture time** of every image in the annotation, `cameras: capture_time`, on the clock of the `timestamp` of the robot, to pair the image with the position of the arm.
+- Not corrected: the lens distortion. It would need a calibration with a checkerboard.
 
 ### 5.5 Step 3: the robot for the training
 
@@ -153,4 +156,4 @@ Kept for now; they will probably be recorded again, after Step 2, and then only 
 3. The packs: the arm model drawn over the images at the recorded joints must match, in both cameras.
 4. Import of both packs, and a short proprioception training on each.
 
-Order, if the episodes are recorded again: 5.4 before the new recording, then 5.5 and the packs.
+Order, if the episodes are recorded again: the motion test on the real arm, the new recording, then 5.5 and the packs, which pair images and positions by the capture times.

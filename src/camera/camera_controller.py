@@ -4,11 +4,13 @@ import cv2
 import logging
 from time import monotonic, perf_counter
 
+from camera.camera_modes import open_camera, square
+
 logger = logging.getLogger(__name__)
 #import time
 
 class CameraController:
-    """This class is used to connect to a specified set of cameras. Images are captured from the cameras whenever the update is called. At the same time, it can also save the images to a specific directory and a specific name.
+    """This class is used to connect to a specified set of cameras, each in the mode of its view (camera_modes.py). The images are square, cut from the middle. Images are captured from the cameras whenever the update is called. At the same time, it can also save the images to a specific directory and a specific name.
     
     # camera0 - webcam on the computer
     # camera2 - right mounted
@@ -33,26 +35,22 @@ class CameraController:
             for view_name, view_config in exp["views"].items():
                 if "device" not in view_config:
                     raise ValueError(f"Camera view {view_name} is missing its device")
-                cameras.append((view_name, view_config["device"]))
+                if "mode" not in view_config:
+                    raise ValueError(f"Camera view {view_name} is missing its mode; Verify_Cameras.ipynb finds the best one")
+                cameras.append((view_name, view_config["device"], view_config["mode"]))
         else:
-            cameras = [(f"dev{i}", i) for i in exp["active_camera_list"]]
-        for view_name, device in cameras:
-            cap = cv2.VideoCapture(device)
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.img_size[0])
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.img_size[1])
-            cap.set(cv2.CAP_PROP_FPS, self.exp["fps"])
-
-            if cap is None or not cap.isOpened():
-                if cap is not None:
-                    cap.release()
+            cameras = [(f"dev{i}", i, exp["mode"]) for i in exp["active_camera_list"]]
+        for view_name, device, mode in cameras:
+            try:
+                self.capture_devs[view_name] = open_camera(device, mode)
+            except RuntimeError:
                 self.stop()
-                raise RuntimeError(f"Unable to open configured camera {view_name} on device {device}")
-            else:
-                self.capture_devs[view_name] = cap
-                self.caption += f"{view_name} "
-                print(f"camera {view_name} on device {device} works")
+                raise
+            self.caption += f"{view_name} "
+            print(f"camera {view_name} on device {device} works")
         self.caption += "Press q to quit"
         self.read_times = {}
+        self.capture_times = {}  # when the images were taken, on the clock of monotonic()
         self.last_key = -1
         self.images = {}
         self.visualize = True # if true, visualizes the captured images
@@ -80,11 +78,10 @@ class CameraController:
             finally:
                 logger.info("camera[%s] read=%.4fs", index, perf_counter() - started)
             if not success:
-                continue
+                raise RuntimeError(f"No image from camera {index}")
             self.read_times[index] = monotonic()
-            if self.img_size != None:
-                image = cv2.resize(image, self.img_size)
-            self.images[index] = image
+            self.capture_times[index] = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000
+            self.images[index] = square(image, self.img_size)
         if self.visualize:
             started = perf_counter()
             concatenated_image = cv2.hconcat(list(self.images.values()))

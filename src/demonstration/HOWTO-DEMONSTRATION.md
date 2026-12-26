@@ -31,10 +31,17 @@ notebook determines the controller, robot, and cameras used during a run.
    views:
      overhead:
        device: 0
+       mode: {format: MJPG, width: 1280, height: 720, fps: 30}
      side:
        device: 1
+       mode: {format: MJPG, width: 800, height: 600, fps: 30}
    saved_image_size: [512, 512]
    ```
+
+   The images are square, cut from the middle of what the camera sees.
+   `Verify_Cameras.ipynb` measures the modes of a camera and shows which one
+   gives the best square image; some modes are squeezed. The recorder stops if
+   a camera does not do what its `mode` says.
 
 5. If the machine has a physical AL5D, set its serial devices in
    `robot_al5d/pulse_controller_00_sysdep.yaml`:

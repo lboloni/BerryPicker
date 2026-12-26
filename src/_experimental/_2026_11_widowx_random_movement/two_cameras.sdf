@@ -2,7 +2,7 @@
 <!-- The two cameras of the real episodes of 2026-12-26 on glassy, for run_gazebo.py.
      Position, angles and field of view fitted to the outline of the arm in the recordings,
      in the frame of the base. The Orbbec (front) squeezes its 16:9 image into 640x480, so
-     it is rendered at 640x360; the recorder resizes both to 512x512. No lens distortion. -->
+     it is rendered in 16:9. The recorder cuts the square in the middle of both images. No lens distortion. -->
 <sdf version="1.6">
   <model name="widowx_random_cameras">
     <static>true</static>
@@ -14,8 +14,8 @@
         <camera name="front_camera">
           <horizontal_fov>1.0185</horizontal_fov>
           <image>
-            <width>640</width>
-            <height>360</height>
+            <width>1280</width>
+            <height>720</height>
             <format>R8G8B8</format>
           </image>
           <clip>
@@ -42,8 +42,8 @@
         <camera name="side_camera">
           <horizontal_fov>0.9477</horizontal_fov>
           <image>
-            <width>640</width>
-            <height>480</height>
+            <width>800</width>
+            <height>600</height>
             <format>R8G8B8</format>
           </image>
           <clip>
