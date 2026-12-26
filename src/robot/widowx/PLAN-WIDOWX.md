@@ -10,7 +10,7 @@ What is still to be done for the Interbotix **WidowX 250s** (`robot/widowx`). Th
 | §2 | Checks on the real robot | the gamepad should wait for §1 |
 | §3 | Smaller items | ideas, not decided |
 | §4 | Simulation: from Gazebo Classic to MuJoCo | planned, nothing implemented |
-| §5 | Recording the measured position, and demopacks for proprioception | recording, cameras and demopacks done; the robot for the training (§5.5) is open |
+| §5 | Recording the measured position, and demopacks for proprioception | done; longer trainings are open |
 | §6 | Less sag: a higher gain in the motors | implemented, sag halved on the real arm |
 
 ## 1. Limits of the safe area on the real table
@@ -105,13 +105,13 @@ It is a larger change: the stand-in needs its own inverse kinematics with the li
 
 ## 5. Recording the measured position, and demopacks for proprioception
 
-Planned 2026-12-26. Steps 1, 2 and 4 are done; Step 3 is open.
+Planned 2026-12-26. All steps are done.
 
 ### 5.1 The issue
 
 - In the demonstrations before Step 1 the action is the command (`widowx-command`), and the position where the arm really is only in the annotations. In the 10 real random episodes the two are 16 mm apart on average, 35 mm at most (the arm sags and follows with a delay); in Gazebo 5 mm and 7 mm.
 - The images of the front camera (Orbbec) are 0.37 s behind the joints, those of the side camera 0.05 s (README of `_2026_11_widowx_random_movement`).
-- `robot/position_factory.py` does not know the WidowX, so proprioception training cannot read its demonstrations.
+- `robot/position_factory.py` did not know the WidowX, so proprioception training cannot read its demonstrations.
 - `Create_Demopack.ipynb` does not write the `<pack>.yaml` that `import_demopack` copies.
 
 ### 5.2 What the driver gives
@@ -138,21 +138,26 @@ Implemented 2026-12-26 in `camera/camera_modes.py` and `camera/camera_controller
 - **Capture time** of every image in the annotation, `cameras: capture_time`, on the clock of the `timestamp` of the robot, to pair the image with the position of the arm.
 - Not corrected: the lens distortion. It would need a calibration with a checkerboard.
 
-### 5.5 Step 3: the robot for the training
+### 5.5 Step 3: the robot for the training (done 2026-12-26)
 
 - `WidowXJointPosition(JointPosition)` in `src/robot/widowx`, one line in `position_factory.py`.
 - `robot_widowx_joints/wx250s_4dof`: `JOINTS` waist, shoulder, elbow, wrist_angle; the limits from the range of the 20 random episodes, rounded outward, the same for the real arm and for Gazebo. `forearm_roll` and `wrist_rotate` do not move in them (±0.015 rad), so they are left out.
 
 ### 5.6 Step 4: the episodes and the demopacks (done 2026-12-26)
 
-The 20 episodes are recorded again, and packed as `widowx-random-real` and `widowx-random-gazebo` by `src/_experimental/_2026_11_widowx_random_movement/pack_widowx_random.py` (its README). The action of a step in the packs is the measured position at the time of its images. The packs do not name a robot yet (`robot_exp`, `robot_run`): that needs Step 3.
+The 20 episodes are recorded again, and packed as `widowx-random-real` and `widowx-random-gazebo` by `src/_experimental/_2026_11_widowx_random_movement/pack_widowx_random.py` (its README). The action of a step in the packs is the measured position at the time of its images. The packs name the robot of Step 3.
 
 ### 5.7 Checks
 
 1. Unit tests; a motion test in Gazebo: the action equals the measured state, the command is in the annotation.
 2. The motion test on the real arm: the same, and the age of the frames from the new timestamps.
 3. The packs: the arm model drawn over the images at the recorded joints must match, in both cameras.
-4. Import of both packs, and a short proprioception training on each.
+4. Import of both packs, and a short proprioception training on each. Done 2026-12-26 with `Flow_VisualProprioception_CrossRobot.ipynb` (packs `real` and `gazebo`, `robot_variant: full`, `demo_order: null`, `eval_group: vp_testing`; VGG19 128, 10 epochs for the encoder, 100 for the regressor), one run each. Mean RMSE on the two test demonstrations, in units of the joint range:
+
+   | | side camera | front camera | always the mean of the training data |
+   |---|---|---|---|
+   | real | 0.031 | 0.061 | 0.192 |
+   | Gazebo | 0.027 | 0.053 | 0.191 |
 
 Order, if the episodes are recorded again: the motion test on the real arm, the new recording, then 5.5 and the packs, which pair images and positions by the capture times.
 

@@ -1,0 +1,30 @@
+# The WidowX 250s, packs widowx-random-real and widowx-random-gazebo: the four
+# joints which move in the random movement. forearm_roll and wrist_rotate stay
+# within 0.015 rad of 0; the gripper opens and closes, but it is not a joint.
+# Limits: the data range of both packs rounded outward, the same for both.
+JOINTS: ["waist", "shoulder", "elbow", "wrist_angle"]
+
+# the ready pose
+POS_DEFAULT:
+  "waist": 0.0
+  "shoulder": -0.40
+  "elbow": 1.09
+  "wrist_angle": -0.70
+
+POS_MIN:
+  "waist": -0.55
+  "shoulder": -1.0
+  "elbow": 0.45
+  "wrist_angle": -1.75
+
+POS_MAX:
+  "waist": 0.55
+  "shoulder": 0.45
+  "elbow": 1.45
+  "wrist_angle": 0.1
+
+UNITS:
+  "waist": rad
+  "shoulder": rad
+  "elbow": rad
+  "wrist_angle": rad

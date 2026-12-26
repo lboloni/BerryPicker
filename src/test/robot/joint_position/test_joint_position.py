@@ -11,6 +11,7 @@ sys.path.append(str(pathlib.Path(__file__).parents[3]))
 
 from robot.franka import FrankaPosition
 from robot.g1 import G1ArmPosition
+from robot.widowx import WidowXJointPosition
 from robot.al5d import RobotPosition
 from robot.position_factory import action_key, create_position, position_fields, robot_output_size
 from demonstration.demonstration import Demonstration
@@ -70,6 +71,9 @@ class TestPositionFactory(unittest.TestCase):
         self.assertEqual(robot_output_size(al5d_exp()), 6)
         self.assertEqual(action_key(al5d_exp()), "rc-position-target")
         self.assertEqual(action_key(joints_exp()), "joint-position")
+        widowx = {**joints_exp(), "robot_name": "widowx"}
+        self.assertIsInstance(create_position(widowx), WidowXJointPosition)
+        self.assertEqual(robot_output_size(widowx), 2)
 
     def test_demonstration_get_action_returns_robot_position(self):
         class DemoExp:

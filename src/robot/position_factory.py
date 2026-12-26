@@ -2,8 +2,9 @@
 
 The robot exp/run names the robot (robot_name) and, optionally, the key under
 which the demonstrations record its positions (action_key, by default
-rc-position-target, the key of the AL5D). The WidowX and the WidowX AI are
-not here yet: their demonstrations record commands, not positions.
+rc-position-target, the key of the AL5D). The WidowX 250s is here with its
+joints (robot_widowx_joints). The WidowX AI is not here yet: its demonstrations
+record commands, not positions.
 """
 
 from robot.al5d import RobotPosition
@@ -11,6 +12,7 @@ from robot.franka import FrankaPosition
 from robot.g1 import G1ArmPosition
 from robot.inspire_hand import InspireHandPosition
 from robot.level_vector import LevelVector
+from robot.widowx import WidowXJointPosition
 
 POSITION_CLASSES = {
     "al5d": RobotPosition,
@@ -18,6 +20,7 @@ POSITION_CLASSES = {
     "g1_arm": G1ArmPosition,
     "inspire_hand": InspireHandPosition,
     "level_vector": LevelVector,
+    "widowx": WidowXJointPosition,
 }
 
 

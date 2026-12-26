@@ -12,6 +12,7 @@ This document describes the driver of the Interbotix **WidowX 250s** (`robot/wid
 |---|---|
 | `position.py` | `WidowXPose` (x, y, z in meters, roll, pitch, yaw in radians, checked against `POSE_MIN`/`POSE_MAX` of the exp/run) and `WidowXCommand` (a pose and a gripper action `hold`/`grasp`/`release` with an optional pressure). |
 | `move.py` | Pure helpers for pose targets: `move_pose_by`, `move_pose_by_clamped`, `move_pose_towards` (velocity-limited step towards a target). |
+| `joint_position.py` | `WidowXJointPosition`: the measured joints as the target of the proprioception training, with the joints and limits of `robot_widowx_joints/wx250s_4dof`. |
 | `runtime.py` | `WidowXRuntime`: one Interbotix ROS node and executor shared by all WidowX arms of the process; `robot_startup` when the first controller starts, `robot_shutdown` when the last one stops. |
 | `position_controller.py` | `PositionController`: the task-space controller. Wraps `InterbotixManipulatorXS`; the IK and the motion are done by Interbotix. |
 | `simulated_position_controller.py` | `SimulatedPositionController`: the same interface without ROS. No kinematics: every pose within the limits is reachable, and a move sets the pose. |

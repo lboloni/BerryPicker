@@ -79,7 +79,8 @@ def make_pack(kind):
             ranges[joint] = (min(low, *values), max(high, *values))
     with open(target / f"{name}.yaml", "w") as f:
         f.write(f"# {DESCRIPTION[kind]}\n")
-        yaml.dump({"name": name, "cameras": exp["cameras"]}, f, sort_keys=False)
+        yaml.dump({"name": name, "robot_exp": "robot_widowx_joints", "robot_run": "wx250s_4dof",
+                   "cameras": exp["cameras"]}, f, sort_keys=False)
     with open(target / "dataset_info.yaml", "w") as f:
         yaml.dump({joint: {"min": low, "max": high} for joint, (low, high) in ranges.items()}, f)
     with open(target / "README.md", "w") as f:
@@ -89,7 +90,7 @@ def make_pack(kind):
 
 {len(seeds)} demonstrations, {steps} steps at 10 Hz, 512x512 video. Seeds, in the order of the demonstrations: {', '.join(map(str, seeds))}.
 
-- Action `joint-position`: the measured joints (rad) and `gripper` (finger position, m). Ranges: `dataset_info.yaml`. The gripper opens and closes; `forearm_roll` and `wrist_rotate` hardly move.
+- Action `joint-position`: the measured joints (rad) and `gripper` (finger position, m). Ranges: `dataset_info.yaml`. Robot for the training: `robot_widowx_joints/wx250s_4dof` of BerryPicker. The gripper opens and closes; `forearm_roll` and `wrist_rotate` hardly move.
 - Action `widowx-position`: the measured pose of the gripper (m, rad).
 - Both are interpolated to the time when the images of the step were taken. The state at the time of the step, the command and the times are in `_annotation.yaml`.
 
