@@ -20,6 +20,12 @@ This document describes the driver of the Interbotix **WidowX 250s** (`robot/wid
 
 The demonstration participants are created in `demonstration/demonstration_participant.py` from the bindings of `machine/current` (factories `widowx_hardware` for the real robot and Gazebo, `widowx_simulated` for the headless simulation, `widowx_automove_leader` for the automove).
 
+What `WidowXParticipant` records at every step (since 2026-12-26):
+- **action**: where the arm is. `joint-position`, the measured joints by name and the gripper (finger position, m), and `widowx-position`, the measured pose of the gripper (forward kinematics of the measured joints: it includes the sag at the motors, not the bending of the links).
+- **annotation**: the state of the robot, and in `command` the last executed command (pose, gripper action and pressure).
+
+Older demonstrations have the command as the action, `widowx-command`, and the measured state only in the annotation.
+
 ## 2. Configuration
 
 The exp/runs are in `data/expruns/robot_widowx/`:
@@ -150,6 +156,8 @@ sleep_tolerance: 0.2
   2. **Keep the pitch away from 0**: for instance pitch in [-0.6, -0.2]. Avoids the alignment of the two axes but narrows the workspace, and the large wrist twist remains.
   3. **Fixed `forearm_roll`**: solve the IK with `forearm_roll` locked at 0, i.e. treat the arm as 5-DOF, so that the yaw cannot be chosen freely. Larger change, in the IK itself.
 - **Automove on the real arm sank to the table (fixed 2026-12-26, glassy)**: the first run of `src/demonstration/widowx_motion_test.py` was to move 6 cm to the front at z 0.20; the gripper sank from z 0.184 to 0.021 in 8 s, rested on the table, and the waypoint was never reached. `next_command` computed each step from the measured pose. The real arm sags under its weight (1-2 cm at the ready pose), so every step started from the sagged pose, and the sag added up. Gazebo does not show this, because `xs_sdk_sim` has no sag. Now the steps start from the last commanded pose (`get_target`), and a waypoint is reached when the command is there. Second run on the real arm: z stayed within 0.184-0.190, a constant sag of 1-2 cm below the commanded 0.20 (the motors have no integral gain).
+- **Ctrl-C did not park the arm (fixed 2026-12-26, glassy)**: `rclpy` installs its own handler for Ctrl-C, which shuts ROS down at once, so the stop could not reach the driver and the arm stayed where it was, with the torque on. `WidowXRuntime.create_manipulator` puts back the handler of Python (`KeyboardInterrupt`), and the recorder parks the arm. Tested in Gazebo.
+- **Quick first step (fixed 2026-12-26, glassy)**: the first image of the USB cameras took 0.6 s in the first tick, and the automove made up for it in one step (2.5 cm at 4 cm/s). `FixedCameraParticipant.start` now reads the first image; the first tick takes 48 ms.
 - **Gazebo camera rate (fixed 2026-12-23, glassy)**: the camera publishes at 10 Hz, but the recorder saw about 8 Hz or less, with long gaps, and stopped with `Stale ROS camera frames`. The frames were lost in the delivery: `RosImageCameraController` subscribed with the best effort QoS. Measured over 20 s on the same topic: best effort 61 frames, largest gap 4.8 s; reliable 200 frames, largest gap 0.11 s. It now subscribes with reliable QoS (the publisher must be reliable too). `max_frame_age` is 2.0 s: a late frame is repeated in the recording, with its age in the telemetry, and only a silent camera stops the collection. An `automove_gazebo_widowx_gazebo_cameras` episode then had no repeated frame in 135 steps (largest age 0.09 s). The `max_frame_age: 0.5` override of glassy was removed.
 - **Torque on at the start**: the Dynamixel motors keep their last goal position (the sleep joints) while the torque is off, but the real arm sags onto its cradle, about 0.1 rad below them. Switching the torque on therefore moves the arm back up to the last goal, with the profile set at that moment; hence the transition time is set before (§6.2, Start, step 2). Confirmed on the real robot (2026-11-27, glassy/lboloni): two start/stop cycles, the second from the torqued-off arm on the cradle (shoulder -1.91). Each start took 3.5 s to `READY_JOINTS` (measured within 0.03 rad; the gripper at x=0.295, z=0.190, about 1 cm below `POSE_DEFAULT` from gravity), each stop 6.9 s. In a joint log at 10 Hz every move was smooth, at most 0.72 rad/s, with no jerk when the torque came on.
 - **Trajectory time logged**: the Interbotix motion test of 2026-11-27 called `set_trajectory_time(moving_time=3.0)`, while the startup log showed the default 2.0 s; the log is written at construction, before the call. Not an issue, noted to avoid confusion.
@@ -283,7 +291,8 @@ control tool -> SafeAreaController -> PositionController -> Interbotix
 | Feedback: how is the person told? | `Feedback` in `remote_control/feedback.py` | `feedback` of the exp/run of the control tool |
 
 - `can_reach` is a question: False outside, no signal, the cause in `reject_reason`.
-- `move` is a command: outside, the robot keeps its last safe position, the gripper action is still executed, and the feedback signals. `WidowXParticipant` records the executed pose, not the refused one.
+- `move` is a command: outside, the robot keeps its last safe position, the gripper action is still executed, and the feedback signals. `WidowXParticipant` records the executed pose as the command, not the refused one.
+- `move` also checks the measured position: if it is outside by more than `measured_margin`, it raises, which ends the collection and parks the arm. The commands can be right while the arm is not where it was sent (§8, the automove that sank).
 - `move_joint_positions` and `move_cartesian` raise, since they are not checked.
 - The start and the stop run inside the wrapped controller and are not checked: the sleep pose is outside the area. The default pose must be inside, checked when the wrapper is created.
 - `rumble` repeats on every refused tick; `beep` (the terminal bell) and `print` come once, and `print` shows `OK` when the commands are accepted again.
@@ -305,6 +314,7 @@ safe_area:
   x: [0.20, 0.40]
   y: [-0.17, 0.17]
   z: [0.10, 0.34]
+  measured_margin: 0.04
 
 # exp/run of the gamepad
 feedback: [rumble, print]
@@ -313,7 +323,7 @@ feedback: [rumble, print]
 ### 11.5 Limits
 
 - Only the position of the end effector is checked: not the fingertips of a tilted gripper, the elbow, the cameras, or the arm against itself.
-- The real arm sags about 1 cm. The automove steps from the measured pose, so a waypoint within about 1 cm of the edge can end its episode with an error.
+- The real arm sags 1-3 cm below its command, so it can be that much below the lower limit.
 - A diagonal step at the edge is refused as a whole; the arm does not slide along the edge.
 - Notebooks that create a `PositionController` themselves (`Verify_Robot_WidowX.ipynb`, `Run_BehaviorCloning.ipynb`) are not protected.
 

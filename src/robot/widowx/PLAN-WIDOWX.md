@@ -10,6 +10,7 @@ What is still to be done for the Interbotix **WidowX 250s** (`robot/widowx`). Th
 | §2 | Checks on the real robot | the gamepad should wait for §1 |
 | §3 | Smaller items | ideas, not decided |
 | §4 | Simulation: from Gazebo Classic to MuJoCo | planned, nothing implemented |
+| §5 | Recording the measured position, and demopacks for proprioception | the recording is implemented |
 
 ## 1. Limits of the safe area on the real table
 
@@ -100,3 +101,56 @@ When these pass, Gazebo (`run_gazebo.py`, the bridge, `fixed_camera.sdf`) is rem
 Only if the simulation has to include grasping. MuJoCo replaces `xs_sdk_sim` too, so that the measured joints come from the physics, as `MujocoTrossenArmDriver` does for the WidowX AI. `PositionController` already accepts a `bot`, so this could be a stand-in for the Interbotix `bot` (`arm`, `gripper`, `core`), without ROS.
 
 It is a larger change: the stand-in needs its own inverse kinematics with the limit and speed checks of Interbotix (`DESIGN-WIDOWX.md` §4.1), and the friction and gripper force have to be tuned. It would not replace step 1 for testing the ROS side of the real robot.
+
+## 5. Recording the measured position, and demopacks for proprioception
+
+Planned 2026-12-26. Step 1 is implemented.
+
+### 5.1 The issue
+
+- In the demonstrations before Step 1 the action is the command (`widowx-command`), and the position where the arm really is only in the annotations. In the 10 real random episodes the two are 16 mm apart on average, 35 mm at most (the arm sags and follows with a delay); in Gazebo 5 mm and 7 mm.
+- The images of the front camera (Orbbec) are 0.37 s behind the joints, those of the side camera 0.05 s (README of `_2026_11_widowx_random_movement`).
+- `robot/position_factory.py` does not know the WidowX, so proprioception training cannot read its demonstrations.
+- `Create_Demopack.ipynb` does not write the `<pack>.yaml` that `import_demopack` copies.
+
+### 5.2 What the driver gives
+
+| | Function of `PositionController` | Source |
+|---|---|---|
+| Measured joints | `get_state()["joint_positions"]` | motor encoders |
+| Measured pose of the gripper | `get_position()` | forward kinematics of the measured joints |
+| Measured finger position | `get_state()["gripper_position"]` | motor encoder |
+| Commanded pose | `get_target()` | the last command |
+
+The measured pose includes the sag at the motors, but not the bending of the links or the play after the encoders. Only an external measurement would show those.
+
+### 5.3 Step 1: the recording
+
+Implemented 2026-12-26, `DESIGN-WIDOWX.md` §1. Not yet run on the real arm.
+
+### 5.4 Step 2: the delay of the images
+
+In `camera/camera_controller.py`, which the AL5D uses too:
+1. `CAP_PROP_BUFFERSIZE` 1: 0.19 s instead of 0.36 s for the Orbbec, no change for the LifeCam (measured).
+2. The capture time of every frame (`CAP_PROP_POS_MSEC`) in the telemetry of the cameras, next to the `timestamp` of the robot, on the same clock. The rest of the delay can then be corrected exactly, for any camera.
+
+### 5.5 Step 3: the robot for the training
+
+- `WidowXJointPosition(JointPosition)` in `src/robot/widowx`, one line in `position_factory.py`.
+- `robot_widowx_joints/wx250s_4dof`: `JOINTS` waist, shoulder, elbow, wrist_angle; the limits from the range of the 20 random episodes, rounded outward, the same for the real arm and for Gazebo. `forearm_roll` and `wrist_rotate` do not move in them (±0.015 rad), so they are left out.
+
+### 5.6 Step 4: the 20 existing episodes
+
+Kept for now; they will probably be recorded again, after Step 2, and then only the packing remains. If they are used: the measured joints are in the annotations. A script in the experiment, in the pattern of `demonstration/import_robi_packs.py`, writes the demopacks `widowx-random-real` and `widowx-random-gazebo`; the recordings are not changed. It
+- writes the actions of `DESIGN-WIDOWX.md` §1 from the annotations;
+- real episodes: takes the front camera image of step t from frame t+4 (delay 3.75 steps) and drops the last 4 steps; the side camera is not shifted;
+- writes `<pack>.yaml` with the robot and the cameras.
+
+### 5.7 Checks
+
+1. Unit tests; a motion test in Gazebo: the action equals the measured state, the command is in the annotation.
+2. The motion test on the real arm: the same, and the age of the frames from the new timestamps.
+3. The packs: the arm model drawn over the images at the recorded joints must match, in both cameras.
+4. Import of both packs, and a short proprioception training on each.
+
+Order, if the episodes are recorded again: 5.4 before the new recording, then 5.5 and the packs.

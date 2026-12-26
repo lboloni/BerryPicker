@@ -104,9 +104,11 @@ class AL5DParticipant(DemonstrationParticipant):
 
 
 class WidowXParticipant(DemonstrationParticipant):
-    """Apply native WidowX commands and record target and observed robot state."""
+    """Apply native WidowX commands and record the measured position of the arm as the
+    action; the command is in the telemetry."""
 
-    ACTION = "widowx-command"
+    # the order of joint_positions in the state
+    JOINTS = ("waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate")
 
     def __init__(self, name, spec, exp, simulated):
         super().__init__(name, spec, exp)
@@ -148,9 +150,12 @@ class WidowXParticipant(DemonstrationParticipant):
             self.target.pose = self.controller.get_target()
 
     def sample(self, context):
+        state = self.controller.get_state()
+        joints = dict(zip(self.JOINTS, state["joint_positions"]))
+        joints["gripper"] = state["gripper_position"]
         return DemonstrationSample(
-            action={self.ACTION: self.target.as_dict()},
-            telemetry=self.controller.get_state(),
+            action={"joint-position": joints, "widowx-position": state["pose"]},
+            telemetry={**state, "command": self.target.as_dict()},
         )
 
     def stop(self, context):
@@ -163,8 +168,6 @@ class WXAIParticipant(WidowXParticipant):
     The driver of the robot exprun selects the real arm, the kinematic fake
     or the MuJoCo simulation; simulated selects the strict headless simulator.
     """
-
-    ACTION = "wxai-command"
 
     def __init__(self, name, spec, exp, simulated):
         DemonstrationParticipant.__init__(self, name, spec, exp)
@@ -183,6 +186,12 @@ class WXAIParticipant(WidowXParticipant):
     def update(self, context, dt):
         super().update(context, dt)
         self.controller.update(dt)
+
+    def sample(self, context):
+        return DemonstrationSample(
+            action={"wxai-command": self.target.as_dict()},
+            telemetry=self.controller.get_state(),
+        )
 
 
 class WXAILeaderParticipant(DemonstrationParticipant):
@@ -283,6 +292,8 @@ class FixedCameraParticipant(DemonstrationParticipant):
 
         self.controller = CameraController(self.exp)
         self.controller.visualize = self.exp.get("visualize", True)
+        # the first image takes about 0.6 s; read here, it does not delay the first tick
+        self.controller.update()
 
     def update(self, context, dt):
         context.values["key"] = self.controller.update()

@@ -16,7 +16,8 @@ from robot.safe_area import SafeAreaController, create_safe_area
 from robot.widowx import SimulatedPositionController, WidowXCommand, WidowXPose
 from widowx_test_support import robot_exp
 
-AREA = {"type": "box", "x": [0.2, 0.4], "y": [-0.17, 0.17], "z": [0.1, 0.34]}
+AREA = {"type": "box", "x": [0.2, 0.4], "y": [-0.17, 0.17], "z": [0.1, 0.34],
+        "measured_margin": 0.04}
 
 
 class RecordingFeedback:
@@ -62,6 +63,17 @@ class TestSafeArea(unittest.TestCase):
         self.assertEqual(controller.feedback.calls, ["OUTSIDE SAFE AREA: z 0.000", "clear"])
         self.assertEqual(controller.get_position()["x"], 0.34)
 
+    def test_measured_position_far_outside_ends_the_collection(self):
+        controller = self.make_controller()
+        for z, allowed in ((0.07, True), (0.05, False)):
+            controller.controller.get_position = lambda: pose(z=z)
+            if allowed:
+                controller.move(pose(x=0.35))
+            else:
+                with self.assertRaisesRegex(RuntimeError, "Measured position .* z 0.050"):
+                    controller.move(pose(x=0.36))
+        self.assertEqual(controller.get_target()["x"], 0.35)
+
     def test_unchecked_moves_and_a_default_pose_outside_are_refused(self):
         controller = self.make_controller()
         with self.assertRaises(NotImplementedError):
@@ -80,7 +92,7 @@ class TestSafeArea(unittest.TestCase):
         participant.start(context)
         context.commands["target"] = WidowXCommand(pose(x=0.6))
         participant.update(context, 0.1)
-        self.assertEqual(participant.sample(context).action["widowx-command"]["pose"]["x"], 0.3)
+        self.assertEqual(participant.sample(context).telemetry["command"]["pose"]["x"], 0.3)
         participant.stop(context)
 
     def test_feedback_rumbles_on_every_signal_and_prints_once(self):
