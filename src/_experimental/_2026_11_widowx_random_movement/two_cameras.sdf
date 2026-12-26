@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<!-- The two cameras of the real episodes of 2026-12-26 on glassy, for run_gazebo.py.
+     Position, angles and field of view fitted to the outline of the arm in the recordings,
+     in the frame of the base. The Orbbec (front) squeezes its 16:9 image into 640x480, so
+     it is rendered at 640x360; the recorder resizes both to 512x512. No lens distortion. -->
+<sdf version="1.6">
+  <model name="widowx_random_cameras">
+    <static>true</static>
+    <link name="front_camera_link">
+      <pose>0.605 0.092 0.828 -0.0611 0.9315 3.2109</pose>
+      <sensor name="front_camera" type="camera">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <camera name="front_camera">
+          <horizontal_fov>1.0185</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>360</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.02</near>
+            <far>20</far>
+          </clip>
+        </camera>
+        <plugin name="front_camera_controller" filename="libgazebo_ros_camera.so">
+          <ros>
+            <namespace>/berrypicker/gazebo</namespace>
+            <remapping>front_camera/image_raw:=/berrypicker/gazebo/front_camera/image_raw</remapping>
+            <remapping>front_camera/camera_info:=/berrypicker/gazebo/front_camera/camera_info</remapping>
+          </ros>
+          <camera_name>front_camera</camera_name>
+          <frame_name>front_camera_link</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+    <link name="side_camera_link">
+      <pose>0.079 0.904 0.435 0.0919 0.2780 -1.5833</pose>
+      <sensor name="side_camera" type="camera">
+        <always_on>true</always_on>
+        <update_rate>10</update_rate>
+        <camera name="side_camera">
+          <horizontal_fov>0.9477</horizontal_fov>
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.02</near>
+            <far>20</far>
+          </clip>
+        </camera>
+        <plugin name="side_camera_controller" filename="libgazebo_ros_camera.so">
+          <ros>
+            <namespace>/berrypicker/gazebo</namespace>
+            <remapping>side_camera/image_raw:=/berrypicker/gazebo/side_camera/image_raw</remapping>
+            <remapping>side_camera/camera_info:=/berrypicker/gazebo/side_camera/camera_info</remapping>
+          </ros>
+          <camera_name>side_camera</camera_name>
+          <frame_name>side_camera_link</frame_name>
+        </plugin>
+      </sensor>
+    </link>
+  </model>
+</sdf>

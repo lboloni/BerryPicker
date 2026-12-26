@@ -1,5 +1,7 @@
 """Process-wide lifecycle management for the Interbotix ROS API."""
 
+import signal
+
 
 class WidowXRuntime:
     """Share one Interbotix node and executor among registered WidowX arms."""
@@ -37,6 +39,9 @@ class WidowXRuntime:
         if self.node is not None:
             kwargs["node"] = self.node
         bot = api.Manipulator(**kwargs)
+        # the Ctrl-C handler of ROS shuts ROS down before the arm is parked: use that of
+        # Python, a KeyboardInterrupt, so that the finally blocks can park the arm
+        signal.signal(signal.SIGINT, signal.default_int_handler)
         node = bot.core.get_node()
         if self.node is None:
             self.node = node

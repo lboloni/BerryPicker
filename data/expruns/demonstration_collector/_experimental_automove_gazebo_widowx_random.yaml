@@ -1,4 +1,5 @@
-# Random movement of the WidowX 250s in Gazebo, recorded with the Gazebo camera
+# Random movement of the WidowX 250s in Gazebo, recorded with two cameras placed
+# like the real ones, two_cameras.sdf
 # (experiment src/_experimental/_2026_11_widowx_random_movement).
 demonstration:
   exp: demonstration
@@ -17,3 +18,4 @@ participants:
     blocking: false
   - name: gazebo_cameras
     binding: gazebo_cameras
+    run: _experimental_widowx_random_gazebo_cameras

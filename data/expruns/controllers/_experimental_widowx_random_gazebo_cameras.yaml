@@ -1,0 +1,14 @@
+# The front and side cameras of src/_experimental/_2026_11_widowx_random_movement/two_cameras.sdf
+views:
+  front_camera:
+    topic: /berrypicker/gazebo/front_camera/image_raw
+  side_camera:
+    topic: /berrypicker/gazebo/side_camera/image_raw
+
+saved_image_size: [512, 512]
+encoding: bgr8
+startup_timeout: 5.0
+shutdown_timeout: 0.5
+max_frame_age: 2.0
+max_frame_skew: 0.15
+visualize: true

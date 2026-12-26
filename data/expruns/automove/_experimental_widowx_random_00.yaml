@@ -1,7 +1,8 @@
 # Random movement of the WidowX 250s for the experiment
 # src/_experimental/_2026_11_widowx_random_movement (plan: PLAN-WidowXRandomMovement).
 # The workspace of automove_widowx_random_pose_00 (meters and radians); one seed per
-# episode through the automove_random_seed runtime override.
+# episode through the automove_random_seed runtime override. Half the velocities, for the
+# real arm; the Gazebo episodes use the same, so that the two datasets can be compared.
 # The arm starts and ends at the ready pose (src/robot/widowx/DESIGN-WIDOWX.md, section 6).
 automove_type: random_widowx_pose
 random_seed: 73017
@@ -29,9 +30,9 @@ gripper_pressure: 0.5
 motion:
   type: widowx_pose_velocity
   velocity:
-    x: 0.08
-    y: 0.08
-    z: 0.08
-    roll: 0.50
-    pitch: 0.50
-    yaw: 0.50
+    x: 0.04
+    y: 0.04
+    z: 0.04
+    roll: 0.25
+    pitch: 0.25
+    yaw: 0.25

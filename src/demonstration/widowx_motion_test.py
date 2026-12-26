@@ -23,12 +23,15 @@ Config.PROJECTNAME = "BerryPicker"
 from demonstration import Demonstration
 from demonstration_recorder import DemonstrationRecorder
 from robot.widowx.simulation.run_gazebo import (
-    _require_ros2, _stop_process, _wait_for_ros_name)
+    _require_ros2, _ros_names, _stop_process, _wait_for_ros_name)
 
 
 def start_driver():
     """The Interbotix driver of the real arm."""
     ros2 = _require_ros2()
+    if "/wx250s/get_robot_info" in _ros_names(ros2, "service"):
+        raise RuntimeError("The driver of the arm is already running; check that the arm is "
+                           "parked, then stop it: pkill -INT -f xsarm_control.launch.py")
     driver = subprocess.Popen(
         [ros2, "launch", "interbotix_xsarm_control", "xsarm_control.launch.py",
          "robot_model:=wx250s", "use_rviz:=false"], start_new_session=True)
@@ -52,8 +55,18 @@ def collect(run):
     return demonstration
 
 
+def check_videos(demonstration):
+    """Every step has an image from every camera."""
+    steps = demonstration.metadata["maxsteps"]
+    for camera in demonstration.metadata["cameras"]:
+        path = demonstration.get_video_path(camera)
+        frames = int(cv2.VideoCapture(str(path)).get(cv2.CAP_PROP_FRAME_COUNT))
+        print(f"{path}: {frames} frames")
+        assert frames == steps, f"{camera} does not have a frame for every step"
+
+
 def check(demonstration):
-    """The measured arm went to the front and came back, and every step has its images."""
+    """The measured arm went to the front and came back."""
     route = Config().get_experiment("automove", "automove_widowx_front_back_00")
     front, back = route["pose"]["x"]["sequence"]
     poses = [annotation["widowx"]["pose"] for annotation in demonstration.annotations]
@@ -65,11 +78,7 @@ def check(demonstration):
     assert abs(x[-1] - back) < 0.015, "the arm did not come back"
     # the real arm sags about 2 cm under its weight
     assert min(z) > route["pose"]["z"]["fixed"] - 0.04, "the arm sank"
-    for camera in demonstration.metadata["cameras"]:
-        path = demonstration.get_video_path(camera)
-        frames = int(cv2.VideoCapture(str(path)).get(cv2.CAP_PROP_FRAME_COUNT))
-        print(f"{path}: {frames} frames")
-        assert frames == len(x), f"{camera} does not have a frame for every step"
+    check_videos(demonstration)
 
 
 def main():

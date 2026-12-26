@@ -6,12 +6,13 @@ class SafeBox:
 
     def __init__(self, exp_area):
         self.limits = {field: exp_area[field] for field in ("x", "y", "z")}
+        self.measured_margin = exp_area["measured_margin"]
 
-    def violation(self, pose):
+    def violation(self, pose, margin=0.0):
         """None if the pose is allowed, otherwise the reason as a text."""
         outside = [
             f"{field} {pose[field]:.3f}" for field, (low, high) in self.limits.items()
-            if not low <= pose[field] <= high
+            if not low - margin <= pose[field] <= high + margin
         ]
         return "OUTSIDE SAFE AREA: " + " ".join(outside) if outside else None
 
@@ -49,6 +50,10 @@ class SafeAreaController:
         return self.controller.can_reach(pose, check_speed=check_speed)
 
     def move(self, command, **kwargs):
+        # the arm is not where it was sent (sag, collision): end the collection
+        measured = self.area.violation(self.get_position(), self.area.measured_margin)
+        if measured:
+            raise RuntimeError(f"Measured position {measured}")
         if isinstance(command, self.POSE):
             command = self.COMMAND(command)
         violation = self.area.violation(command.pose)
