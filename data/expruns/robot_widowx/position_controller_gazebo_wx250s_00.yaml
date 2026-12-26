@@ -29,6 +29,9 @@ torque_off_ramp_time: 2.0
 pwm_max: 885
 pwm_ramp_start: 90
 pwm_ramp_motors: [shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle]
+# as on the real arm; no effect in the simulation, which has no motor controller and no sag
+position_p_gain: 1500
+position_p_gain_motors: [waist, shoulder, shoulder_shadow, elbow, elbow_shadow]
 
 POSE_DEFAULT:
   x: 0.30

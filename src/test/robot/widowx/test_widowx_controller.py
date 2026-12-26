@@ -134,8 +134,11 @@ class TestWidowXPositionController(unittest.TestCase):
         self.assertEqual(bot.arm.joint_calls[-1][1]["check_moving_time"], 3.0)
         self.assertEqual((bot.arm.moving_time, bot.arm.accel_time), (0.1, 0.05))
 
-        # the start restored Goal_PWM on every listed motor before the torque on
+        # the start raised the gain and restored Goal_PWM on every listed motor before the torque on
         self.assertEqual(bot.core.register_calls, [
+            ("single", "waist", "Position_P_Gain", 1500),
+            ("single", "shoulder", "Position_P_Gain", 1500),
+            ("single", "shoulder_shadow", "Position_P_Gain", 1500),
             ("single", "shoulder", "Goal_PWM", 885),
             ("single", "shoulder_shadow", "Goal_PWM", 885),
         ])

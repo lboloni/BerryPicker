@@ -29,6 +29,11 @@ torque_off_ramp_time: 2.0
 pwm_max: 885
 pwm_ramp_start: 90
 pwm_ramp_motors: [shoulder, shoulder_shadow, elbow, elbow_shadow, wrist_angle]
+# The gain of the position controller inside the motors. The factory value, 800, lets the arm
+# sag 1 to 3 cm, since a proportional controller needs an error to carry the weight; 1500, the
+# value of the Interbotix demos, halves it. Explained in PositionController._set_position_gain.
+position_p_gain: 1500
+position_p_gain_motors: [waist, shoulder, shoulder_shadow, elbow, elbow_shadow]
 
 POSE_DEFAULT:
   x: 0.30

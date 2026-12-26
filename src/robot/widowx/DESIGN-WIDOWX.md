@@ -41,6 +41,10 @@ Both stream commands at 10 Hz: `moving_time: 0.1`, `accel_time: 0.05`. `startup_
 
 The streaming controllers (the automove `remote_control/widowx_automove_controller.py`, the gamepad `remote_control/widowx_xbox_end_effector_controller.py`) send on every tick a small step towards their target, computed with the configured velocities and `move_pose_towards` / `move_pose_by_clamped`. With `moving_time: 0.1` each step is a 0.1 s trajectory.
 
+### 3.1 Gain of the motors
+
+`start_robot` writes `Position_P_Gain` = `position_p_gain` (1500; factory value 800) to the motors in `position_p_gain_motors`: waist, shoulder, elbow, and the shadow motors of the last two. The controller in the motors is proportional only, so the arm needs a position error to carry its weight, and sags; a higher gain needs a smaller error. The reasons for the value are in `PositionController._set_position_gain`, the measurements on the real arm in `PLAN-WIDOWX.md` §6. It is written motor by motor, since a group write does not reach the shadow motors, and at every start, since the motors lose it when they lose power. The simulator accepts the write and ignores it.
+
 ## 4. Reachability
 
 `PositionController.can_reach(pose)` asks whether the arm can go to a pose. It calls `set_ee_pose_components(..., custom_guess=<current joints>, execute=False)` and returns its success flag. It is used in two ways:
@@ -323,7 +327,7 @@ feedback: [rumble, print]
 ### 11.5 Limits
 
 - Only the position of the end effector is checked: not the fingertips of a tilted gripper, the elbow, the cameras, or the arm against itself.
-- The real arm sags 1-3 cm below its command, so it can be that much below the lower limit.
+- The real arm sags 1-3 cm below its command (measured with the factory gain, before §3.1), so it can be that much below the lower limit.
 - A diagonal step at the edge is refused as a whole; the arm does not slide along the edge.
 - Notebooks that create a `PositionController` themselves (`Verify_Robot_WidowX.ipynb`, `Run_BehaviorCloning.ipynb`) are not protected.
 

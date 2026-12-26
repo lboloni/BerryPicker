@@ -47,6 +47,7 @@ class PositionController:
         self.runtime.acquire(self)
         self.started = True
         try:
+            self._set_position_gain()
             startup_pose = self.exp.get("startup_pose", "hold")
             if startup_pose == "hold":
                 self.bot.arm.capture_joint_positions()
@@ -247,6 +248,32 @@ class PositionController:
         self._require_started()
         self._transition(self.exp["READY_JOINTS"])
         self._transition(self.rest_joints or self.bot.arm.group_info.joint_sleep_positions)
+
+    def _set_position_gain(self):
+        """Raise the proportional gain of the motors, so that the arm sags less.
+
+        The position controller inside each motor is proportional only: from the factory
+        P = 800, I = 0, D = 0. Its output is P * (goal - measured position), so at the goal
+        it gives no torque at all, and the arm sinks until the error is large enough to
+        carry its weight: about 1.5 degrees per Nm for a joint with two motors, 1 to 3 cm
+        at the gripper. More power does not help, Goal_PWM is already at its maximum.
+
+        - P = 1500: the error goes with 1/P, so about half of the sag remains. It is the
+          value which the demos of Interbotix set for the same joints. Much more could make
+          the arm vibrate or overload the motors.
+        - I stays 0. It would remove the rest of the sag, but it can overshoot, and when the
+          arm is blocked it keeps pushing harder.
+        - Only the waist, the shoulder and the elbow, which carry the arm (the waist has no
+          weight to carry, but friction). The wrist motors have little load.
+        - Motor by motor, with the shadow motors: the shoulder and the elbow have two motors
+          each, and a group write does not reach the second one. With different gains the
+          two would share the load unevenly.
+        - At every start: the motors forget the gain when they lose power, and when the
+          driver sets their operating mode.
+        """
+        for name in self.exp["position_p_gain_motors"]:
+            self.bot.core.robot_set_motor_registers(
+                "single", name, "Position_P_Gain", self.exp["position_p_gain"])
 
     def _set_pwm(self, value):
         """Goal_PWM limits the motor output also in position mode. Written motor by

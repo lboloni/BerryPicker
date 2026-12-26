@@ -22,6 +22,8 @@ def robot_exp():
         "pwm_max": 885,
         "pwm_ramp_start": 90,
         "pwm_ramp_motors": ["shoulder", "shoulder_shadow"],
+        "position_p_gain": 1500,
+        "position_p_gain_motors": ["waist", "shoulder", "shoulder_shadow"],
         "POSE_DEFAULT": {
             "x": 0.3, "y": 0.0, "z": 0.2,
             "roll": 0.0, "pitch": 0.0, "yaw": 0.0,

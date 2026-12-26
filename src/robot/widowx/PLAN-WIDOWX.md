@@ -11,6 +11,7 @@ What is still to be done for the Interbotix **WidowX 250s** (`robot/widowx`). Th
 | §3 | Smaller items | ideas, not decided |
 | §4 | Simulation: from Gazebo Classic to MuJoCo | planned, nothing implemented |
 | §5 | Recording the measured position, and demopacks for proprioception | the recording and the cameras are implemented |
+| §6 | Less sag: a higher gain in the motors | implemented, sag halved on the real arm |
 
 ## 1. Limits of the safe area on the real table
 
@@ -157,3 +158,37 @@ Kept for now; they will probably be recorded again, after Step 2, and then only 
 4. Import of both packs, and a short proprioception training on each.
 
 Order, if the episodes are recorded again: the motion test on the real arm, the new recording, then 5.5 and the packs, which pair images and positions by the capture times.
+
+## 6. Less sag: a higher gain in the motors
+
+### 6.1 The issue
+
+The real arm stays 1-3 cm below the commanded pose, and does not correct it. The position controller is inside each motor, and it is proportional only (read from the motors on glassy: P 800, I 0, D 0 on the waist, shoulder and elbow, the factory values). At the goal the error is 0 and so is the torque, so the arm sinks until the error is large enough to carry its weight.
+
+- Calculated for a joint with two motors (XM430-W350, 4.1 Nm stall torque at 12 V): 1.5 degrees per Nm. Measured in two of the random movement episodes: elbow 1.5, shoulder 1.05 degrees per Nm, with up to 1.8 Nm on the shoulder and 1.5 Nm on the elbow.
+- It is not a lack of power: `Goal_PWM` is at its maximum (885). The driver adds no gravity compensation.
+- Gazebo has no motor controller and no sag.
+
+### 6.2 Step 1: P from 800 to 1500 (implemented)
+
+On the waist, shoulder and elbow, including the shadow motors, at every start (`DESIGN-WIDOWX.md` §3.1). The error goes with 1/P, so about half of the sag remains. 1500 is the value in the demos of Interbotix. Trossen recommends raising the gain against the sag, but warns that far above the default the motors may overload, so do not raise it further without a measurement.
+
+### 6.3 Check on the real arm (done 2026-12-26, glassy)
+
+`src/demonstration/widowx_motion_test.py`, one run with each gain, joints logged at 100 Hz. Both runs passed.
+
+| | P 800 | P 1500 |
+|---|---|---|
+| gripper below the commanded z of 0.200 m | 9-16 mm | 5-9 mm |
+| elbow error, still at the ready pose | 1.66 degrees | 0.91 degrees |
+| shoulder error, still after the movement | 0.83 degrees | 0.40 degrees |
+| waist error, still at the ready pose (friction) | 1.51 degrees | 0.79 degrees |
+| largest elbow current | 543 mA | 525 mA |
+
+The errors are about half, as calculated (800/1500 = 0.53). No motor errors, temperatures up by at most 2 degrees in both runs, soft start and stop unchanged. While streaming, the shoulder and elbow follow the 10 Hz steps of the commands a little more sharply (8-12 Hz: up to 0.07 degrees rms instead of 0.03); no vibration at higher frequencies, and none while still. This was a short, slow movement (about ten seconds with the arm up) near the ready pose; the temperatures and the stretched arm are still to be watched in the random movement episodes.
+
+### 6.4 Later options, if the rest of the sag matters
+
+- **I gain**: removes the constant error, but can overshoot, and pushes harder and harder when the arm is blocked.
+- **Correct the command for gravity**: compute the load of each joint from the arm model and add the expected error to the command. No change in the motors, but it needs the weights, including the cameras or anything held.
+- **Nothing**: the recording has the measured position as the action (§5.3), so the sag does not falsify the data.
