@@ -10,7 +10,7 @@ What is still to be done for the Interbotix **WidowX 250s** (`robot/widowx`). Th
 | §2 | Checks on the real robot | the gamepad should wait for §1 |
 | §3 | Smaller items | ideas, not decided |
 | §4 | Simulation: from Gazebo Classic to MuJoCo | planned, nothing implemented |
-| §5 | Recording the measured position, and demopacks for proprioception | the recording and the cameras are implemented |
+| §5 | Recording the measured position, and demopacks for proprioception | recording, cameras and demopacks done; the robot for the training (§5.5) is open |
 | §6 | Less sag: a higher gain in the motors | implemented, sag halved on the real arm |
 
 ## 1. Limits of the safe area on the real table
@@ -105,7 +105,7 @@ It is a larger change: the stand-in needs its own inverse kinematics with the li
 
 ## 5. Recording the measured position, and demopacks for proprioception
 
-Planned 2026-12-26. Steps 1 and 2 are implemented.
+Planned 2026-12-26. Steps 1, 2 and 4 are done; Step 3 is open.
 
 ### 5.1 The issue
 
@@ -143,12 +143,9 @@ Implemented 2026-12-26 in `camera/camera_modes.py` and `camera/camera_controller
 - `WidowXJointPosition(JointPosition)` in `src/robot/widowx`, one line in `position_factory.py`.
 - `robot_widowx_joints/wx250s_4dof`: `JOINTS` waist, shoulder, elbow, wrist_angle; the limits from the range of the 20 random episodes, rounded outward, the same for the real arm and for Gazebo. `forearm_roll` and `wrist_rotate` do not move in them (±0.015 rad), so they are left out.
 
-### 5.6 Step 4: the 20 existing episodes
+### 5.6 Step 4: the episodes and the demopacks (done 2026-12-26)
 
-Kept for now; they will probably be recorded again, after Step 2, and then only the packing remains. If they are used: the measured joints are in the annotations. A script in the experiment, in the pattern of `demonstration/import_robi_packs.py`, writes the demopacks `widowx-random-real` and `widowx-random-gazebo`; the recordings are not changed. It
-- writes the actions of `DESIGN-WIDOWX.md` §1 from the annotations;
-- real episodes: takes the front camera image of step t from frame t+4 (delay 3.75 steps) and drops the last 4 steps; the side camera is not shifted;
-- writes `<pack>.yaml` with the robot and the cameras.
+The 20 episodes are recorded again, and packed as `widowx-random-real` and `widowx-random-gazebo` by `src/_experimental/_2026_11_widowx_random_movement/pack_widowx_random.py` (its README). The action of a step in the packs is the measured position at the time of its images. The packs do not name a robot yet (`robot_exp`, `robot_run`): that needs Step 3.
 
 ### 5.7 Checks
 

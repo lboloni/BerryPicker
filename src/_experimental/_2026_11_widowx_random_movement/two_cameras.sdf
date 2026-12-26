@@ -1,18 +1,18 @@
 <?xml version="1.0"?>
-<!-- The two cameras of the real episodes of 2026-12-26 on glassy, for run_gazebo.py.
+<!-- The two cameras of the real episodes of 2026-12-26 (13:49 to 14:00) on glassy, for run_gazebo.py.
      Position, angles and field of view fitted to the outline of the arm in the recordings,
-     in the frame of the base. The Orbbec (front) squeezes its 16:9 image into 640x480, so
-     it is rendered in 16:9. The recorder cuts the square in the middle of both images. No lens distortion. -->
+     in the frame of the base. The images have the shape of the real ones, 16:9 (front) and
+     4:3 (side); the recorder cuts the square in the middle of both. No lens distortion. -->
 <sdf version="1.6">
   <model name="widowx_random_cameras">
     <static>true</static>
     <link name="front_camera_link">
-      <pose>0.605 0.092 0.828 -0.0611 0.9315 3.2109</pose>
+      <pose>0.6123 0.0909 0.8163 -0.0612 0.9231 3.2044</pose>
       <sensor name="front_camera" type="camera">
         <always_on>true</always_on>
         <update_rate>10</update_rate>
         <camera name="front_camera">
-          <horizontal_fov>1.0185</horizontal_fov>
+          <horizontal_fov>1.003</horizontal_fov>
           <image>
             <width>1280</width>
             <height>720</height>
@@ -35,12 +35,12 @@
       </sensor>
     </link>
     <link name="side_camera_link">
-      <pose>0.079 0.904 0.435 0.0919 0.2780 -1.5833</pose>
+      <pose>0.1267 0.8905 0.4207 0.0935 0.2618 -1.5366</pose>
       <sensor name="side_camera" type="camera">
         <always_on>true</always_on>
         <update_rate>10</update_rate>
         <camera name="side_camera">
-          <horizontal_fov>0.9477</horizontal_fov>
+          <horizontal_fov>0.9421</horizontal_fov>
           <image>
             <width>800</width>
             <height>600</height>
