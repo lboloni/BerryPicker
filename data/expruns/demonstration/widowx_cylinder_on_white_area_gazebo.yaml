@@ -1,0 +1,9 @@
+# Pick up the black cylinder and put it on the white area, with the WidowX 250s in Gazebo
+# (world src/robot/widowx/simulation/cylinder_on_white_area.world).
+name: "widowx_cylinder_on_white_area_gazebo"
+
+cameras:
+  gazebo_camera_0:
+    fps: 10
+    width: 512
+    height: 512

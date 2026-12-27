@@ -1,0 +1,112 @@
+<?xml version="1.0"?>
+<!-- Task: pick up the black cylinder and put it on the white area of the table.
+     The table is the plane of the robot base. For run_gazebo.py, option world. -->
+<sdf version="1.6">
+  <world name="default">
+    <include><uri>model://sun</uri></include>
+    <include><uri>model://ground_plane</uri></include>
+    <!-- only drawn, the objects stand on the ground plane; the area is 8 x 8 inches -->
+    <model name="white_area">
+      <static>true</static>
+      <link name="table">
+        <visual name="table">
+            <cast_shadows>false</cast_shadows>
+          <pose>0.25 0 0.0005 0 0 0</pose>
+          <geometry><box><size>0.9 1.2 0.001</size></box></geometry>
+          <material><ambient>0.45 0.3 0.18 1</ambient><diffuse>0.55 0.38 0.22 1</diffuse></material>
+        </visual>
+        <visual name="area">
+            <cast_shadows>false</cast_shadows>
+          <pose>0.30 0.13 0.001 0 0 0</pose>
+          <geometry><box><size>0.2032 0.2032 0.002</size></box></geometry>
+          <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+    <!-- foam: diameter 28 mm, half of the gripper opening, height 1 inch, 5 g -->
+    <model name="black_cylinder">
+      <pose>0.30 -0.12 0.0127 0 0 0</pose>
+      <link name="cylinder">
+        <inertial>
+          <mass>0.005</mass>
+          <inertia><ixx>5.1e-7</ixx><iyy>5.1e-7</iyy><izz>4.9e-7</izz></inertia>
+        </inertial>
+        <!-- eight boxes, a 16-sided cylinder: a cylinder shape tilts out of the fingers -->
+        <collision name="box_0">
+          <pose>0 0 0 0 0 0.0000</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_1">
+          <pose>0 0 0 0 0 0.3927</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_2">
+          <pose>0 0 0 0 0 0.7854</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_3">
+          <pose>0 0 0 0 0 1.1781</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_4">
+          <pose>0 0 0 0 0 1.5708</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_5">
+          <pose>0 0 0 0 0 1.9635</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_6">
+          <pose>0 0 0 0 0 2.3562</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <collision name="box_7">
+          <pose>0 0 0 0 0 2.7489</pose>
+          <geometry><box><size>0.028 0.0056 0.0254</size></box></geometry>
+          <surface>
+            <friction><ode><mu>1.5</mu><mu2>1.5</mu2></ode></friction>
+            <contact><ode><kp>100000</kp><kd>10</kd><min_depth>0.0002</min_depth><max_vel>0.1</max_vel></ode></contact>
+          </surface>
+        </collision>
+        <visual name="cylinder">
+          <geometry><cylinder><radius>0.014</radius><length>0.0254</length></cylinder></geometry>
+          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material>
+        </visual>
+      </link>
+      <plugin name="true_pose" filename="libgazebo_ros_p3d.so">
+        <ros><remapping>odom:=/berrypicker/gazebo/black_cylinder/pose</remapping></ros>
+        <body_name>cylinder</body_name>
+        <frame_name>world</frame_name>
+        <update_rate>50</update_rate>
+      </plugin>
+    </model>
+  </world>
+</sdf>

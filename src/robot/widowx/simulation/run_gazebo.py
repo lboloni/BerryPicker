@@ -13,11 +13,23 @@ import subprocess
 import sys
 import tempfile
 import time
+from xml.etree import ElementTree
 
 
 DEFAULT_IMAGE_TOPIC = "/berrypicker/gazebo/camera_0/image_raw"
 DEFAULT_CAMERA_MODEL = Path(__file__).with_name("fixed_camera.sdf")
 DEFAULT_BRIDGE = Path(__file__).with_name("interbotix_gazebo_bridge.py")
+# stiffness and damping of the joints driven by force, see _joints_with_force; the fingers are limited to 5 N
+JOINT_GAINS = {
+    "waist": (1000, 20),
+    "shoulder": (1500, 25),
+    "elbow": (1000, 15),
+    "forearm_roll": (100, 0.5),
+    "wrist_angle": (150, 1),
+    "wrist_rotate": (30, 0.1),
+    "left_finger": (600, 6),
+    "right_finger": (600, 6),
+}
 
 
 def _positive_float(value):
@@ -142,6 +154,8 @@ def _arguments():
     parser.add_argument("--robot-name", default="widowx_gazebo")
     parser.add_argument("--sdk-robot-name", default="wx250s_sdk")
     parser.add_argument("--camera-model", type=Path, default=DEFAULT_CAMERA_MODEL)
+    parser.add_argument("--world", type=Path,
+                        help="world with objects to grasp; the joints are then driven by force")
     parser.add_argument("--image-topic", default=DEFAULT_IMAGE_TOPIC)
     parser.add_argument("--startup-timeout", type=_positive_float, default=30.0)
     parser.add_argument(
@@ -167,7 +181,43 @@ def _robot_description(args, directory):
         ["xacro", str(urdf), f"robot_name:={args.robot_name}", "use_world_frame:=true",
          "hardware_type:=gz_classic"],
         check=True, capture_output=True, text=True).stdout
-    return description.replace(str(config), str(renamed))
+    description = description.replace(str(config), str(renamed))
+    return _joints_with_force(description, args.robot_name) if args.world else description
+
+
+def _joints_with_force(description, robot_name):
+    """Gazebo normally sets the joint positions directly: the fingers go through an object
+    and friction does not carry it. Here a P controller drives each joint with a force,
+    up to the effort limit of the URDF, so the arm can grasp."""
+    robot = ElementTree.fromstring(description)
+    for name, (stiffness, damping) in JOINT_GAINS.items():
+        joint = robot.find(f"ros2_control/joint[@name='{name}']")
+        joint.find("command_interface").set("name", "position_pid")
+        for gain, value in (("pos_kp", stiffness), ("pos_ki", 0), ("pos_kd", 0),
+                            ("pos_max_integral_error", 1)):
+            ElementTree.SubElement(joint, "param", name=gain).text = str(float(value))
+        # damped inside the physics step: with the kd of the controller, one step late, the
+        # arm vibrates and shakes the object out of the fingers
+        robot.find(f"joint[@name='{name}']/dynamics").set("damping", str(damping))
+        ElementTree.SubElement(ElementTree.SubElement(robot, "gazebo", reference=name),
+                               "implicitSpringDamper").text = "true"
+    # flat boxes of the size of the fingers, for simple contacts instead of the meshes
+    for side, y in (("left", -0.002), ("right", 0.002)):
+        collision = robot.find(f"link[@name='{robot_name}/{side}_finger_link']/collision")
+        collision.find("origin").attrib.update(rpy="0 0 0", xyz=f"0.0215 {y} 0")
+        geometry = collision.find("geometry")
+        geometry.remove(geometry.find("mesh"))
+        ElementTree.SubElement(geometry, "box", size="0.043 0.014 0.027")
+    return ElementTree.tostring(robot, encoding="unicode")
+
+
+def _spawn(ros2, name, model):
+    spawn = subprocess.run(
+        [ros2, "run", "gazebo_ros", "spawn_entity.py", "-entity", name, "-file", str(model)],
+        check=False,
+    )
+    if spawn.returncode != 0:
+        raise RuntimeError(f"Unable to spawn {name}; command exited with {spawn.returncode}")
 
 
 def run(args):
@@ -198,6 +248,8 @@ def run(args):
         f"use_gazebo_gui:={str(args.gazebo_gui).lower()}",
         f"use_rviz:={str(args.rviz).lower()}",
     ]
+    if args.world:
+        launch_command.append(f"world_filepath:={args.world.resolve()}")
     processes = []
     try:
         launch_process = subprocess.Popen(
@@ -207,23 +259,7 @@ def run(args):
         _wait_for_ros_name(
             ros2, "service", "/spawn_entity", args.startup_timeout, launch_process
         )
-        spawn = subprocess.run(
-            [
-                ros2,
-                "run",
-                "gazebo_ros",
-                "spawn_entity.py",
-                "-entity",
-                "berrypicker_fixed_camera",
-                "-file",
-                str(camera_model),
-            ],
-            check=False,
-        )
-        if spawn.returncode != 0:
-            raise RuntimeError(
-                f"Unable to spawn Gazebo camera; command exited with {spawn.returncode}"
-            )
+        _spawn(ros2, "berrypicker_fixed_camera", camera_model)
         _wait_for_ros_name(
             ros2, "topic", args.image_topic, args.startup_timeout, launch_process
         )

@@ -232,6 +232,25 @@ ros2 topic hz /berrypicker/gazebo/camera_0/image_raw
 
 Stop the notebook recorder before pressing `Ctrl+C` in the simulation terminal.
 
+### Task: put the black cylinder on the white area
+
+The world `cylinder_on_white_area.world` has a table with a black foam cylinder
+(diameter 28 mm, half of the gripper opening, height 1 inch) and a white area of 8 x 8 inches. With `--world` the joints are driven by
+force, so the gripper can hold objects. In the container:
+
+```bash
+python src/robot/widowx/simulation/run_gazebo.py \
+  --world src/robot/widowx/simulation/cylinder_on_white_area.world
+```
+
+In the notebook select `run = "xbox_gazebo_widowx_cylinder"`; the demonstrations go to
+`widowx_cylinder_on_white_area_gazebo`. Point the gripper down (D-pad up, about 3 s) and
+wait about a second after closing it. Before the next demonstration put the cylinder back:
+
+```bash
+gz model -m black_cylinder -x 0.30 -y -0.12 -z 0.0127 -R 0 -P 0 -Y 0
+```
+
 ## Real-world WidowX with a Gazebo twin
 
 This configuration controls the physical WidowX named `wx250s` while a second
