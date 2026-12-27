@@ -180,9 +180,10 @@ class WidowXXboxEndEffectorController:
                 ),
             )
             deltas = {
-                "x": axes["ly"] * self.velocity["x"] * dt,
+                # pushing a stick up gives a negative value; forward is +x, up is +z
+                "x": -axes["ly"] * self.velocity["x"] * dt,
                 "y": axes["lx"] * self.velocity["y"] * dt,
-                "z": axes["ry"] * self.velocity["z"] * dt,
+                "z": -axes["ry"] * self.velocity["z"] * dt,
                 "roll": trigger_axis * self.velocity["roll"] * dt,
                 "pitch": -axes["dy"] * self.velocity["pitch"] * dt,
                 "yaw": axes["rx"] * self.velocity["yaw"] * dt,

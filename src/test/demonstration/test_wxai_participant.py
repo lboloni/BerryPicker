@@ -32,7 +32,7 @@ from wxai_test_support import load_exp, robot_exp
 class FakeJoystick:
     connected = True
     lx = 0.0
-    ly = 1.0
+    ly = -1.0
     rx = 0.0
     ry = 0.0
     lt = 0.0

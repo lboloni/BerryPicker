@@ -24,7 +24,7 @@ from widowx_test_support import robot_exp
 class FakeJoystick:
     connected = True
     lx = 0.0
-    ly = 1.0
+    ly = -1.0
     rx = 0.0
     ry = 0.0
     lt = 0.0

@@ -76,7 +76,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
     def test_maps_translation_and_all_rotations_without_a_mode(self):
         controller, _ = self.make_controller()
         command = controller.poll_controller(FakeJoystick(
-            lx=0.5, ly=1.0, rx=0.25, ry=-0.25,
+            lx=0.5, ly=-1.0, rx=0.25, ry=0.25,
             lt=0.75, rt=0.25, held=["dup"],
         ), 0.1)
 
@@ -104,19 +104,19 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
 
     def test_caps_large_timestep_and_saturates_pose_limit(self):
         controller, _ = self.make_controller()
-        command = controller.poll_controller(FakeJoystick(ly=1.0), 2.0)
+        command = controller.poll_controller(FakeJoystick(ly=-1.0), 2.0)
         self.assertAlmostEqual(command.pose["x"], 0.4)
 
         near_limit = command.pose.__copy__()
         near_limit["x"] = 0.99
         controller.pos_target = near_limit
-        command = controller.poll_controller(FakeJoystick(ly=1.0), 0.1)
+        command = controller.poll_controller(FakeJoystick(ly=-1.0), 0.1)
         self.assertAlmostEqual(command.pose["x"], 1.0)
 
     def test_unreachable_candidate_is_rejected(self):
         controller, robot = self.make_controller()
         robot.can_reach = lambda pose, check_speed: False
-        joystick = FakeJoystick(ly=1.0)
+        joystick = FakeJoystick(ly=-1.0)
         controller.feedback = Feedback(["rumble"], joystick)
         command = controller.poll_controller(joystick, 0.1)
         self.assertEqual(joystick.rumbles, 1)
@@ -127,7 +127,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
     def test_smaller_step_is_used_when_the_full_step_is_rejected(self):
         controller, robot = self.make_controller()
         robot.can_reach = lambda pose, check_speed: pose["x"] < 0.36
-        joystick = FakeJoystick(ly=1.0)
+        joystick = FakeJoystick(ly=-1.0)
         controller.feedback = Feedback(["rumble"], joystick)
         command = controller.poll_controller(joystick, 0.1)
         self.assertAlmostEqual(command.pose["x"], 0.35)
@@ -136,7 +136,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
 
     def test_home_and_gripper_buttons_are_one_shot_commands(self):
         controller, _ = self.make_controller()
-        controller.poll_controller(FakeJoystick(ly=1.0), 0.1)
+        controller.poll_controller(FakeJoystick(ly=-1.0), 0.1)
         command = controller.poll_controller(FakeJoystick(
             presses=["home", "r1"]
         ), 0.1)
@@ -171,7 +171,7 @@ class TestWidowXXboxEndEffectorController(unittest.TestCase):
     def test_displacement_respects_shorter_robot_movement_time(self):
         controller, robot = self.make_controller()
         robot.exp["moving_time"] = 0.05
-        command = controller.poll_controller(FakeJoystick(ly=1.0), 2.0)
+        command = controller.poll_controller(FakeJoystick(ly=-1.0), 2.0)
         self.assertAlmostEqual(command.pose["x"], 0.35)
 
     def test_rejects_duplicate_buttons_and_incomplete_velocity(self):

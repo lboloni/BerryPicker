@@ -27,9 +27,9 @@ mode-switch button is used.
 
 | Physical control | Input name | End-effector action |
 |---|---|---|
-| Left stick vertical | <code>ly</code> | Move along x |
+| Left stick vertical | <code>ly</code> | Move along x (up: forward, +x) |
 | Left stick horizontal | <code>lx</code> | Move along y |
-| Right stick vertical | <code>ry</code> | Move along z |
+| Right stick vertical | <code>ry</code> | Move along z (up: +z) |
 | Right stick horizontal | <code>rx</code> | Change yaw |
 | Left trigger minus right trigger | <code>lt - rt</code> | Change roll |
 | D-pad up/down | <code>dup</code> / <code>ddown</code> | Change pitch |
