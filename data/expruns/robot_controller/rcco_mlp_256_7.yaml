@@ -1,0 +1,7 @@
+# Deterministic latent-to-normalized-action policy, seven action values.
+rcco-type: MLP
+input_size: 256
+hidden_sizes: [128, 64]
+output_size: 7
+output_activation: sigmoid
+model_file: mlp.pth

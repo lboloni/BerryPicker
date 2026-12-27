@@ -5,6 +5,29 @@ from html import escape
 from graphviz import Digraph
 
 
+def describe_components(spec):
+    """What is inside the components, as annotations of RCCOVisualizer."""
+    annotations = {}
+    for label, item in spec["components"].items():
+        exp = item["exp"]
+        if "sensor_exp" in item:
+            sensor = item["sensor_exp"]
+            steps = ["image " + "x".join(map(str, sensor["image_size"]))]
+            if "projection" in sensor:
+                steps += [
+                    f"{sensor['model'].removesuffix('RandomProjection')}, pretrained",
+                    f"random projection ({sensor['projection']}, fixed)"]
+            else:
+                steps.append(sensor.get("model", sensor["class"]))
+            annotations[label] = " → ".join(
+                steps + [f"latent {sensor['latent_size']}"])
+        elif item["type"] == "MLP":
+            sizes = [exp["input_size"], *exp["hidden_sizes"], exp["output_size"]]
+            annotations[label] = (
+                " → ".join(map(str, sizes)) + f", {exp['output_activation']}")
+    return annotations
+
+
 class RCCOVisualizer:
     """Build a Graphviz graph from ``load_controller_spec`` output."""
 

@@ -12,6 +12,7 @@ import yaml
 
 from exp_run_config import Config
 from flow import flow_entry
+from robot_controller.graph_robot_controller import load_controller_spec
 
 
 # The sensor processors an encoder can come from
@@ -226,3 +227,44 @@ def generate_compare(controllers, name, creation_style):
                    for sp_type, controller_type in controllers]})
     return flow_entry(f"CompareRCCO {run_compare}", "robot_controller_compare",
                       run_compare, 0, creation_style)
+
+
+def recipe_families(trec_run):
+    """The experiment families setup_flow must copy for a checked-in training
+    recipe whose encoder is not trained."""
+    trec = Config().get_experiment(
+        "robot_controller_training", trec_run, create_data_dir=False)
+    roco = Config().get_experiment(
+        "robot_controller", trec["controller"]["run"], create_data_dir=False)
+    components = load_controller_spec(roco)["components"].values()
+    return ["demonstration", trec["robot"]["exp"], "robot_controller",
+            "robot_controller_training", "robot_controller_verify",
+            *{item["exp"]["sp_experiment"] for item in components
+              if "sensor_exp" in item}]
+
+
+def generate_recipe_stages(trec_run, data, epochs, creation_style):
+    """The flow entries [VisualizeRCCO, TrainRCCO, VerifyRCCO] of a checked-in
+    recipe with one stage and an encoder that is not trained. data maps
+    training, validation and testing to their demonstration entries."""
+    values = load_run("robot_controller_training", trec_run)
+    values["stages"][0]["epochs"] = epochs
+    values["training_data"] = data["training"]
+    values["validation_data"] = data["validation"]
+    run_trec = f"_flow_{trec_run}"
+    save_run("robot_controller_training", run_trec, values)
+    run_verify = f"_flow_verify_{trec_run}"
+    save_run("robot_controller_verify", run_verify, {
+        "name": f"Verify {values['name']}",
+        "trec_experiment": "robot_controller_training",
+        "trec_run": run_trec,
+        "testing_data": data["testing"]})
+    run_roco = values["controller"]["run"]
+    return [
+        flow_entry(f"VisualizeRCCO {run_roco}", "robot_controller", run_roco,
+                   0, creation_style),
+        flow_entry(f"TrainRCCO {run_trec}", "robot_controller_training",
+                   run_trec, 0, creation_style),
+        flow_entry(f"VerifyRCCO {run_verify}", "robot_controller_verify",
+                   run_verify, 0, creation_style),
+    ]

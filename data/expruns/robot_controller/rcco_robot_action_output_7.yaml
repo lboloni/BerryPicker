@@ -1,0 +1,3 @@
+# External output carrying a seven-dimensional normalized robot action.
+rcco-type: Output
+size: 7

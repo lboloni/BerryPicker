@@ -1,0 +1,42 @@
+# The WidowX 250s, all six joints and the gripper, for behavior cloning: the
+# action of the packs widowx-cylinder-white-area-*. Joints in rad, the gripper
+# is the finger position in m. Limits: the data range of these packs rounded
+# outward, the same for all of them.
+JOINTS: ["waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate", "gripper"]
+
+# the ready pose, gripper open
+POS_DEFAULT:
+  "waist": 0.0
+  "shoulder": -0.40
+  "elbow": 1.09
+  "forearm_roll": 0.0
+  "wrist_angle": -0.70
+  "wrist_rotate": 0.0
+  "gripper": 0.037
+
+POS_MIN:
+  "waist": -1.2
+  "shoulder": -1.1
+  "elbow": -0.3
+  "forearm_roll": -3.2
+  "wrist_angle": -1.9
+  "wrist_rotate": -3.2
+  "gripper": 0.010
+
+POS_MAX:
+  "waist": 1.2
+  "shoulder": 1.0
+  "elbow": 1.6
+  "forearm_roll": 3.2
+  "wrist_angle": 1.5
+  "wrist_rotate": 3.2
+  "gripper": 0.040
+
+UNITS:
+  "waist": rad
+  "shoulder": rad
+  "elbow": rad
+  "forearm_roll": rad
+  "wrist_angle": rad
+  "wrist_rotate": rad
+  "gripper": m

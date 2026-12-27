@@ -1,0 +1,35 @@
+# Behavior cloning with the WidowX 250s: predict the next action from the current
+# image. Only the MLP is trained. The demonstrations are filled in by
+# robot_controller/Flow_RCCO_Recipe.ipynb.
+name: "VGG19 with random projection + MLP training, WidowX"
+class: StagedControllerTrainingRecipe
+batch_size: 32
+
+controller:
+  exp: robot_controller
+  run: roco_vgg19_randproj_mlp_7
+
+robot:
+  exp: robot_widowx_joints
+  run: wx250s_gripper
+# the key of the action in the demonstrations
+action_type: joint-position
+
+initial_states:
+  # as_built: the pretrained VGG19 and the projection drawn from its seed
+  encoder:
+    mode: as_built
+  mlp:
+    mode: random
+
+stages:
+  - name: policy
+    trainable_components: [mlp]
+    epochs: 200
+    optimizer: Adam
+    learning_rates:
+      mlp: 0.001
+    monitor: validation_mse
+
+training_data: []
+validation_data: []

@@ -412,13 +412,13 @@ class StagedControllerTrainingRecipe(AbstractTrainingRecipe):
                     temporary.replace(destination)
                 original = str(source)
                 original_sha256 = _checksum(source)
-            elif mode == "random":
+            elif mode in {"random", "as_built"}:
                 _atomic_torch(destination, self.model.component_state_dict(label))
                 original = None
                 original_sha256 = None
             else:
                 raise ValueError(
-                    f"initial_states[{label!r}].mode must be configured or random"
+                    f"initial_states[{label!r}].mode must be configured, random or as_built"
                 )
             manifest["components"][label] = {
                 "mode": mode, "original": original,

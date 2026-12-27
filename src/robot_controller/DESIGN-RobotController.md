@@ -30,7 +30,7 @@ missing required model files raise exceptions.
 | `rcco-type` | Class | Ports | Role |
 |---|---|---|---|
 | `Input` | `RCCO_Input` | → `input` | an externally supplied, preprocessed image tensor |
-| `SP_CNN` | `RCCO_SP_CNN` | `image` → `z` | the latent of a proprioception-tuned VGG19 or ResNet-50 CNN, without its regression head |
+| `SP_CNN` | `RCCO_SP_CNN` | `image` → `z` | the latent of a proprioception-tuned VGG19 or ResNet-50 CNN, without its regression head; or of a pretrained VGG19 or ResNet-50 with a fixed random projection, which is not trained |
 | `SP_VAE` | `RCCO_SP_VAE` | `image` → `z` | the deterministic latent mean of a Conv-VAE-Neo or VAE-GAN encoder; the decoder is not used |
 | `LSTM` | `RCCO_LSTM` | `z` → `h` | a recurrent feature; see "LSTM components and their state" |
 | `MLP` | `RCCO_MLP` | `z` → `a` | a deterministic action; the default `output_activation: sigmoid` keeps it in `[0, 1]` (`identity` is also accepted) |
@@ -39,8 +39,9 @@ missing required model files raise exceptions.
 
 The encoder components accept only the encoder architectures above, because
 their trainable and bundle-loadable modules are built from them
-(`ProprioTunedCNNSensorProcessing.encoder_classes`, `ConvVAENeoEncoder`).
-Other sensor processors (ViT, random projection, legacy Conv-VAE, multi-view)
+(`ProprioTunedCNNSensorProcessing.encoder_classes`,
+`RandomProjectionCNNSensorProcessing.encoder_classes`, `ConvVAENeoEncoder`).
+Other sensor processors (ViT, legacy Conv-VAE, multi-view)
 cannot be trained in a controller or loaded from a bundle. At inference
 without a bundle (`load_state=True`) the component takes the encoder of
 whatever `create_sp()` returns for its `sp_experiment`/`sp_run`, so the
@@ -68,6 +69,9 @@ Examples:
 
 - `roco_cnn_mlp_sample`: ResNet-50 encoder → MLP (one frame, no temporal
   context).
+- `roco_vgg19_randproj_mlp_7`: the simplest controller, VGG19 with a fixed
+  random projection to 256 → MLP → the next action, for the seven values of
+  the WidowX (six joints and the gripper). Only the MLP is trained.
 - `roco_vae_neo_lstm_mdn_sample`: Conv-VAE-Neo encoder → residual LSTM
   (sliding window of 10) → MDN with five Gaussian components.
 - The flows generate the controller types of `CONTROLLER_TYPES` in

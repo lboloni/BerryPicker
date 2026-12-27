@@ -179,6 +179,46 @@ class TestCNNMLPTrainingRecipe(unittest.TestCase):
         self.assertIn("train_mse", records[0])
         self.assertIn("validation_mse", records[0])
 
+    def test_random_projection_encoder_is_not_trained(self):
+        """as_built encoder: exported unchanged, and the bundle gives the model's output."""
+        self.experiments[("sp", "cnn")] = {
+            "class": "RandomProjectionCNNSensorProcessing",
+            "model": "VGG19RandomProjection", "image_size": [32, 32],
+            "latent_size": 3, "backbone_weights": "NONE",
+            "feature_pool_size": [1, 1], "feature_normalization": "l2",
+            "projection": "rademacher", "projection_seed": 5,
+        }
+        dataset = TensorDataset(torch.rand(4, 1, 3, 32, 32), torch.rand(4, 2))
+        self.loaders = (DataLoader(dataset, batch_size=2),) * 2
+        recipe = create_training_recipe({
+            "class": "StagedControllerTrainingRecipe",
+            "data_dir": self.temporary.name, "model_file": "bundle.pth",
+            "controller": {"exp": "robot_controller", "run": "controller"},
+            "robot": {"exp": "robot", "run": "tiny"},
+            "initial_states": {
+                "cnn_encoder": {"mode": "as_built"}, "mlp": {"mode": "random"}},
+            "stages": [{
+                "name": "policy", "trainable_components": ["mlp"], "epochs": 1,
+                "learning_rates": {"mlp": 0.01}}],
+            "training_data": [], "validation_data": [], "batch_size": 2,
+        }, experiment_loader=self.load_experiment,
+            dataloader_factory=self.dataloaders)
+        before = {k: v.clone() for k, v in recipe.model.encoder.state_dict().items()}
+        model = recipe.train()
+        for key, value in model.encoder.state_dict().items():
+            self.assertTrue(torch.equal(value, before[key]), key)
+        graph = GraphRobotController(
+            self.controller, experiment_loader=self.load_experiment,
+            bundle_path=pathlib.Path(self.temporary.name) / "bundle.pth")
+        image = dataset.tensors[0][:1]
+        graph.receive_input("image", image[0])
+        graph.propagate()
+        model.eval()
+        with torch.no_grad():
+            expected = model(image)[0][:, 0]
+        torch.testing.assert_close(graph.read_output("output"), expected)
+
+
 
 class TestVAEMLPTrainingRecipe(unittest.TestCase):
     """An SP_VAE encoder (as used by Conv-VAE-Neo and VAE-GAN) with an MLP."""

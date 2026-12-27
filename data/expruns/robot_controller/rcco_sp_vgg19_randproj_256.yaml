@@ -1,0 +1,5 @@
+# Pretrained VGG19 followed by a fixed random projection to a 256-dimensional
+# latent. Nothing in it is trained.
+rcco-type: SP_CNN
+sp_experiment: sensorprocessing_random_projection_cnn
+sp_run: vgg19_rademacher_256

@@ -11,6 +11,9 @@ from sensorprocessing.sp_helper import SensorPreprocessor
 from sensorprocessing.sp_propriotuned_cnn import (
     ProprioTunedCNNSensorProcessing,
 )
+from sensorprocessing.sp_random_projection_cnn import (
+    RandomProjectionCNNSensorProcessing,
+)
 from training_harness.checkpoints import model_file
 
 
@@ -28,6 +31,11 @@ def _create_cnn(exp_sp):
     if callable(values):
         values = exp_sp
     values = dict(values)
+    random_projection = RandomProjectionCNNSensorProcessing.encoder_classes
+    if values["model"] in random_projection:
+        # not trained: complete as built, from the pretrained CNN and the seed
+        return random_projection[values["model"]](values).to(
+            Config().runtime["device"])
     # Recipe and bundle construction immediately loads a complete checkpoint;
     # it must not require an ImageNet download merely to create the modules.
     values["pretrained_backbone"] = False
@@ -111,7 +119,8 @@ class RCCO_SP_CNN(AbstractRCComponent):
         }
         for key in (
             "reductor_step_1", "proprio_step_1", "proprio_step_2",
-            "output_size",
+            "output_size", "backbone_weights", "feature_pool_size",
+            "feature_normalization", "projection", "projection_seed",
         ):
             if key in self.exp_sp:
                 signature[key] = self.exp_sp[key]

@@ -957,3 +957,23 @@ done.
 - **Several episodes in one controller** (state keyed by episode).
 - **Closed-loop evaluation and Run_RCCO on the robot.**
 - **Multi-view encoders.**
+
+# A flow for a checked-in recipe: `Flow_RCCO_Recipe.ipynb`
+
+The flows above generate the controller from an encoder type and a controller
+type. `Flow_RCCO_Recipe` takes a recipe that is written as YAML, for encoders
+that are not trained:
+
+- `robot_controller_training/trec_vgg19_randproj_mlp_widowx.yaml` names the
+  controller (`robot_controller/roco_vgg19_randproj_mlp_7.yaml`), the robot
+  (`robot_widowx_joints/wx250s_gripper`), the action (`action_type`) and the
+  training stage. `initial_states` has `as_built` for the encoder: the
+  pretrained VGG19 and the projection drawn from its seed, no checkpoint.
+- `generate_recipe_stages` (`rcco_flow.py`) fills in the demonstrations and the
+  epochs, and returns the stages VisualizeRCCO, TrainRCCO, VerifyRCCO.
+- The demonstrations are split 60/20/20 into training, validation and testing
+  (`group_chooser_training_validation_testing`), without overlap.
+
+Visualize_roco writes `architecture.png` and `.pdf` into the result directory
+of the controller. Another architecture is another pair of YAML files.
+Verify_RCCO takes the names of the action values from the robot exp/run.

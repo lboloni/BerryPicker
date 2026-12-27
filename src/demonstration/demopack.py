@@ -57,6 +57,16 @@ def group_chooser_sp_bc_standard(demo_names):
     group_sortout("bc_testing", sep2, sepend, demo_names, retval, selection)
     return retval, selection
 
+def group_chooser_training_validation_testing(demo_names):
+    """Group chooser for a single model to train: training 60%, validation 20%, testing 20%, no overlaps."""
+    retval = {}; selection = {}
+    sep1 = int(len(demo_names) * 0.6)
+    sep2 = int(len(demo_names) * 0.8)
+    group_sortout("training", 0, sep1, demo_names, retval, selection)
+    group_sortout("validation", sep1, sep2, demo_names, retval, selection)
+    group_sortout("testing", sep2, len(demo_names), demo_names, retval, selection)
+    return retval, selection
+
 def group_chooser_sp_vp_trivial(demo_names):
     """Copy all the data to sp, bc both training and testing. Note that this overlaps the training and testing so it is not a good idea in general."""
     retval = {}; selection = {}

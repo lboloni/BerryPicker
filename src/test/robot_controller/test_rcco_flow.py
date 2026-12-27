@@ -12,11 +12,14 @@ if str(SOURCE_ROOT) not in sys.path:
 
 from exp_run_config import Config
 Config.PROJECTNAME = "BerryPicker"
+from robot.position_factory import robot_output_size
 from robot_controller.chain_training_model import ChainTrainingModel
 from robot_controller.graph_robot_controller import load_controller_spec
 from robot_controller.rcco_flow import (
     CONTROLLER_TYPES, SP_TYPES, flow_families, generate_compare,
-    generate_controller_stages, generate_sp_stage)
+    generate_controller_stages, generate_recipe_stages, generate_sp_stage,
+    recipe_families)
+from robot_controller.visualize_rcco import RCCOVisualizer, describe_components
 
 
 SP_NOTEBOOKS = {
@@ -25,6 +28,8 @@ SP_NOTEBOOKS = {
     "vae": "sensorprocessing/Train_Conv_VAE_Neo.ipynb",
     "vae_gan": "sensorprocessing/Train_VAE_GAN.ipynb",
 }
+
+RECIPE = "trec_vgg19_randproj_mlp_widowx"
 
 
 class TestRCCOFlowGenerators(unittest.TestCase):
@@ -35,6 +40,8 @@ class TestRCCOFlowGenerators(unittest.TestCase):
         root = pathlib.Path(self.temporary.name)
         self.old_exprun_path = Config().get_exprun_path()
         self.old_results_path = Config().get_results_path()
+        # read from the checked-in recipe, before the workspace is set, as in the flow
+        self.recipe_families = recipe_families(RECIPE)
         for name in ["expruns", "results"]:
             (root / name).mkdir()
         Config().set_exprun_path(root / "expruns")
@@ -102,6 +109,33 @@ class TestRCCOFlowGenerators(unittest.TestCase):
                     create_data_dir=False)
                 self.assertEqual(exp_verify["trec_run"], f"_flow_trec_{key}")
                 self.assertEqual(exp_verify["testing_data"], self.data["bc_testing"])
+
+    def test_recipe_stages_of_the_random_projection_mlp(self):
+        run = RECIPE
+        for family in self.recipe_families:
+            Config().copy_experiment(family)
+        data = {group: [["pack", f"{group}_00000", "cam"]]
+                for group in ["training", "validation", "testing"]}
+        entries = generate_recipe_stages(run, data, 3, "exist-ok")
+        self.assertEqual(
+            [entry["notebook"] for entry in entries],
+            [f"robot_controller/{name}.ipynb"
+             for name in ["Visualize_roco", "Train_RCCO", "Verify_RCCO"]])
+        exp_trec = Config().get_experiment(
+            "robot_controller_training", f"_flow_{run}", create_data_dir=False)
+        self.assertEqual(exp_trec["stages"][0]["epochs"], 3)
+        self.assertEqual(exp_trec["training_data"], data["training"])
+        exp_roco = Config().get_experiment(
+            "robot_controller", exp_trec["controller"]["run"], create_data_dir=False)
+        spec = load_controller_spec(exp_roco)
+        exp_robot = Config().get_experiment(
+            exp_trec["robot"]["exp"], exp_trec["robot"]["run"], create_data_dir=False)
+        self.assertEqual(
+            spec["components"]["mlp"]["outputs"]["a"], robot_output_size(exp_robot))
+        graph = RCCOVisualizer(
+            spec, component_annotations=describe_components(spec)).build().source
+        self.assertIn("random projection", graph)
+        self.assertIn("256 → 128 → 64 → 7", graph)
 
     def test_compare_lists_the_verify_runs(self):
         entry = generate_compare(
