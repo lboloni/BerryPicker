@@ -45,3 +45,4 @@ validation_data:
 input-to-notebook:
   - sensorprocessing/Train_VAE_GAN.ipynb
   - sensorprocessing/Verify_VAE_GAN.ipynb
+  - sensorprocessing/ContactSheet_VAE.ipynb

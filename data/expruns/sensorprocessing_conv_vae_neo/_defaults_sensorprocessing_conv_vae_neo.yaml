@@ -44,3 +44,4 @@ validation_data:
 input-to-notebook:
   - sensorprocessing/Train_Conv_VAE_Neo.ipynb
   - sensorprocessing/Verify_Conv_VAE_Neo.ipynb
+  - sensorprocessing/ContactSheet_VAE.ipynb

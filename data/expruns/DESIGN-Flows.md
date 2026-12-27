@@ -152,6 +152,12 @@ controllers. Final results: `robot_controller_compare/_flow_compare`. Both
 flows use the generators in `src/robot_controller/rcco_flow.py`; see
 `src/robot_controller/DESIGN-BehaviorCloningFlow.md`.
 
+`robot_controller/Flow_RCCO_Encoders.ipynb` trains the encoders which the
+controllers reuse (Conv-VAE-Neo, VAE-GAN), makes contact sheets of each on the
+testing demonstrations, and compares them with VGG19 with a random projection,
+which needs no training. The runs keep their checked-in names, so the encoder
+components find them. Final results: `encoder_compare/compare_encoders_256`.
+
 `visual_proprioception/MultiFlow_VisualProprioception.ipynb` is not a flow
 over stages but a sweep over flows: it runs
 `Flow_VisualProprioception.ipynb` once per simulated camera, with a separate

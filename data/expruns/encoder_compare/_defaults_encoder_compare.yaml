@@ -1,0 +1,3 @@
+# Comparison of the encoders which the robot controllers can use
+input-to-notebook:
+  - sensorprocessing/Compare_Encoders.ipynb

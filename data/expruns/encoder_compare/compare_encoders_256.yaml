@@ -1,0 +1,8 @@
+# The three encoders with a latent of 256. Flow_RCCO_Encoders adds
+# training_data and testing_data.
+image_size: [256, 256]
+# label: encoder component in robot_controller
+encoders:
+  vgg19_randproj: rcco_sp_vgg19_randproj_256
+  vae: rcco_sp_vae_neo_256
+  vae_gan: rcco_sp_vae_gan_256

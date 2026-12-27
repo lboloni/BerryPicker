@@ -70,6 +70,13 @@ CONTROLLER_TYPES = {
 ACTION_SIZE = 6  # the AL5D normalized position
 
 
+# The families of Flow_RCCO_Encoders
+ENCODER_FAMILIES = [
+    "demonstration", "robot_controller", "encoder_compare",
+    "sensorprocessing_conv_vae_neo", "sensorprocessing_vae_gan",
+    "sensorprocessing_random_projection_cnn", "robot_al5d"]
+
+
 def flow_families(sp_types):
     """The experiment families setup_flow must copy for these sp_types."""
     families = ["demonstration", "robot_al5d", "robot_controller",
@@ -134,6 +141,33 @@ def generate_sp_stage(sp_type, data, epochs_sp, creation_style):
         "sp_experiment": sp["experiment"],
         "sp_run": run_sp})
     return flow_entry(f"TrainSP {run_sp}", sp["experiment"], run_sp, 0,
+                      creation_style)
+
+
+def generate_encoder_stages(sp_type, data, epochs, creation_style):
+    """The flow entries [TrainSP, ContactSheet] of a VAE which controllers
+    reuse. The run keeps its name, so the encoder components find it. data
+    maps training, validation and testing to their demonstration entries."""
+    experiment = SP_TYPES[sp_type]["experiment"]
+    run = SP_TYPES[sp_type]["base_run"]
+    values = load_run(experiment, run)
+    values["epochs"] = epochs
+    for group, entries in data.items():
+        values[f"{group}_data"] = entries
+    save_run(experiment, run, values)
+    # the contact sheets go into the directory of the trained VAE: never start it fresh
+    return [flow_entry(f"TrainSP {run}", experiment, run, 0, creation_style),
+            flow_entry(f"ContactSheet {run}", experiment, run, 2, "exist-ok")]
+
+
+def generate_compare_encoders(data, creation_style):
+    """The flow entry of the comparison of the encoders."""
+    run = "compare_encoders_256"
+    values = load_run("encoder_compare", run)
+    values["training_data"] = data["training"]
+    values["testing_data"] = data["testing"]
+    save_run("encoder_compare", run, values)
+    return flow_entry(f"CompareEncoders {run}", "encoder_compare", run, 0,
                       creation_style)
 
 

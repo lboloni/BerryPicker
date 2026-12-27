@@ -16,8 +16,9 @@ from robot.position_factory import robot_output_size
 from robot_controller.chain_training_model import ChainTrainingModel
 from robot_controller.graph_robot_controller import load_controller_spec
 from robot_controller.rcco_flow import (
-    CONTROLLER_TYPES, SP_TYPES, flow_families, generate_compare,
-    generate_controller_stages, generate_recipe_stages, generate_sp_stage,
+    CONTROLLER_TYPES, ENCODER_FAMILIES, SP_TYPES, flow_families,
+    generate_compare, generate_compare_encoders, generate_controller_stages,
+    generate_encoder_stages, generate_recipe_stages, generate_sp_stage,
     recipe_families)
 from robot_controller.visualize_rcco import RCCOVisualizer, describe_components
 
@@ -136,6 +137,33 @@ class TestRCCOFlowGenerators(unittest.TestCase):
             spec, component_annotations=describe_components(spec)).build().source
         self.assertIn("random projection", graph)
         self.assertIn("256 → 128 → 64 → 7", graph)
+
+    def test_encoder_stages(self):
+        for family in ENCODER_FAMILIES:
+            Config().copy_experiment(family)
+        data = {group: [["pack", f"{group}_00000", "cam"]]
+                for group in ["training", "validation", "testing"]}
+        for sp_type in ["vae", "vae_gan"]:
+            entries = generate_encoder_stages(sp_type, data, 3, "discard-old")
+            self.assertEqual(
+                [entry["notebook"] for entry in entries],
+                [SP_NOTEBOOKS[sp_type], "sensorprocessing/ContactSheet_VAE.ipynb"])
+            # the contact sheet stage must not delete the trained encoder
+            self.assertEqual(entries[1]["creation_style"], "exist-ok")
+            exp = Config().get_experiment(
+                entries[0]["experiment"], entries[0]["run"], create_data_dir=False)
+            self.assertEqual(exp["epochs"], 3)
+            self.assertEqual(exp["testing_data"], data["testing"])
+        entry = generate_compare_encoders(data, "exist-ok")
+        self.assertEqual(entry["notebook"], "sensorprocessing/Compare_Encoders.ipynb")
+        exp = Config().get_experiment(entry["experiment"], entry["run"], create_data_dir=False)
+        self.assertEqual(exp["training_data"], data["training"])
+        # the encoder components find the runs that the flow trains
+        for rcco_run in exp["encoders"].values():
+            exp_rcco = Config().get_experiment(
+                "robot_controller", rcco_run, create_data_dir=False)
+            Config().get_experiment(
+                exp_rcco["sp_experiment"], exp_rcco["sp_run"], create_data_dir=False)
 
     def test_compare_lists_the_verify_runs(self):
         entry = generate_compare(
