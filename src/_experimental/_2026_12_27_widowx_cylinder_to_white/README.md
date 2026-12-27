@@ -57,3 +57,4 @@ The safe area must reach down to the table (z from 0.018); it is in the settings
 ## Demopacks
 
 - `widowx-cylinder-white-area-first-few`: 9 gamepad demonstrations, 10028 steps, one camera
+- `widowx-cylinder-white-area-scripted`: 20 demonstrations of the program, seeds 1 to 20, 2672 steps, one camera
