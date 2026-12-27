@@ -767,6 +767,12 @@ def _create_hand_guided(name, spec, exp):
     return HandGuidedParticipant(name, spec, exp)
 
 
+def _create_gazebo_object(name, spec, exp):
+    from gazebo_object_participant import GazeboObjectParticipant
+
+    return GazeboObjectParticipant(name, spec, exp)
+
+
 def create_participants(collection_exp, machine_exp):
     """Create and validate participants from a collection recipe and machine profile."""
     try:
@@ -780,6 +786,7 @@ def create_participants(collection_exp, machine_exp):
         "al5d_simulated": lambda name, spec, exp: AL5DParticipant(name, spec, exp, True),
         "fixed_cameras": FixedCameraParticipant,
         "ros_image_cameras": RosImageCameraParticipant,
+        "gazebo_object": _create_gazebo_object,
         "xbox_leader": XboxLeaderParticipant,
         "widowx_xbox_end_effector_leader": (
             WidowXXboxEndEffectorLeaderParticipant

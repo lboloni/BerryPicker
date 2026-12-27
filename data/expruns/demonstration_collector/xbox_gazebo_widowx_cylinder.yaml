@@ -22,3 +22,6 @@ participants:
     blocking: false
   - name: gazebo_cameras
     binding: gazebo_cameras
+  # the annotation "cylinder": its true pose, and whether the gripper holds it
+  - name: cylinder
+    binding: gazebo_object

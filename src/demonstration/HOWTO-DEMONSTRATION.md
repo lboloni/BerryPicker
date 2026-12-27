@@ -249,6 +249,10 @@ wait about a second after closing it. The notebook puts the cylinder at a random
 every demonstration (`random_object` in the recipe) and saves it as `object_start` in the
 metadata.
 
+Every step has the annotation `cylinder`: `pose` (the true pose in Gazebo, meters and radians,
+frame of the robot base), `held` and `age` (s). `held` is true when the two fingers push the
+cylinder from opposite sides; it may still stand on the table.
+
 ## Real-world WidowX with a Gazebo twin
 
 This configuration controls the physical WidowX named `wx250s` while a second

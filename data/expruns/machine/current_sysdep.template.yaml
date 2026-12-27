@@ -82,6 +82,13 @@ bindings:
     available: false
     resources: [gazebo_camera_topics]
 
+  gazebo_object:
+    factory: gazebo_object
+    exp: controllers
+    run: gazebo_black_cylinder
+    available: false
+    resources: [gazebo_object_topics]
+
   widowx_leader:
     factory: widowx_leader
     exp: controllers

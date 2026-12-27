@@ -100,6 +100,24 @@
           <geometry><cylinder><radius>0.014</radius><length>0.0254</length></cylinder></geometry>
           <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material>
         </visual>
+        <sensor name="contacts" type="contact">
+          <always_on>true</always_on>
+          <update_rate>50</update_rate>
+          <contact>
+            <collision>box_0</collision>
+            <collision>box_1</collision>
+            <collision>box_2</collision>
+            <collision>box_3</collision>
+            <collision>box_4</collision>
+            <collision>box_5</collision>
+            <collision>box_6</collision>
+            <collision>box_7</collision>
+          </contact>
+          <plugin name="contacts" filename="libgazebo_ros_bumper.so">
+            <ros><remapping>bumper_states:=/berrypicker/gazebo/black_cylinder/contacts</remapping></ros>
+            <frame_name>world</frame_name>
+          </plugin>
+        </sensor>
       </link>
       <plugin name="true_pose" filename="libgazebo_ros_p3d.so">
         <ros><remapping>odom:=/berrypicker/gazebo/black_cylinder/pose</remapping></ros>
