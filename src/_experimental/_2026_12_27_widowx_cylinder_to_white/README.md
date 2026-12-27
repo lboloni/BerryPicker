@@ -36,7 +36,11 @@ One demonstration for each seed; the seed gives the start of the cylinder and it
 
 Test: `python -m pytest src/_experimental/_2026_12_27_widowx_cylinder_to_white/test_pick_place_controller.py`
 
-## What is recorded
+## With the real arm
+
+Start the driver of the arm (`src/demonstration/HOWTO-DEMONSTRATION.md`, "Real-world WidowX") and select `run = "xbox_widowx_cylinder"` in the notebook. Put the cylinder and the white area by hand. The safe area of the machine must reach down to the table. The two fixed cameras record; the pose of the cylinder, `held` and `object_start` are not recorded.
+
+## What is recorded in Gazebo
 
 - Metadata `object_start`: the start of the cylinder; with the program also `seed`.
 - Annotation `cylinder` of every step: `pose` (the true pose, meters and radians, frame of the robot base), `held` and `age` (s). `held` is true when the two fingers push the cylinder from opposite sides; it may still stand on the table. The first 9 gamepad demonstrations do not have this annotation.
@@ -48,6 +52,7 @@ In `data/expruns`:
 
 - `demonstration/widowx_cylinder_on_white_area_gazebo`: the gamepad demonstrations
 - `demonstration/widowx_cylinder_on_white_area_gazebo_scripted`: the demonstrations of the program
+- `demonstration/widowx_cylinder_on_white_area_real`, `demonstration_collector/xbox_widowx_cylinder`: the real arm
 - `demonstration_collector/xbox_gazebo_widowx_cylinder`, `demonstration_collector/automove_gazebo_widowx_cylinder`: the recipes
 - `automove/widowx_cylinder_on_white_area_00`: the settings of the program
 - `controllers/gazebo_black_cylinder`: the topics of the cylinder
