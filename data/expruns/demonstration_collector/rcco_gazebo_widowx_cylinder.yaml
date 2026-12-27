@@ -1,0 +1,22 @@
+# The runs of trained controllers (robot_controller/Run_RCCO.ipynb) with the black cylinder, in Gazebo.
+# There is no participant for the controller, the runner adds it.
+demonstration:
+  exp: demonstration
+  run: rcco_widowx_cylinder_gazebo
+tick_interval: 0.1
+# as for the demonstrations
+random_object:
+  name: black_cylinder
+  x: [0.24, 0.36]
+  y: [-0.15, -0.03]
+  z: 0.0127
+participants:
+  - name: gazebo_cameras
+    binding: gazebo_cameras
+  - name: widowx
+    binding: gazebo_widowx
+    command: widowx_target
+    blocking: false
+  # the annotation "cylinder": its true pose, and whether the gripper holds it
+  - name: cylinder
+    binding: gazebo_object

@@ -1,0 +1,17 @@
+# The controller trained on the scripted demonstrations of the cylinder, in Gazebo:
+# run_gazebo.py --world src/_experimental/_2026_12_27_widowx_cylinder_to_white/cylinder_on_white_area.world
+name: "BC-cylinder-scripted in Gazebo"
+# the trained controller: the flow of Flow_RCCO_Recipe.ipynb
+flow: BC-cylinder-scripted
+trec_run: _flow_trec_vgg19_randproj_mlp_widowx
+
+# the robot, the cameras, and where the run is recorded
+collection_run: rcco_gazebo_widowx_cylinder
+robot_participant: widowx
+camera_participant: gazebo_cameras
+camera: gazebo_camera_0
+
+# finger position (m): open 0.038, around the cylinder 0.014
+gripper_close_below: 0.022
+gripper_open_above: 0.030
+gripper_time: 1.5

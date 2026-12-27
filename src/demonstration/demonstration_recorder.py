@@ -38,54 +38,66 @@ class DemonstrationRecorder:
 
     def run(self):
         """Run until a participant requests termination, then save final metadata."""
-        context = DemonstrationContext()
-        started_participants = []
         try:
-            for participant in self.participants:
-                participant.start(context)
-                started_participants.append(participant)
-            previous_time = time.monotonic()
-            while not context.stop_requested:
-                started = time.monotonic()
-                dt = started - previous_time
-                previous_time = started
-                for participant in self.participants:
-                    phase_started = time.monotonic()
-                    try:
-                        participant.update(context, dt)
-                    finally:
-                        logger.info("tick=%d update[%s]=%.4fs", self.counter,
-                                    participant.name, time.monotonic() - phase_started)
-                if context.stop_requested:
-                    continue
-                samples = {}
-                for participant in self.participants:
-                    phase_started = time.monotonic()
-                    try:
-                        samples[participant.name] = participant.sample(context)
-                    finally:
-                        logger.info("tick=%d sample[%s]=%.4fs", self.counter,
-                                    participant.name, time.monotonic() - phase_started)
-                phase_started = time.monotonic()
-                self.save(samples)
-                save_duration = time.monotonic() - phase_started
-                work_duration = time.monotonic() - started
-                logger.info(
-                    "tick=%d elapsed_dt=%.4fs work=%.4fs save=%.4fs overrun=%.4fs",
-                    self.counter - 1, dt, work_duration, save_duration,
-                    max(0.0, work_duration - self.tick_interval),
-                )
-                time.sleep(max(0.0, self.tick_interval - (time.monotonic() - started)))
+            self.start()
+            while not self.context.stop_requested:
+                self.tick()
         except Exception:
             logger.exception("Collection failed at tick=%d", self.counter)
             raise
         finally:
+            self.stop()
+
+    def start(self):
+        """Start the participants. Whoever calls this must also call stop, even if this raises."""
+        self.context = DemonstrationContext()
+        self.started_participants = []
+        for participant in self.participants:
+            participant.start(self.context)
+            self.started_participants.append(participant)
+        self.previous_time = time.monotonic()
+
+    def tick(self):
+        """One timestep: update all participants, save their samples, wait until the next one."""
+        started = time.monotonic()
+        dt = started - self.previous_time
+        self.previous_time = started
+        for participant in self.participants:
+            phase_started = time.monotonic()
             try:
-                for participant in reversed(started_participants):
-                    participant.stop(context)
+                participant.update(self.context, dt)
             finally:
-                # also if a stop raises, for instance because the motors are hot
-                self.demonstration.save_metadata()
+                logger.info("tick=%d update[%s]=%.4fs", self.counter,
+                            participant.name, time.monotonic() - phase_started)
+        if self.context.stop_requested:
+            return
+        samples = {}
+        for participant in self.participants:
+            phase_started = time.monotonic()
+            try:
+                samples[participant.name] = participant.sample(self.context)
+            finally:
+                logger.info("tick=%d sample[%s]=%.4fs", self.counter,
+                            participant.name, time.monotonic() - phase_started)
+        phase_started = time.monotonic()
+        self.save(samples)
+        save_duration = time.monotonic() - phase_started
+        work_duration = time.monotonic() - started
+        logger.info(
+            "tick=%d elapsed_dt=%.4fs work=%.4fs save=%.4fs overrun=%.4fs",
+            self.counter - 1, dt, work_duration, save_duration,
+            max(0.0, work_duration - self.tick_interval),
+        )
+        time.sleep(max(0.0, self.tick_interval - (time.monotonic() - started)))
+
+    def stop(self):
+        """Stop the started participants, in reverse order, and save the metadata."""
+        try:
+            for participant in reversed(self.started_participants):
+                participant.stop(self.context)
+        finally:
+            # also if a stop raises, for instance because the motors are hot
+            self.demonstration.save_metadata()
 
     def save(self, samples):
         """Persist one sample from every participant using a common timestep prefix."""

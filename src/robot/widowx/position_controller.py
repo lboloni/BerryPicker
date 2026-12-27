@@ -107,6 +107,20 @@ class PositionController:
             "yaw": float(yaw),
         })
 
+    def get_joint_target(self):
+        """The joints of the last command."""
+        return [float(value) for value in self.bot.arm.get_joint_commands()]
+
+    def forward_kinematics(self, joints):
+        """The pose of the end effector at these joints, as a 4x4 matrix."""
+        import modern_robotics
+
+        return modern_robotics.FKinSpace(self.bot.arm.robot_des.M, self.bot.arm.robot_des.Slist, joints)
+
+    def pose_at(self, joints):
+        """The pose of the end effector at these joints."""
+        return self._pose_from_matrix(self.forward_kinematics(joints))
+
     def get_target(self):
         return copy(self.target)
 

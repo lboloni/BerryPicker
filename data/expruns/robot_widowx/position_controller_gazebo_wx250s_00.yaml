@@ -4,6 +4,7 @@ controller_type: position_controller
 
 robot_model: wx250s
 interbotix_robot_name: wx250s_sdk
+simulated: true
 group_name: arm
 gripper_name: gripper
 moving_time: 0.1

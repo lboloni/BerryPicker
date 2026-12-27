@@ -6,3 +6,5 @@ input-to-notebook: []
 # in meters, robot base; the collection ends if the measured position is outside by more than
 # measured_margin
 safe_area: null
+# A robot is treated as real unless its run says otherwise: Run_RCCO is then more careful
+simulated: false

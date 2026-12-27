@@ -1,0 +1,25 @@
+# Drive a robot with a trained controller, in small moves.
+# See src/robot_controller/DESIGN-RunRCCO.md
+input-to-notebook:
+  - robot_controller/Run_RCCO.ipynb
+
+# labels in the controller graph
+sp_component: encoder
+input_label: image_input
+output_label: robot_output
+
+# Meters, radians. step: the largest single command (0.1 s of the demonstrations); move,
+# move_angle: the largest move for one press of the button; speed: 1.0 as in the
+# demonstrations. The robot exp/run says which one is used (simulated).
+limits:
+  simulated: {step: 0.015, step_angle: 0.10, move: 0.10, move_angle: 0.52, speed: 1.0}
+  real: {step: 0.010, step_angle: 0.07, move: 0.03, move_angle: 0.17, speed: 0.5}
+# where the slider of the panel starts
+first_move: 0.01
+# a move ends after this time, if the controller wants to stay (seconds)
+move_time: 2.0
+# older images are not used (seconds)
+max_image_age: 0.5
+# the arm further from its command than this is probably touching something (meters)
+max_deviation: 0.03
+max_steps: 1000
