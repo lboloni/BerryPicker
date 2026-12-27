@@ -623,6 +623,34 @@ class WidowXAutoMoveLeaderParticipant(DemonstrationParticipant):
         })
 
 
+class WidowXPickPlaceParticipant(WidowXAutoMoveLeaderParticipant):
+    """Pick up the object of a gazebo_object participant and put it on an area."""
+
+    def bind(self, participants):
+        from _experimental._2026_12_27_widowx_cylinder_to_white.pick_place_controller import WidowXPickPlaceController
+
+        self.target_robot = participants[self.target_robot_name]
+        self.object = participants[self.spec["object"]]
+        self.controller = WidowXPickPlaceController(self.exp, self.target_robot.controller)
+
+    def update(self, context, dt):
+        state = self.object.get_state()
+        command = self.controller.next_command(state["pose"], state["held"], dt)
+        if command is None:
+            context.request_stop()
+            return
+        context.commands[self.command_name] = command
+
+    def sample(self, context):
+        return DemonstrationSample(telemetry=self.controller.get_state())
+
+
+def _create_widowx_automove(name, spec, exp):
+    if exp["automove_type"] == "pick_and_place":
+        return WidowXPickPlaceParticipant(name, spec, exp)
+    return WidowXAutoMoveLeaderParticipant(name, spec, exp)
+
+
 class WidowXLeaderParticipant(_AL5DLeaderParticipant):
     """Backdriven WidowX leader that emits an AL5D target."""
 
@@ -799,7 +827,7 @@ def create_participants(collection_exp, machine_exp):
         "widowx_simulated": lambda name, spec, exp: WidowXParticipant(
             name, spec, exp, True
         ),
-        "widowx_automove_leader": WidowXAutoMoveLeaderParticipant,
+        "widowx_automove_leader": _create_widowx_automove,
         "wxai_hardware": lambda name, spec, exp: WXAIParticipant(
             name, spec, exp, False
         ),

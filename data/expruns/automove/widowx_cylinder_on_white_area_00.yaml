@@ -1,0 +1,37 @@
+# Pick up the black cylinder and put it on the white area, from its true pose in Gazebo
+# (pick_place_controller.py of _2026_12_27_widowx_cylinder_to_white). Meters, radians, seconds; the pose of
+# the gripper and of the cylinder in the frame of the robot base.
+automove_type: pick_and_place
+robot_interval: 0.1
+
+# the white area of cylinder_on_white_area.world, less the radius of the cylinder: the
+# whole cylinder has to be on it
+area:
+  x: [0.2124, 0.3876]
+  y: [0.0424, 0.2176]
+# the center of the cylinder is lower than this when it stands or lies on the table
+on_table_height: 0.02
+# a random point of this range is the goal; y stays 3 cm inside the safe area, because the
+# object follows the gripper late and the correction for it goes past the goal
+place:
+  x: [0.25, 0.35]
+  y: [0.08, 0.14]
+
+# almost straight down; at exactly 90 degrees the inverse kinematics is singular
+pitch: 1.50
+travel_height: 0.12
+grasp_height: 0.022
+place_height: 0.024
+reached_distance: 0.002
+gripper_time: 1.5
+gripper_pressure: 0.5
+max_attempts: 3
+
+# as with the gamepad
+velocity:
+  x: 0.10
+  y: 0.10
+  z: 0.08
+  roll: 0.50
+  pitch: 0.50
+  yaw: 0.50

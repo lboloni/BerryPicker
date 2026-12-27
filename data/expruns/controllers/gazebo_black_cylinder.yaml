@@ -1,4 +1,4 @@
-# The black cylinder of src/robot/widowx/simulation/cylinder_on_white_area.world:
+# The black cylinder of src/_experimental/_2026_12_27_widowx_cylinder_to_white/cylinder_on_white_area.world:
 # its true pose and the contacts, for the annotations of the demonstration.
 pose_topic: /berrypicker/gazebo/black_cylinder/pose
 contact_topic: /berrypicker/gazebo/black_cylinder/contacts

@@ -1,5 +1,5 @@
 # Pick up the black cylinder and put it on the white area, with the WidowX 250s in Gazebo
-# (world src/robot/widowx/simulation/cylinder_on_white_area.world).
+# (world src/_experimental/_2026_12_27_widowx_cylinder_to_white/cylinder_on_white_area.world).
 name: "widowx_cylinder_on_white_area_gazebo"
 
 cameras:

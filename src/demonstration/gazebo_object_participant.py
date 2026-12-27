@@ -1,11 +1,23 @@
 """Record the true pose of an object in Gazebo, and whether the robot holds it."""
 import math
+import random
+import subprocess
 import threading
 import time
 
 import numpy as np
 
 from demonstration_participant import DemonstrationParticipant, DemonstrationSample
+
+
+def place_random_object(spec, demonstration):
+    """Put the object at a random place, recorded in the metadata of the demonstration.
+    spec: random_object of the collection recipe."""
+    x, y = random.uniform(*spec["x"]), random.uniform(*spec["y"])
+    subprocess.run(["gz", "model", "-m", spec["name"], "-x", f"{x:.4f}", "-y", f"{y:.4f}",
+                    "-z", str(spec["z"]), "-R", "0", "-P", "0", "-Y", "0"], check=True)
+    demonstration.metadata["object_start"] = {"name": spec["name"], "x": round(x, 4), "y": round(y, 4)}
+    print(demonstration.metadata["object_start"])
 
 
 def pushes(states, finger):
@@ -64,12 +76,12 @@ class GazeboObjectParticipant(DemonstrationParticipant):
     def update(self, context, dt):
         pass
 
-    def sample(self, context):
+    def get_state(self):
         age = time.monotonic() - self.pose_time
         if age > self.exp["max_age"]:
             raise RuntimeError(f"The pose of the object is {age:.1f} s old")
         p, q = self.pose.position, self.pose.orientation
-        return DemonstrationSample(telemetry={
+        return {
             "pose": {
                 "x": p.x, "y": p.y, "z": p.z,
                 "roll": math.atan2(2 * (q.w * q.x + q.y * q.z), 1 - 2 * (q.x**2 + q.y**2)),
@@ -78,7 +90,10 @@ class GazeboObjectParticipant(DemonstrationParticipant):
             },
             "held": is_held(self.contacts, self.exp["fingers"]),
             "age": age,
-        })
+        }
+
+    def sample(self, context):
+        return DemonstrationSample(telemetry=self.get_state())
 
     def stop(self, context):
         self.executor.shutdown()

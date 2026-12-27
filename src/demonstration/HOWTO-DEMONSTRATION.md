@@ -234,24 +234,9 @@ Stop the notebook recorder before pressing `Ctrl+C` in the simulation terminal.
 
 ### Task: put the black cylinder on the white area
 
-The world `cylinder_on_white_area.world` has a table with a black foam cylinder
-(diameter 28 mm, half of the gripper opening, height 1 inch) and a white area of 8 x 8 inches. With `--world` the joints are driven by
-force, so the gripper can hold objects. In the container:
-
-```bash
-python src/robot/widowx/simulation/run_gazebo.py \
-  --world src/robot/widowx/simulation/cylinder_on_white_area.world
-```
-
-In the notebook select `run = "xbox_gazebo_widowx_cylinder"`; the demonstrations go to
-`widowx_cylinder_on_white_area_gazebo`. Point the gripper down (D-pad up, about 3 s) and
-wait about a second after closing it. The notebook puts the cylinder at a random place before
-every demonstration (`random_object` in the recipe) and saves it as `object_start` in the
-metadata.
-
-Every step has the annotation `cylinder`: `pose` (the true pose in Gazebo, meters and radians,
-frame of the robot base), `held` and `age` (s). `held` is true when the two fingers push the
-cylinder from opposite sides; it may still stand on the table.
+With `--world` the simulator loads a scene with objects, and the joints are driven by force, so
+the gripper can hold them. The task with the black foam cylinder, by gamepad or by a program, is
+in [`src/_experimental/_2026_12_27_widowx_cylinder_to_white`](../../src/_experimental/_2026_12_27_widowx_cylinder_to_white/README.md).
 
 ## Real-world WidowX with a Gazebo twin
 

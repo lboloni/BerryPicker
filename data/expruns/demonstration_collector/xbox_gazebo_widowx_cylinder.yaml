@@ -1,5 +1,5 @@
 # Gamepad demonstrations of putting the black cylinder on the white area, in Gazebo:
-# run_gazebo.py --world src/robot/widowx/simulation/cylinder_on_white_area.world
+# run_gazebo.py --world src/_experimental/_2026_12_27_widowx_cylinder_to_white/cylinder_on_white_area.world
 demonstration:
   exp: demonstration
   run: widowx_cylinder_on_white_area_gazebo
