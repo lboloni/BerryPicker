@@ -245,11 +245,9 @@ python src/robot/widowx/simulation/run_gazebo.py \
 
 In the notebook select `run = "xbox_gazebo_widowx_cylinder"`; the demonstrations go to
 `widowx_cylinder_on_white_area_gazebo`. Point the gripper down (D-pad up, about 3 s) and
-wait about a second after closing it. Before the next demonstration put the cylinder back:
-
-```bash
-gz model -m black_cylinder -x 0.30 -y -0.12 -z 0.0127 -R 0 -P 0 -Y 0
-```
+wait about a second after closing it. The notebook puts the cylinder at a random place before
+every demonstration (`random_object` in the recipe) and saves it as `object_start` in the
+metadata.
 
 ## Real-world WidowX with a Gazebo twin
 

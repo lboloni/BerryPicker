@@ -4,6 +4,13 @@ demonstration:
   exp: demonstration
   run: widowx_cylinder_on_white_area_gazebo
 tick_interval: 0.1
+# Collect_Demonstration puts the cylinder at a random place before every demonstration
+# (center, meters, frame of the robot base): in the safe area, beside the white area
+random_object:
+  name: black_cylinder
+  x: [0.24, 0.36]
+  y: [-0.15, -0.03]
+  z: 0.0127
 participants:
   - name: xbox
     binding: widowx_xbox_end_effector
