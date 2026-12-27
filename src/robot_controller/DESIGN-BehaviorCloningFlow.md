@@ -858,7 +858,7 @@ Phase 1.
   modes. It records `NaN` rows for steps without an output (sliding-window
   warm-up), and Verify_RCCO computes errors over the steps with a
   prediction.
-- MDN heads are verified with `action_selection: expected_value`, so the
+- MDN heads are verified with `action_selection: maximum_likelihood`, so the
   errors are deterministic. Verify_RCCO additionally reports the mean NLL of
   the recorded actions when the head is an MDN.
 

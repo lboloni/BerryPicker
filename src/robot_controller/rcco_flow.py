@@ -62,7 +62,7 @@ CONTROLLER_TYPES = {
                  "num_layers": 3, "hidden_size": 32,
                  "context_mode": "sliding_window", "sequence_length": 10},
         "head": {"rcco-type": "MDN", "hidden_size": 32, "num_gaussians": 5,
-                 "action_selection": "expected_value"},
+                 "action_selection": "maximum_likelihood"},
         "training": {"batch_size": 4},
     },
 }

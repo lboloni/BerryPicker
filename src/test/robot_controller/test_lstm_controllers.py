@@ -16,6 +16,7 @@ if str(SOURCE_ROOT) not in sys.path:
 from exp_run_config import Config
 from robot_controller.graph_robot_controller import GraphRobotController
 from robot_controller.rcco_lstm import RCCO_LSTM, RECURRENT_CORES
+from robot_controller.rcco_mdn import RCCO_MDN
 from robot_controller.training_data import make_controller_dataloaders
 from robot_controller.training_recipe import create_training_recipe
 from sensorprocessing.conv_vae_neo import ConvVAENeo
@@ -138,7 +139,7 @@ class TestChainTraining(unittest.TestCase):
             ("robot_controller", "mdn"): {
                 "rcco-type": "MDN", "input_dim": 3, "hidden_size": 4,
                 "output_dim": 2, "num_gaussians": 2,
-                "action_selection": "expected_value", "model_file": "mdn.pth",
+                "action_selection": "maximum_likelihood", "model_file": "mdn.pth",
                 "data_dir": directory},
             ("robot_controller", "output"): {"rcco-type": "Output", "size": 2},
             ("robot", "tiny"): {},
@@ -236,7 +237,8 @@ class TestChainTraining(unittest.TestCase):
         recipe.model.eval()
         with torch.no_grad():
             (mu, sigma, pi), _ = recipe.model(demo.images[3:5].transpose(0, 1))
-        expected = torch.sum(pi[:, -1] * mu[:, -1], dim=-1)
+        expected = RCCO_MDN._maximum_likelihood(
+            mu[:, -1], sigma[:, -1], pi[:, -1])
         self.assertTrue(torch.allclose(deployed[4], expected, atol=1e-5))
 
     def test_chunks_carry_the_state_of_whole_demonstrations(self):

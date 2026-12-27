@@ -34,7 +34,7 @@ missing required model files raise exceptions.
 | `SP_VAE` | `RCCO_SP_VAE` | `image` → `z` | the deterministic latent mean of a Conv-VAE-Neo or VAE-GAN encoder; the decoder is not used |
 | `LSTM` | `RCCO_LSTM` | `z` → `h` | a recurrent feature; see "LSTM components and their state" |
 | `MLP` | `RCCO_MLP` | `z` → `a` | a deterministic action; the default `output_activation: sigmoid` keeps it in `[0, 1]` (`identity` is also accepted) |
-| `MDN` | `RCCO_MDN` | `h` → `mu`, `sigma`, `pi`, `a` | mixture parameters, and an action selected by sampling, expected value, or the most probable component |
+| `MDN` | `RCCO_MDN` | `h` → `mu`, `sigma`, `pi`, `a` | mixture parameters, and an action: `action_selection` is `sample` (drawn from the mixture) or `maximum_likelihood` (the mean of a Gaussian where the density of the mixture is highest) |
 | `Output` | `RCCO_Output` | `output` → | the normalized action for the robot-facing caller |
 
 The encoder components accept only the encoder architectures above, because

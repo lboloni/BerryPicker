@@ -83,27 +83,30 @@ class TestMDNComponent(unittest.TestCase):
         torch.save(MDN(exp).state_dict(), pathlib.Path(directory) / "mdn.pth")
         return RCCO_MDN(exp)
 
-    def test_distribution_and_expected_action(self):
+    def test_distribution_and_maximum_likelihood_action(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(
             Config().runtime, {"device": "cpu"}
         ):
-            component = self._component(directory, "expected_value")
+            component = self._component(directory, "maximum_likelihood")
             component.set_input("h", torch.ones(1, 3))
             self.assertTrue(component.propagate())
             self.assertEqual(component.outputs["mu"].shape, (1, 2, 5))
             self.assertEqual(component.outputs["sigma"].shape, (1, 2, 5))
             self.assertEqual(component.outputs["pi"].shape, (1, 2, 5))
             self.assertEqual(component.outputs["a"].shape, (1, 2))
-            expected = torch.sum(
-                component.outputs["pi"] * component.outputs["mu"], dim=-1
-            )
-            self.assertTrue(torch.equal(component.outputs["a"], expected))
 
-    def test_sample_and_maximum_component_modes(self):
+    def test_maximum_likelihood_prefers_the_higher_density(self):
+        # the wide Gaussian has the larger weight, the narrow one the density
+        action = RCCO_MDN._maximum_likelihood(
+            torch.tensor([[[0.2, 0.6]]]), torch.tensor([[[0.02, 0.2]]]),
+            torch.tensor([[[0.4, 0.6]]]))
+        self.assertAlmostEqual(action.item(), 0.2, places=6)
+
+    def test_action_selections(self):
         with tempfile.TemporaryDirectory() as directory, patch.dict(
             Config().runtime, {"device": "cpu"}
         ):
-            for selection in ("sample", "maximum_component"):
+            for selection in ("sample", "maximum_likelihood"):
                 with self.subTest(selection=selection):
                     component = self._component(directory, selection)
                     component.set_input("h", torch.ones(1, 3))
@@ -341,7 +344,7 @@ class TestGraphRobotController(unittest.TestCase):
             })
             mdn_exp = self.experiments[("robot_controller", "mdn")]
             mdn_exp.update({
-                "action_selection": "expected_value",
+                "action_selection": "maximum_likelihood",
                 "data_dir": directory,
                 "model_file": "mdn.pth",
             })

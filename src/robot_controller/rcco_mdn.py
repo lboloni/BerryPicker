@@ -21,7 +21,7 @@ def _positive_int(value, name):
 class RCCO_MDN(AbstractRCComponent):
     """Map an LSTM feature to a mixture distribution and one action."""
 
-    ACTION_SELECTIONS = {"sample", "expected_value", "maximum_component"}
+    ACTION_SELECTIONS = {"sample", "maximum_likelihood"}
 
     def __init__(self, exp_rcco, *, load_state=True):
         super().__init__(exp_rcco)
@@ -120,13 +120,21 @@ class RCCO_MDN(AbstractRCComponent):
         ).squeeze(-1)
         return torch.distributions.Normal(selected_mu, selected_sigma).sample()
 
+    @staticmethod
+    def _maximum_likelihood(mu, sigma, pi):
+        """The mean of a Gaussian at which the density of the whole mixture is
+        the highest, for every action dimension by itself."""
+        gaussians = torch.distributions.Normal(
+            mu.unsqueeze(-2), sigma.unsqueeze(-2))
+        # [batch, output, mean at which it is evaluated, Gaussian]
+        log_density = gaussians.log_prob(mu.unsqueeze(-1)) + pi.log().unsqueeze(-2)
+        best = torch.logsumexp(log_density, dim=-1).argmax(dim=-1, keepdim=True)
+        return torch.gather(mu, -1, best).squeeze(-1)
+
     def _select_action(self, mu, sigma, pi):
         if self.action_selection == "sample":
             return self._sample(mu, sigma, pi)
-        if self.action_selection == "expected_value":
-            return torch.sum(pi * mu, dim=-1)
-        mixture = torch.argmax(pi, dim=-1, keepdim=True)
-        return torch.gather(mu, -1, mixture).squeeze(-1)
+        return self._maximum_likelihood(mu, sigma, pi)
 
     def propagate(self):
         feature = self._runtime_feature()

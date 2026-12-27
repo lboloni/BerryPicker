@@ -46,7 +46,7 @@ class TestStagedControllerTrainingRecipe(unittest.TestCase):
             ("robot_controller", "mdn"): {
                 "rcco-type": "MDN", "input_dim": 3, "hidden_size": 4,
                 "output_dim": 2, "num_gaussians": 2,
-                "action_selection": "expected_value", "model_file": "mdn.pth",
+                "action_selection": "maximum_likelihood", "model_file": "mdn.pth",
                 "data_dir": directory,
             },
             ("robot_controller", "output"): {"rcco-type": "Output", "size": 2},
