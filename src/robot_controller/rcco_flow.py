@@ -274,12 +274,12 @@ def recipe_families(trec_run):
     return ["demonstration", trec["robot"]["exp"], "robot_controller",
             "robot_controller_training", "robot_controller_verify",
             *{item["exp"]["sp_experiment"] for item in components
-              if "sensor_exp" in item}]
+              if item["type"] in {"SP_VAE", "SP_CNN"}}]
 
 
 def generate_recipe_stages(trec_run, data, epochs, creation_style):
     """The flow entries [VisualizeRCCO, TrainRCCO, VerifyRCCO] of a checked-in
-    recipe with one stage and an encoder that is not trained. data maps
+    recipe with one stage and no sensor processing to train. data maps
     training, validation and testing to their demonstration entries."""
     values = load_run("robot_controller_training", trec_run)
     values["stages"][0]["epochs"] = epochs
@@ -287,13 +287,18 @@ def generate_recipe_stages(trec_run, data, epochs, creation_style):
     values["validation_data"] = data["validation"]
     run_trec = f"_flow_{trec_run}"
     save_run("robot_controller_training", run_trec, values)
+    run_roco = values["controller"]["run"]
+    components = load_controller_spec(Config().get_experiment(
+        "robot_controller", run_roco, create_data_dir=False))["components"]
+    sp_component, = (label for label, item in components.items()
+                     if "sensor_exp" in item)
     run_verify = f"_flow_verify_{trec_run}"
     save_run("robot_controller_verify", run_verify, {
         "name": f"Verify {values['name']}",
         "trec_experiment": "robot_controller_training",
         "trec_run": run_trec,
+        "sp_component": sp_component,
         "testing_data": data["testing"]})
-    run_roco = values["controller"]["run"]
     return [
         flow_entry(f"VisualizeRCCO {run_roco}", "robot_controller", run_roco,
                    0, creation_style),

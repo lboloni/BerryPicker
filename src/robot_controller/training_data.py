@@ -155,6 +155,35 @@ class RobotControllerSequenceDataset(Dataset):
         return images, target
 
 
+class ActionChunkDataset(RobotControllerSequenceDataset):
+    """For ACT: the image and the measured joints at ``t``, and the chunk of
+    the normalized actions from ``t+1`` on. The recorded action is the measured
+    position, so the joints at ``t`` are the action at ``t``."""
+
+    def __init__(self, *args, chunk_size, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.chunk_size = chunk_size
+        self.actions = [
+            torch.tensor(np.array([
+                demo.get_action(i, type=self.action_type, exp=self.robot_exp)
+                .to_normalized_vector(self.robot_exp)
+                for i in range(demo.metadata["maxsteps"])]), dtype=torch.float32)
+            for demo, _ in self.sources]
+
+    def __getitem__(self, index):
+        """(image [3, H, W], joints [output_size], actions [chunk_size,
+        output_size], exists [chunk_size]); exists is false for the actions
+        after the end of the demonstration, which are 0."""
+        source, timestep = self.samples[index]
+        recorded = self.actions[source]
+        following = recorded[timestep + 1:timestep + 1 + self.chunk_size]
+        actions = torch.zeros(self.chunk_size, self.output_size)
+        actions[:len(following)] = following
+        exists = torch.arange(self.chunk_size) < len(following)
+        return (self.load_frame(source, timestep), recorded[timestep],
+                actions, exists)
+
+
 class RobotControllerChunkLoader:
     """Iterate whole demonstrations in consecutive chunks, for stateful
     (truncated backpropagation through time) training.
@@ -214,7 +243,8 @@ class RobotControllerChunkLoader:
 
 def make_controller_dataloaders(
     exp, sensor_exp, robot_exp, sequence_length, output_size, *,
-    stateful=False, **dataset_kwargs
+    stateful=False, dataset_class=RobotControllerSequenceDataset,
+    **dataset_kwargs
 ):
     """The training and validation loaders: windows of sequence_length
     frames, or, if stateful, chunks of exp["chunk_length"] steps of whole
@@ -238,10 +268,10 @@ def make_controller_dataloaders(
         "frame_stride": exp.get("frame_stride", 1),
         **dataset_kwargs,
     }
-    training = RobotControllerSequenceDataset(
+    training = dataset_class(
         training_entries, **common_dataset
     )
-    validation = RobotControllerSequenceDataset(
+    validation = dataset_class(
         validation_entries, **common_dataset
     )
     batch_size = _positive_int(exp["batch_size"], "batch_size")

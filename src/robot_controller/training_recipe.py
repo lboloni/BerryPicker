@@ -22,9 +22,11 @@ from behavior_cloning.mdn import mdn_loss
 from exp_run_config import Config
 from robot_controller.abstract_trec import AbstractTrainingRecipe
 from robot_controller.graph_robot_controller import load_controller_spec
-from robot_controller.chain_training_model import ChainTrainingModel
+from robot_controller.act import act_loss
+from robot_controller.chain_training_model import ACTTrainingModel, ChainTrainingModel
 from robot_controller.rcco_lstm import map_state
-from robot_controller.training_data import make_controller_dataloaders
+from robot_controller.training_data import (
+    ActionChunkDataset, make_controller_dataloaders)
 from training_harness.checkpoints import model_file
 
 
@@ -897,8 +899,44 @@ class StagedControllerTrainingRecipe(AbstractTrainingRecipe):
         return path
 
 
+class ACTTrainingRecipe(StagedControllerTrainingRecipe):
+    """Train an ACT controller. The training loss is the L1 error of the chunk
+    + kl_weight * the KL term; the validation has z = 0, as the robot runs, and
+    its loss is the L1 error."""
+
+    def _create_training_model(self, spec):
+        return ACTTrainingModel(spec)
+
+    def _default_monitor(self):
+        return "validation_loss"
+
+    def _training_metric_name(self):
+        return "train_loss"
+
+    def _make_dataloaders(self):
+        return self._dataloader_factory(
+            self.exp, self.model.sensor_exp, self.robot_exp, 1,
+            self._output_size(), dataset_class=ActionChunkDataset,
+            chunk_size=self.model.chunk_size)
+
+    def _forward_batches(self, loader):
+        """Yield (loss, prediction, targets), with the actions that exist."""
+        device = Config().runtime["device"]
+        for batch in loader:
+            image, joints, actions, exists = (value.to(device) for value in batch)
+            if self.model.training:
+                output = self.model(image, joints, actions, exists)
+                loss = act_loss(output, actions, exists, self.exp["kl_weight"])
+            else:
+                output = self.model(image, joints)
+                loss = F.l1_loss(output[0][exists], actions[exists])
+            yield loss, output[0][exists], actions[exists]
+
+
 def create_training_recipe(exp, **kwargs):
     """Construct the recipe selected by ``exp['class']``."""
     if exp["class"] == "StagedControllerTrainingRecipe":
         return StagedControllerTrainingRecipe(exp, **kwargs)
+    if exp["class"] == "ACTTrainingRecipe":
+        return ACTTrainingRecipe(exp, **kwargs)
     raise ValueError(f"Unknown robot-controller training recipe {exp['class']!r}")

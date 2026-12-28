@@ -126,6 +126,8 @@ def load_controller_spec(exp_roco, experiment_loader=None):
             resolved["sensor_exp"] = load_experiment(
                 component_exp["sp_experiment"], component_exp["sp_run"]
             )
+        if resolved["type"] == "ACT":  # it has its own image encoder
+            resolved["sensor_exp"] = component_exp
         components[label] = resolved
 
     connections = exp_roco["connections"]

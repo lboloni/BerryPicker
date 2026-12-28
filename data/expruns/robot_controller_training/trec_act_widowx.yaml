@@ -1,0 +1,41 @@
+# Behavior cloning with ACT and the WidowX 250s: from the current image and the
+# measured joints to the next 20 actions. Everything is trained, also the
+# pretrained ResNet-18. Values of the original code (github.com/tonyzhaozh/act),
+# see PLAN-RCCO-ACT.md in Lotzi-Projects. The demonstrations are filled in by
+# robot_controller/Flow_RCCO_Recipe.ipynb.
+name: "ACT training, WidowX"
+class: ACTTrainingRecipe
+batch_size: 8
+kl_weight: 10
+
+controller:
+  exp: robot_controller
+  run: roco_act_7
+
+robot:
+  exp: robot_widowx_joints
+  run: wx250s_gripper
+# the key of the action in the demonstrations, and of the measured joints
+action_type: joint-position
+
+initial_states:
+  # as_built: the pretrained ResNet-18, the rest random
+  act:
+    mode: as_built
+
+stages:
+  - name: act
+    trainable_components: [act]
+    # about 25000 updates with 12 demonstrations
+    epochs: 125
+    optimizer: AdamW
+    weight_decay: 0.0001
+    learning_rates:
+      act: 0.00001
+    # the L1 error of the chunk with z = 0
+    monitor: validation_loss
+
+# a checkpoint has about 600 MB
+keep_checkpoints: 1
+training_data: []
+validation_data: []

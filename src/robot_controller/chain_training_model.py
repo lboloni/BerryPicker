@@ -6,6 +6,7 @@ See robot_controller/DESIGN-BehaviorCloningFlow.md (Phase 3).
 import torch
 from torch import nn
 
+from robot_controller.rcco_act import RCCO_ACT
 from robot_controller.rcco_lstm import RCCO_LSTM
 from robot_controller.rcco_mdn import RCCO_MDN
 from robot_controller.rcco_mlp import RCCO_MLP
@@ -187,3 +188,26 @@ class ChainTrainingModel(nn.Module):
         if not all(torch.isfinite(value).all() for value in values):
             raise FloatingPointError("Controller model produced non-finite output")
         return output, state
+
+
+class ACTTrainingModel(ChainTrainingModel):
+    """The ACT component of a controller graph, which is trained as a whole."""
+
+    def __init__(self, controller_spec):
+        nn.Module.__init__(self)
+        self.controller_spec = controller_spec
+        label, = (label for label, item in controller_spec["components"].items()
+                  if item["type"] == "ACT")
+        self.labels = {"encoder": label}
+        self.sensor_exp = controller_spec["components"][label]["sensor_exp"]
+        component = RCCO_ACT(self.sensor_exp, load_state=False)
+        self.act = component.model
+        self.chunk_size = component.chunk_size
+        self.output_size = component.output_size
+        self.stochastic = False
+        self._components = {label: component}
+        self._modules_by_label = {label: self.act}
+        self._trainable_labels = set()
+
+    def forward(self, *batch):
+        return self.act(*batch)

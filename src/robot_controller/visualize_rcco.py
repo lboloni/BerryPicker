@@ -10,7 +10,13 @@ def describe_components(spec):
     annotations = {}
     for label, item in spec["components"].items():
         exp = item["exp"]
-        if "sensor_exp" in item:
+        if item["type"] == "ACT":
+            annotations[label] = (
+                "image " + "x".join(map(str, exp["image_size"]))
+                + f" → ResNet-18 → transformer ({exp['encoder_layers']} encoder, "
+                f"{exp['decoder_layers']} decoder layers, {exp['hidden_size']})"
+                f" → {exp['chunk_size']} actions → {exp['action_selection']}")
+        elif "sensor_exp" in item:
             sensor = item["sensor_exp"]
             steps = ["image " + "x".join(map(str, sensor["image_size"]))]
             if "projection" in sensor:
@@ -39,6 +45,7 @@ class RCCOVisualizer:
         "LSTM": "moccasin",
         "MDN": "moccasin",
         "MLP": "moccasin",
+        "ACT": "moccasin",
     }
 
     def __init__(

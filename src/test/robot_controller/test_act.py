@@ -15,7 +15,11 @@ if str(SOURCE_ROOT) not in sys.path:
 from exp_run_config import Config
 from robot_controller.act import ACT, act_loss
 from robot_controller.graph_robot_controller import GraphRobotController
+from robot_controller.controller_verification import teacher_forcing
 from robot_controller.rcco_act import RCCO_ACT
+from robot_controller.training_data import (
+    ActionChunkDataset, make_controller_dataloaders)
+from robot_controller.training_recipe import create_training_recipe
 
 
 EXP = {"rcco-type": "ACT", "image_size": [64, 64], "backbone_weights": None,
@@ -23,6 +27,52 @@ EXP = {"rcco-type": "ACT", "image_size": [64, 64], "backbone_weights": None,
        "heads": 4, "feedforward_size": 64, "encoder_layers": 1,
        "decoder_layers": 1, "z_size": 4, "dropout": 0.0,
        "action_selection": "temporal_ensemble", "model_file": "act.pth"}
+
+
+EXPERIMENTS = {
+    "input": {"rcco-type": "Input"}, "joints": {"rcco-type": "Input", "size": 2},
+    "act": EXP, "output": {"rcco-type": "Output", "size": 2}, "robot": {},
+    "controller": {
+        "components": {"image_input": {"run": "input"}, "joints_input": {"run": "joints"},
+                       "act": {"run": "act"}, "robot_output": {"run": "output"}},
+        "connections": [
+            {"from_component": source, "from_output": port,
+             "to_component": target, "to_input": target_port}
+            for source, port, target, target_port in (
+                ("image_input", "input", "act", "image"),
+                ("joints_input", "input", "act", "joints"),
+                ("act", "a", "robot_output", "output"))]}}
+
+
+def load_experiment(experiment, run):
+    return EXPERIMENTS.get(run, {})
+
+
+class Position:
+    def __init__(self, value):
+        self.value = value
+
+    def to_normalized_vector(self, exp):
+        return [self.value] * 2
+
+
+class FakeDemonstration:
+    """6 steps; the action at step i normalizes to i / 10."""
+
+    def __init__(self, exp, demo):
+        self.demo = demo
+        self.metadata = {"cameras": ["dev0"], "maxsteps": 6}
+        self.actions = [None] * 6
+
+    def get_image(self, frame, camera, transform):
+        return torch.full((1, 3, 64, 64), frame / 10), None
+
+    def get_action(self, i, type, exp):
+        return Position(i / 10)
+
+
+FAKE = {"demonstration_factory": FakeDemonstration,
+        "experiment_loader": load_experiment}
 
 
 def train(model, batch, kl_weight, learning_rate, updates):
@@ -129,19 +179,6 @@ class TestComponent(ACTTest):
             self.assertEqual(self.run_steps(component, 3), first)
 
     def test_bundle_in_the_graph_gives_the_output_of_the_network(self):
-        experiments = {
-            "input": {"rcco-type": "Input"}, "joints": {"rcco-type": "Input", "size": 2},
-            "act": EXP, "output": {"rcco-type": "Output", "size": 2}}
-        controller_exp = {
-            "components": {"image_input": {"run": "input"}, "joints_input": {"run": "joints"},
-                           "act": {"run": "act"}, "robot_output": {"run": "output"}},
-            "connections": [
-                {"from_component": source, "from_output": port,
-                 "to_component": target, "to_input": target_port}
-                for source, port, target, target_port in (
-                    ("image_input", "input", "act", "image"),
-                    ("joints_input", "input", "act", "joints"),
-                    ("act", "a", "robot_output", "output"))]}
         trained = RCCO_ACT(EXP, load_state=False)
         image, joints = torch.rand(1, 3, 64, 64), torch.rand(2)
         with tempfile.TemporaryDirectory() as directory:
@@ -151,8 +188,8 @@ class TestComponent(ACTTest):
                 "component_state_dicts": {"act": trained.model.state_dict()},
                 "architectures": {"act": trained.architecture_signature()}}, path)
             controller = GraphRobotController(
-                controller_exp, bundle_path=path,
-                experiment_loader=lambda experiment, run: experiments[run])
+                EXPERIMENTS["controller"], bundle_path=path,
+                experiment_loader=load_experiment)
         controller.reset_context()
         controller.receive_input("image_input", image)
         controller.receive_input("joints_input", joints)
@@ -161,6 +198,49 @@ class TestComponent(ACTTest):
             chunk, _, _ = trained.model.eval()(image, joints[None])
         torch.testing.assert_close(
             controller.read_output("robot_output"), chunk[:, 0])
+
+
+class TestTraining(ACTTest):
+    def test_chunk_at_the_end_of_a_demonstration(self):
+        dataset = ActionChunkDataset(
+            [["pack", "demo", "dev0"]], EXP, {}, 1, 2, chunk_size=4, **FAKE)
+        self.assertEqual(len(dataset), 5)
+        image, joints, actions, exists = dataset[3]
+        self.assertAlmostEqual(image.mean().item(), 0.3, places=5)
+        torch.testing.assert_close(joints, torch.tensor([0.3, 0.3]))
+        torch.testing.assert_close(actions[:, 0], torch.tensor([0.4, 0.5, 0, 0]))
+        self.assertEqual(exists.tolist(), [True, True, False, False])
+
+    def test_recipe_exports_the_controller_that_runs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            recipe = create_training_recipe({
+                "class": "ACTTrainingRecipe", "kl_weight": 10,
+                "data_dir": directory, "model_file": "bundle.pth",
+                "controller": {"run": "controller"},
+                "robot": {"exp": "robot", "run": "robot"},
+                "initial_states": {"act": {"mode": "as_built"}},
+                "stages": [{"name": "act", "trainable_components": ["act"],
+                            "epochs": 2, "optimizer": "AdamW",
+                            "learning_rates": {"act": 0.0001}}],
+                "training_data": [["pack", "training", "dev0"]],
+                "validation_data": [["pack", "validation", "dev0"]],
+                "batch_size": 2, "keep_checkpoints": 1},
+                experiment_loader=load_experiment,
+                dataloader_factory=lambda *args, **kwargs:
+                    make_controller_dataloaders(*args, **kwargs, **FAKE))
+            recipe.train()
+            controller = GraphRobotController(
+                EXPERIMENTS["controller"], experiment_loader=load_experiment,
+                bundle_path=pathlib.Path(directory, "bundle.pth"))
+            predicted, _ = teacher_forcing(
+                controller, ["pack", "testing", "dev0"], EXP, {}, 2,
+                joints_label="joints_input", **FAKE)
+        # at the first step there is only one chunk
+        with torch.no_grad():
+            chunk, _, _ = recipe.model.eval()(
+                torch.zeros(1, 3, 64, 64), torch.zeros(1, 2))
+        torch.testing.assert_close(torch.tensor(predicted[0]), chunk[0, 0])
+        self.assertEqual(predicted.shape, (5, 2))
 
 
 if __name__ == "__main__":
