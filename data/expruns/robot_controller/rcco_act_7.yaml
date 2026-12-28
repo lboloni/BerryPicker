@@ -1,0 +1,21 @@
+# ACT: the current image and the measured joints to the next 20 actions (2 s),
+# of which one is given to the robot. Values of the original code
+# (github.com/tonyzhaozh/act), see PLAN-RCCO-ACT.md in Lotzi-Projects.
+rcco-type: ACT
+image_size: [256, 256]
+backbone_weights: DEFAULT
+joints_size: 7
+output_size: 7
+chunk_size: 20
+hidden_size: 512
+heads: 8
+feedforward_size: 3200
+encoder_layers: 4
+# the original asks for 7, but because of a bug uses only the first
+decoder_layers: 1
+z_size: 32
+dropout: 0.1
+# temporal_ensemble: predict at every step, average the overlapping chunks
+# chunk: carry out a whole chunk, then predict the next one
+action_selection: temporal_ensemble
+model_file: act.pth

@@ -1,0 +1,29 @@
+# ACT: the current image and the measured joints to the next action (7).
+name: "ACT controller"
+class: GraphRobotController
+input-to-notebook:
+  - robot_controller/Visualize_roco.ipynb
+
+components:
+  image_input:
+    run: rcco_input_default
+  joints_input:
+    run: rcco_joints_input_7
+  act:
+    run: rcco_act_7
+  robot_output:
+    run: rcco_robot_action_output_7
+
+connections:
+  - from_component: image_input
+    from_output: input
+    to_component: act
+    to_input: image
+  - from_component: joints_input
+    from_output: input
+    to_component: act
+    to_input: joints
+  - from_component: act
+    from_output: a
+    to_component: robot_output
+    to_input: output

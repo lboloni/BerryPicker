@@ -83,6 +83,10 @@ def create_component(exp, *, load_state=True, sensor_exp=None):
         from robot_controller.rcco_mdn import RCCO_MDN
 
         return RCCO_MDN(exp, load_state=load_state)
+    if rcco_type == "ACT":
+        from robot_controller.rcco_act import RCCO_ACT
+
+        return RCCO_ACT(exp, load_state=load_state)
     if rcco_type == "Z-combinator":
         from robot_controller.rcco_z_combinator import RCCO_Z_Combinator
 

@@ -1,0 +1,3 @@
+# External input carrying the measured joints and gripper, normalized like the action.
+rcco-type: Input
+size: 7

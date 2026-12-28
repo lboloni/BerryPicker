@@ -63,6 +63,8 @@ def _component_interface(exp, load_experiment):
                 "MLP output_activation must be 'sigmoid' or 'identity'"
             )
         return {"z": input_size}, {"a": output_size}
+    if rcco_type == "ACT":
+        return {"image": None, "joints": exp["joints_size"]}, {"a": exp["output_size"]}
     if rcco_type == "Z-combinator":
         input_size = exp.get("input_size")
         output_size = exp.get("output_size")
@@ -234,7 +236,7 @@ class GraphRobotController(AbstractRobotController):
             raise ValueError("Controller bundle lacks component states or signatures")
         neural_labels = {
             label for label, item in self.spec["components"].items()
-            if item["type"] in {"SP_VAE", "SP_CNN", "LSTM", "MDN", "MLP"}
+            if item["type"] in {"SP_VAE", "SP_CNN", "LSTM", "MDN", "MLP", "ACT"}
         }
         if set(states) != neural_labels or set(architectures) != neural_labels:
             raise ValueError(
