@@ -36,9 +36,9 @@ def main():
             r = {"metrics": probes.metric_table(predictions, table), "predictions": predictions}
             r["changes"], r["curves"] = changes.run_changes(latents[latent], table)
             results[image_set, encoder] = r
-    for name in ("by_image_set", "presence", "place_error", "robot_pose", "change_size", "changed_values"):
+    for name in ("by_image_set", "presence", "position_error", "robot_pose", "change_size", "changed_values"):
         figures.save_figure(getattr(figures, name)(results), out / name)
-    for name in ("place_scatter", "place_map"):
+    for name in ("position_scatter", "position_map"):
         figures.save_figure(getattr(figures, name)(results, "D"), out / name)
 
 

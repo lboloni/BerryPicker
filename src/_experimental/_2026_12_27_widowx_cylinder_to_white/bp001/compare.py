@@ -129,11 +129,11 @@ def compare(exp):
         ("example_pairs", example_pairs(tables)))
     add("by_image_set", "The metrics of the MLP probe against the image set.", ("by_image_set", figures.by_image_set(results)))
     add("presence", "Balanced accuracy of the probes for the presence of the cylinder.", ("presence", figures.presence(results)))
-    add("place_error", "Median position error of the probes for the place of the cylinder.", ("place_error", figures.place_error(results)))
-    add("place_scatter", f"True against predicted place of the cylinder, image sets {', '.join(sets)}.",
-        *((f"place_scatter_{s}", figures.place_scatter(results, s)) for s in sets))
-    add("place_map", f"Position error over the table, image sets {', '.join(sets)}. The square is the white area.",
-        *((f"place_map_{s}", figures.place_map(results, s)) for s in sets))
+    add("position_error", "Median position error of the probes for the place of the cylinder.", ("position_error", figures.position_error(results)))
+    add("position_scatter", f"True against predicted place of the cylinder, image sets {', '.join(sets)}.",
+        *((f"position_scatter_{s}", figures.position_scatter(results, s)) for s in sets))
+    add("position_map", f"Position error over the table, image sets {', '.join(sets)}. The square is the white area.",
+        *((f"position_map_{s}", figures.position_map(results, s)) for s in sets))
     add("robot_pose", "Errors of the probes for the joints and for the position of the gripper.", ("robot_pose", figures.robot_pose(results)))
     add("change_size", "Size of the change of the latent for each change of the image. Box: the middle half of the "
         "pairs of images, line: median, whiskers: 5 % and 95 %. Changes below 0.0001 are drawn at 0.0001.",

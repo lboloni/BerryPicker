@@ -147,7 +147,7 @@ def presence(results):
     return figure
 
 
-def place_error(results):
+def position_error(results):
     figure, rows = _rows(results, 1, 1.9, width=3.6)
     for image_set, (ax,) in rows:
         _probe_bars(ax, results, image_set, "place", "error_mm")
@@ -163,7 +163,7 @@ def _place_predictions(results, image_set, encoder, probe):
     return p[(p.fact == "place") & (p.probe == probe) & (p.control == "none")]
 
 
-def place_scatter(results, image_set):
+def position_scatter(results, image_set):
     encoders = encoders_of(results, image_set)
     figure, axes = plt.subplots(2, len(encoders), figsize=(min(WIDTH, 2.0 * len(encoders) + 0.4), 3.8),
                                 squeeze=False, layout="constrained", sharex="row", sharey="row")
@@ -187,7 +187,7 @@ def place_scatter(results, image_set):
     return figure
 
 
-def place_map(results, image_set):
+def position_map(results, image_set):
     encoders = encoders_of(results, image_set)
     figure, axes = plt.subplots(2, len(encoders), figsize=(min(WIDTH, 1.6 * len(encoders) + 1), 5.0),
                                 squeeze=False, layout="constrained", sharex=True, sharey=True)
