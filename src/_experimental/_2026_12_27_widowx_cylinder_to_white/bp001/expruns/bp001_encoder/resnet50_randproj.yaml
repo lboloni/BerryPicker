@@ -1,0 +1,7 @@
+name: resnet50_randproj
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_random_projection_cnn
+sp_template: resnet50_rademacher_256
+trained: false
+sp_values: {}

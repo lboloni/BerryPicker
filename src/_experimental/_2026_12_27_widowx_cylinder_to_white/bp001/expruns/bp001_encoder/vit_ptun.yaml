@@ -1,0 +1,11 @@
+name: vit_ptun
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_propriotuned_Vit
+sp_template: vit_base_256
+trained: true
+sp_values:
+  class: Vit              # vit_base_256 has no class, which create_sp needs
+  robot_exp: robot_widowx_joints
+  robot_run: wx250s_gripper
+  output_size: 7

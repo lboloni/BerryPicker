@@ -22,7 +22,7 @@ JOINT_FACTS = [("joints", f"error_rad_{j}", f"{j} (rad)", 3) for j in figures.JO
     ("joints", "error_mm_gripper_opening", "gripper opening (mm)", 2)]
 CHANGE_COLUMNS = [(change, "size", f"{change}, size", 2) for change in figures.CHANGES] + [
     (change, "relative_size", f"{change}, relative to robot moved", 3) for change in figures.CHANGES[:-1]]
-DECODE_COLUMNS = [("psnr", "whole image, PSNR (dB)", 1)]
+DECODE_COLUMNS = [("psnr", "whole image, PSNR (dB)", 1), ("psnr_own", "own decoder, whole image, PSNR (dB)", 1)]
 
 
 def _cell(row, digits):
@@ -104,10 +104,12 @@ def decoded_images(results, table, image_set, seed):
     """Original and decoded testing images."""
     chosen = example_rows(table, seed)
     testing = np.flatnonzero(table.group == "testing")
-    encoders = figures.encoders_of(results, image_set, "decoded")
+    shown = [(e, "decoded", e) for e in figures.encoders_of(results, image_set, "decoded")]
+    shown += [(e, "decoded_own", f"{e}, own decoder") for e in figures.encoders_of(results, image_set, "decoded_own")]
     rows = [_images(table.iloc[chosen])]
-    rows += [[results[image_set, e]["decoded"][np.searchsorted(testing, k)].transpose(1, 2, 0) for k in chosen] for e in encoders]
-    return figures.image_grid(rows, ["original", *encoders], size=0.8)
+    rows += [[results[image_set, e][name][np.searchsorted(testing, k)].transpose(1, 2, 0) for k in chosen]
+             for e, name, _ in shown]
+    return figures.image_grid(rows, ["original", *(label for _, _, label in shown)], size=0.8)
 
 
 def compare(exp):
@@ -168,7 +170,8 @@ def compare(exp):
         "pairs of images, line: median, whiskers: 5 % and 95 %. Changes below 0.0001 are drawn at 0.0001.",
         ("change_size", figures.change_size(results)))
     add("changed_values", "Mean number of latent values which change by more than the threshold.", ("changed_values", figures.changed_values(results)))
-    add("decoded_images", f"Original and decoded images of the testing part, drawn at random, image sets {', '.join(sets)}.",
+    add("decoded_images", f"Original and decoded images of the testing part, drawn at random, image sets {', '.join(sets)}. "
+        "A row with \"own decoder\": the decoder of the autoencoder itself, from the same latent.",
         *((f"decoded_images_{s}", decoded_images(results, tables[s], s, exp["random_seed"])) for s in sets))
     maps = [(s, e, r) for (s, e), r in results.items() if "occlusion" in r]
     if maps:

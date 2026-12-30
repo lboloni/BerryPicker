@@ -1,0 +1,8 @@
+name: vae
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_conv_vae_neo
+sp_template: sp_vae_neo_256_256px
+trained: true
+sp_values: {}
+has_decoder: true

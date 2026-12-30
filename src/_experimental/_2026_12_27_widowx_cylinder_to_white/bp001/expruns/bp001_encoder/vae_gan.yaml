@@ -1,0 +1,8 @@
+name: vae_gan
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_vae_gan
+sp_template: sp_vae_gan_256_256px
+trained: true
+sp_values: {}
+has_decoder: true

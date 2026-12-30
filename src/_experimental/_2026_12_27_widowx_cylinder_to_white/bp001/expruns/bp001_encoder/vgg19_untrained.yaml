@@ -1,0 +1,8 @@
+name: vgg19_untrained
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_random_projection_cnn
+sp_template: vgg19_rademacher_256
+trained: false
+sp_values:
+  backbone_weights: NONE  # random weights, seeded by projection_seed

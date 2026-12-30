@@ -16,11 +16,15 @@ ESTIMATES = HERE / "estimates.yaml"
 FAMILIES = ["bp001_encoder", "bp001_compare"]
 STAGES = ["Encode", "Probe", "Change", "Decode", "Inside"]
 VIEWS_PACK = "widowx-cylinder-white-area-views"
-ENCODERS = ["vgg19_ptun", "joints", "pixels_randproj"]
-SMOKE = {"flow_name": "BP001_smoke", "image_sets": ["A", "D"], "encoders": ENCODERS,
+# in the order of PLAN-BP-001 §3
+ALL_ENCODERS = ["vgg19_ptun", "resnet50_ptun", "vit_ptun", "vae", "vae_gan", "vq_vae", "vgg19_randproj",
+                "resnet50_randproj", "vgg19_untrained", "vit_randproj", "act_resnet18", "resnet18_randproj",
+                "pixels_randproj", "joints"]
+SMOKE = {"flow_name": "BP001_smoke", "image_sets": ["A", "D"], "encoders": ["vgg19_ptun", "joints", "pixels_randproj"],
          "pairs_pack": "widowx-cylinder-white-area-pairs-smoke"}
-FULL = {"flow_name": "BP001_red_cylinder", "image_sets": list("ABCDEF"), "encoders": ENCODERS,
+FULL = {"flow_name": "BP001_red_cylinder", "image_sets": list("ABCDEF"), "encoders": ALL_ENCODERS,
         "pairs_pack": "widowx-cylinder-white-area-pairs"}
+GROUPS = ("training", "validation", "testing")
 
 
 def template(encoder):
@@ -31,6 +35,23 @@ def run_name(encoder, image_set):
     return "joints" if encoder == "joints" else f"{encoder}_view{image_set}"
 
 
+def is_trained(values):
+    return values.get("trained", False) or values.get("act_recipe") is not None
+
+
+def families(encoders):
+    """The exp/run families which setup_flow copies into the workspace."""
+    from robot_controller.rcco_flow import recipe_families
+    result = {"robot_widowx_joints"}
+    for encoder in encoders:
+        values = template(encoder)
+        if "sp_experiment" in values:
+            result.add(values["sp_experiment"])
+        if values.get("act_recipe") is not None:
+            result.update(recipe_families(values["act_recipe"]))
+    return sorted(result)
+
+
 def list_stages(image_sets, encoders):
     """All the stages in their order: (name, stage, encoder, image set)."""
     result = []
@@ -39,7 +60,7 @@ def list_stages(image_sets, encoders):
             if encoder == "joints" and image_set != image_sets[0]:
                 continue
             values = template(encoder)
-            first = ["Train"] if "sp_template" in values else []
+            first = ["Train"] if is_trained(values) else []
             for stage in first + values["stages"]:
                 name = f"{stage} {encoder}" + ("" if encoder == "joints" else f" {image_set}")
                 result.append((name, stage, encoder, image_set))
@@ -61,13 +82,17 @@ def write_run(expruns_path, experiment, run, values):
         yaml.dump(values, f, sort_keys=False)
 
 
+def read_run(expruns_path, experiment, run):
+    return yaml.safe_load(pathlib.Path(expruns_path, experiment, f"{run}.yaml").read_text())
+
+
 def write_flow(expruns_path, settings, views, pairs, epochs, name):
     """The exp/runs and the entries of the flow. views, pairs: the split of the two demopacks;
     name: "Smoke test" or "Full run"."""
     for family in FAMILIES:
         shutil.copytree(TEMPLATES / family, pathlib.Path(expruns_path, family), dirs_exist_ok=True)
     image_sets, encoders = settings["image_sets"], settings["encoders"]
-    defaults = yaml.safe_load((TEMPLATES / "bp001_encoder" / "_defaults_bp001_encoder.yaml").read_text())
+    seed = yaml.safe_load((TEMPLATES / "bp001_encoder" / "_defaults_bp001_encoder.yaml").read_text())["random_seed"]
     entries = []
     for title, stage, encoder, image_set in list_stages(image_sets, encoders):
         camera = f"view{image_set}"
@@ -81,25 +106,34 @@ def write_flow(expruns_path, settings, views, pairs, epochs, name):
             entries.append(flow_entry(title, "bp001_compare", run, 0, "exist-ok"))
             continue
         values = template(encoder)
-        run = run_name(encoder, image_set)
+        # the data of the trainings: the training and validation part of the demonstrations, in this camera
+        data = {f"{group}_data": [[VIEWS_PACK, demo, camera] for demo in views[group]]
+                for group in ("training", "validation")}
+        trained = {"random_seed": seed} | ({} if epochs is None else {"epochs": epochs})
         if "sp_template" in values:
-            values["sp_run"] = f"{values['sp_template']}_{camera}"
-        if stage == "Train":
-            family = values["sp_experiment"]
-            base = yaml.safe_load(pathlib.Path(expruns_path, family, f"{values['sp_template']}.yaml").read_text())
-            data = {f"{group}_data": [[VIEWS_PACK, demo, camera] for demo in views[group]]
-                    for group in ("training", "validation")}
-            write_run(expruns_path, family, values["sp_run"], base | values["sp_values"] | data
-                      | {"random_seed": defaults["random_seed"]}
-                      | ({} if epochs is None else {"epochs": epochs}))
-            entries.append(flow_entry(title, family, values["sp_run"], 0, "exist-ok"))
-            continue
+            family, template_run = values["sp_experiment"], values["sp_template"]
+            values["sp_run"] = f"{template_run}_{camera}" if values["trained"] else f"bp001_{encoder}"
+            if stage == "Train" or not values["trained"]:
+                base = read_run(expruns_path, family, template_run) | values["sp_values"]
+                write_run(expruns_path, family, values["sp_run"], base | (data | trained if values["trained"] else {}))
+            if stage == "Train":
+                entries.append(flow_entry(title, family, values["sp_run"], 0, "exist-ok"))
+                continue
+        if "act_recipe" in values:
+            values["act_run"] = None if values["act_recipe"] is None else f"{values['act_recipe']}_{camera}"
+            if stage == "Train":
+                recipe = read_run(expruns_path, "robot_controller_training", values["act_recipe"]) | data
+                recipe["random_seed"] = seed
+                if epochs is not None:
+                    recipe["stages"][0]["epochs"] = epochs
+                write_run(expruns_path, "robot_controller_training", values["act_run"], recipe)
+                entries.append(flow_entry(title, "robot_controller_training", values["act_run"], 0, "exist-ok"))
+                continue
         values["camera"] = camera
         for field, pack, split in (("demonstrations", VIEWS_PACK, views), ("pair_set", settings["pairs_pack"], pairs)):
-            values[field] = {group: [[pack, demo, camera] for demo in split[group]]
-                             for group in ("training", "validation", "testing")}
-        write_run(expruns_path, "bp001_encoder", run, values)
-        entries.append(flow_entry(title, "bp001_encoder", run, STAGES.index(stage), "exist-ok"))
+            values[field] = {group: [[pack, demo, camera] for demo in split[group]] for group in GROUPS}
+        write_run(expruns_path, "bp001_encoder", run_name(encoder, image_set), values)
+        entries.append(flow_entry(title, "bp001_encoder", run_name(encoder, image_set), STAGES.index(stage), "exist-ok"))
     return entries
 
 

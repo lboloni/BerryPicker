@@ -3,6 +3,7 @@ kind: sp
 stages: [Encode, Probe, Change, Decode, Inside]
 sp_experiment: sensorprocessing_propriotuned_cnn
 sp_template: vgg19_256    # trained for each image set, with these values
+trained: true
 sp_values:
   robot_exp: robot_widowx_joints
   robot_run: wx250s_gripper

@@ -1,0 +1,10 @@
+name: resnet50_ptun
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_propriotuned_cnn
+sp_template: resnet50_256
+trained: true
+sp_values:
+  robot_exp: robot_widowx_joints
+  robot_run: wx250s_gripper
+  output_size: 7

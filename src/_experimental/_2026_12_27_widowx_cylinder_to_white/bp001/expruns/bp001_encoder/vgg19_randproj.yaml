@@ -1,0 +1,7 @@
+name: vgg19_randproj
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_random_projection_cnn
+sp_template: vgg19_rademacher_256   # not trained: one run for all image sets
+trained: false
+sp_values: {}

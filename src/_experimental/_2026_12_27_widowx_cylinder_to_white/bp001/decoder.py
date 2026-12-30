@@ -59,6 +59,7 @@ def psnr(decoded, target):
 
 
 def decode_metrics(errors):
-    """The median PSNR over the testing part. errors: with the column psnr."""
+    """The median PSNR over the testing part. errors: with the column psnr, and psnr_own for the decoder of
+    the encoder itself."""
     import pandas as pd
-    return pd.DataFrame([{"metric": "psnr", "value": errors.psnr.median()}])
+    return pd.DataFrame([{"metric": c, "value": errors[c].median()} for c in errors.columns if c.startswith("psnr")])

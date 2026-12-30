@@ -11,9 +11,10 @@ The simulator runs in the `humble` container: `python ../views/run_gazebo_views.
 | Record the 20 demonstrations with the six cameras, 13 min | container | `python ../views/capture_views.py --out <recordings> --episodes 20` |
 | Demopack `widowx-cylinder-white-area-views` | normal venv | `python collect_views.py --recordings <recordings>` |
 | Record the pair set; `--pairs 1` for the smoke test, 5 for all | container | `python collect_pairs.py record --out <pairs> --pairs 1` |
+| Its labels with SAM 3, and their contact sheet | normal venv | `python label_pairs.py --out <pairs> --sheet <file without extension>` |
 | Its demopack | normal venv | `python collect_pairs.py pack --out <pairs> --name widowx-cylinder-white-area-pairs-smoke` |
 
-`record` continues where it stopped.
+`record` and `label_pairs.py` continue where they stopped.
 
 ## Run the flow
 
@@ -30,10 +31,22 @@ python run_bp001.py report --smoke --to <directory of the report>
 
 Without `--smoke` it is the full run. The workspace is `BP001_smoke` or `BP001_red_cylinder` in the directory of the flows, with `progress.md`, `flow.log`, the results and the executed notebooks.
 
-- Implemented encoders: `vgg19_ptun`, and the references `joints` and `pixels_randproj`. The others come with the full run.
+- The encoders are the templates in `expruns/bp001_encoder`: the smoke test has `vgg19_ptun`, `joints` and `pixels_randproj`, the full run all of PLAN-BP-001 §3. The flow writes from them one exp/run for each image set, and for the trained encoders their training run in the camera of the set, for example `sp_vae_neo_256_256px_viewD` or `trec_act_widowx_viewD`.
 - While the flow runs, `publish.py` commits and pushes `progress.md` to the directory of the report in Lotzi-Projects every 10 minutes if it has changed, and the figures and the report whenever a stage Compare has finished. It works in its own clone in the workspace; `git pull` brings the results here. Its messages are in `publish.log`.
 - A stage is finished when its executed notebook has run to the end. To repeat it, delete that notebook.
 
+## The whole run after "start"
+
+The steps 10 to 15 of PLAN-BP-001 §11 one after the other, without interaction: the labels and the demopack of the smoke test, the smoke test, the rest of the pair set in Gazebo, its labels and demopack, the full run.
+
+```bash
+python run_bp001.py all --recording <pairs> --ros <script>    # in the background; continues after an interruption
+python run_bp001.py status --all
+python run_bp001.py stop --all
+```
+
+`<script>` runs its arguments in the ROS environment of the simulator, for example `distrobox enter humble -- bash -c 'source <ros setup>; exec "$@"' bash "$@"`; it is machine-local. The workspace is `BP001_run`: `steps.md` with the table of the steps, `run.log`, `gazebo.log`, and `design/` with the contact sheets of the labels. `publish.py` pushes `progress.md` of the report, the steps and below them the stages of the flow which runs, and the contact sheets.
+
 ## Tests
 
-`python -m pytest test_bp001.py`: the measurements on invented latents with known answers, the crops, the report, the progress report and the runner. `python invented_graphs.py <directory>` draws the graphs from the invented latents.
+`python -m pytest test_bp001.py test_bp001_flow.py`: the measurements on invented latents with known answers, the crops, the labels, the report; the stages, the progress report, the runner and the pushes. `python invented_graphs.py <directory>` draws the graphs from the invented latents.

@@ -1,0 +1,8 @@
+name: vit_randproj
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_transfer_randproj_vit
+sp_template: rp_vit_b_16_128_s0
+trained: false
+sp_values:
+  latent_size: 256

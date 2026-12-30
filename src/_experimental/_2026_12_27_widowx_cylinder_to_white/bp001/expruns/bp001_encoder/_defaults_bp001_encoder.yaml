@@ -17,3 +17,4 @@ decoder_weight_decay: 0.0001
 decoder_batch_size: 16
 decoder_grad_clip_norm: 1.0
 decoder_early_stopping_patience: 50
+has_decoder: false        # true: the encoder has its own decoder, whose images are also shown
