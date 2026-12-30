@@ -5,7 +5,7 @@ Each pose is seen twice without the cylinder and with it at 8 places, the same f
 the pair. Start views/run_gazebo_views.py first; in the humble container:
 
     python collect_pairs.py record --out <directory> --pairs 1     (1: smoke test, 5: all)
-    python collect_pairs.py pack --out <directory> --name <demopack>
+    python collect_pairs.py pack --out <directory> --name <demopack>       (after label_pairs.py)
 
 record continues where it stopped: a pair which is complete is skipped.
 """
@@ -186,63 +186,81 @@ def record(out, pairs, demos):
 
 
 def pack_demonstration(source, target):
-    """The recorded pairs of one demonstration as a demonstration with the image sets."""
+    """The recorded pairs of one demonstration, with their labels (label_pairs.py), as a demonstration
+    with the image sets as videos. viewD is cut around the middle of the mask in the image of high
+    resolution; an image without the cylinder there is cut at the middle of the mask of each other image
+    with the same robot, as viewD1, viewD2, ... A step which has no image of a camera gets a black one."""
     import cv2
-    from scipy.spatial.transform import Rotation
-    from collect_views import CAMERAS
-    from make_views import cut_views
+    from collect_views import CAMERAS, RUN
+    from demonstration.demonstration import Demonstration
+    from make_views import CROP_B, CROP_C, SIDE_D, SIDE_E, crop, resize
 
-    target.mkdir()
-    actions, annotations = [], []
-    fields = ["waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate", "gripper"]
-
-    def write(name, view):
-        assert cv2.imwrite(str(target / f"{len(actions):05d}_{name}.jpg"), view, [cv2.IMWRITE_JPEG_QUALITY, 95])
-
+    situations, images = [], []  # images: camera -> image, for each step
     for directory in sorted(source.glob("pair_*")):
         pair = json.loads((directory / "pair.json").read_text())
-        for number, situation in enumerate(pair["situations"]):
-            wide, high, wrist = (cv2.imread(str(directory / f"{number:02d}_{camera}.png")) for camera in IMAGES)
-            pose = np.array(situation["gripper"]), Rotation.from_quat(situation["gripper_orientation"])
-            place_index = situation["place_index"]
-            if place_index is None:
-                # D without the cylinder is cut at each of the places where it stands in the others
-                place_pixels = []
-                for index, place in enumerate(pair["places"], 1):
-                    views, center, fingers = cut_views(wide, high, wrist, [*place, HEIGHT], *pose)
-                    write(f"viewD{index}", views["D"])
-                    place_pixels.append(center.tolist())
-                    if index == 1:
-                        first = views
-                views, center = first, None
-            else:
-                views, center, fingers = cut_views(wide, high, wrist, situation["cylinder"], *pose)
-            for letter, view in views.items():
-                write(f"view{letter}", view)
-            annotations.append({
-                "pose_index": situation["pose_index"], "place_index": place_index,
-                "pair_index": int(directory.name.split("_")[1]), "place": pair["places"],
-                "place_pixels": place_pixels,
-                "cylinder": None if place_index is None else situation["cylinder"],
-                "gripper": situation["gripper"], "ee_pose": situation["ee_pose"],
-                "crop_centers": {"viewD": None if center is None else center.tolist(), "viewE": fingers.tolist()}})
-            actions.append({"joint-position": dict(zip(fields, situation["joints"]))})
-    metadata = {"cameras": CAMERAS, "maxsteps": len(actions), "stored_as_images": True, "stored_as_video": False}
-    for name, content in (("metadata", metadata), ("action", actions), ("annotation", annotations)):
-        (target / f"_{name}.yaml").write_text(yaml.dump(content, Dumper=yaml.CSafeDumper))
-    return len(actions)
+        labels = json.loads((directory / "labels.json").read_text())["situations"]
+        first = len(situations)
+        for number, (situation, label) in enumerate(zip(pair["situations"], labels)):
+            read = lambda camera: cv2.imread(str(directory / f"{number:02d}_{camera}.png"))
+            wide, high, wrist = read("wide"), read("high"), read("wrist")
+            views = {"viewA": resize(wide), "viewB": crop(high, *CROP_B), "viewC": crop(high, *CROP_C),
+                     "viewE": crop(high, label["fingers_A"], SIDE_E), "viewF": resize(wrist)}
+            cuts = []
+            for k, d in enumerate(label["D"]):
+                if d["of"] is None:
+                    views["viewD"] = crop(high, d["center"], SIDE_D)
+                    own = d
+                else:
+                    views[f"viewD{k + 1}"] = crop(high, d["center"], SIDE_D)
+                    cuts.append({"camera": f"viewD{k + 1}", **d, "of": first + d["of"]})
+            images.append(views)
+            situations.append({
+                "pair_index": int(directory.name.split("_")[1]), "pose_index": situation["pose_index"],
+                "place_index": situation["place_index"], "time": situation["time"],
+                "joints": situation["joints"], "gripper": situation["gripper"],
+                "gripper_orientation": situation["gripper_orientation"], "cylinder_recorded": situation["cylinder"],
+                "sam": label["sam"], "fingers_A": label["fingers_A"], "labels": label["sets"],
+                "viewD": own if "viewD" in views else None, "viewD_cuts": cuts})
+    cameras = CAMERAS + [f"viewD{k}" for k in range(1, 1 + max(
+        (int(c[5:]) for views in images for c in views if c.startswith("viewD") and c != "viewD"), default=0))]
+    demo = Demonstration(Config().get_experiment("demonstration", RUN), source.name)
+    demo.demo_dir = target
+    target.mkdir()
+    black = np.zeros_like(images[0]["viewA"])
+    for step, views in enumerate(images):
+        for camera in cameras:
+            assert cv2.imwrite(str(demo.get_image_path(step, camera)), views.get(camera, black),
+                               [cv2.IMWRITE_JPEG_QUALITY, 100])
+    fields = ["waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate", "gripper"]
+    demo.actions = [{"joint-position": dict(zip(fields, s["joints"]))} for s in situations]
+    demo.annotations = situations
+    demo.metadata = {"cameras": cameras, "maxsteps": len(situations), "stored_as_images": True, "stored_as_video": False}
+    demo.move_to_video(delete_img_files=True)
+    return len(situations), len(cameras) - len(CAMERAS)
 
 
 def pack(out, name):
     from concurrent.futures import ProcessPoolExecutor
     from collect_views import write_pack_yaml
 
-    target = write_pack_yaml(name, "The pair set of the report BP-001: the robot and the red cylinder "
-                                   "placed independently of each other, in the image sets A to F")
+    text = ("The pair set of the report BP-001: the robot and the red cylinder placed independently of each other, "
+            "in the image sets A to F, with the labels of the images")
+    target = write_pack_yaml(name, text)
     demos = sorted(path for path in out.iterdir() if path.is_dir())
     with ProcessPoolExecutor(10) as pool:
-        steps = list(pool.map(pack_demonstration, demos, [target / demo.name for demo in demos]))
-    print(f"{len(demos)} demonstrations, {sum(steps)} situations in {target}")
+        packed = list(pool.map(pack_demonstration, demos, [target / demo.name for demo in demos]))
+    (target / "README.md").write_text(
+        f"# {name}\n\n{text}, made by `collect_pairs.py pack` from the recording and `label_pairs.py`.\n\n"
+        "One step for each image. The action `joint-position` has the true joints at the time of the image "
+        "(gripper: the left finger, m). The annotation `labels` has the labels of viewA, viewB, viewC, viewE and "
+        "viewF (class of the cylinder, mask pixels, whole area, position and fingers in the pixels of the 256x256 "
+        "image); `viewD` the labels of viewD, cut around the middle of the mask in the image of high resolution "
+        "(None when there is no mask there); `viewD_cuts` the cuts of an image without the cylinder at the middle "
+        "of the mask of another image with the same robot (`of`: its step), in the cameras viewD1, viewD2, ... "
+        "A step which has no image of a camera has a black one. `cylinder_recorded` is the recorded true "
+        "position of the cylinder, which does not always belong to the image.\n")
+    print(f"{len(demos)} demonstrations, {sum(n for n, _ in packed)} situations, "
+          f"at most {max(c for _, c in packed)} cuts of D in a demonstration, in {target}")
 
 
 def main():
