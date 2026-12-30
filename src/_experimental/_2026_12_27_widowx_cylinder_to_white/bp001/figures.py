@@ -31,7 +31,6 @@ ENCODERS = {
 SETS = {"A": "wide", "B": "robot range", "C": "white area", "D": "cylinder", "E": "gripper", "F": "wrist camera"}
 CHANGE_STYLES = dict(zip(CHANGES, [("#b8b8b8", ":"), (INK, "-"), (INK, "--"), ("#8a8a8a", "-.")]))
 WIDTH = 7.2
-CELL = 25.4 * 8 / 2  # half of the white area, mm
 
 plt.rcParams.update({
     "font.size": 8, "axes.titlesize": 8, "axes.labelsize": 8, "xtick.labelsize": 7, "ytick.labelsize": 7,
@@ -59,8 +58,10 @@ def load_results(results_path, runs):
     return results
 
 
-def sets_of(results):
-    return [s for s in SETS if any(key[0] == s for key in results)]
+def sets_of(results, fact=None):
+    """The image sets with results; with fact, only those in which it has a probe."""
+    return [s for s in SETS if any(key[0] == s and (fact is None or (r["metrics"].fact == fact).any())
+                                   for key, r in results.items())]
 
 
 def encoders_of(results, image_set, table="metrics"):
@@ -71,7 +72,7 @@ def metric(results, image_set, encoder, fact, name, probe="MLP", control="none",
     """The value of all the testing images."""
     t = results[image_set, encoder][table]
     row = t[(t.fact == fact) & (t.metric == name) & (t.probe == probe) & (t.control == control)]
-    return row.value.iloc[0]
+    return row.value.iloc[0] if len(row) else np.nan
 
 
 def _encoder_axis(ax, encoders):
@@ -102,9 +103,10 @@ def _probe_bars(ax, results, image_set, fact, name, control=True):
     _encoder_axis(ax, encoders)
 
 
-def _rows(results, columns, height, width=WIDTH, label_height=12, **options):
-    """One row of panels for each image set, with its name at the left."""
-    sets = sets_of(results)
+def _rows(results, columns, height, width=WIDTH, label_height=12, fact=None, **options):
+    """One row of panels for each image set, with its name at the left; with fact, only the sets in
+    which it has a probe."""
+    sets = sets_of(results, fact)
     figure, axes = plt.subplots(len(sets), columns, figsize=(width, height * len(sets)), squeeze=False,
                                 layout="constrained", **options)
     for row, image_set in zip(axes, sets):
@@ -114,8 +116,9 @@ def _rows(results, columns, height, width=WIDTH, label_height=12, **options):
 
 
 def by_image_set(results):
-    panels = [("presence", "accuracy", "cylinder there? balanced accuracy"), ("place", "error_mm", "place, median error (mm)"),
-              ("gripper", "error_mm", "gripper, median error (mm)")]
+    panels = [("visible", "accuracy", "cylinder visible? balanced accuracy"),
+              ("position", "error_px", "cylinder position, median error (pixels)"),
+              ("fingers_position", "error_px", "fingers position, median error (pixels)")]
     sets = sets_of(results)
     encoders = [e for e in ENCODERS if any((s, e) in results for s in sets)]
     figure, axes = plt.subplots(1, 3, figsize=(WIDTH, 2.1), layout="constrained")
@@ -124,6 +127,7 @@ def by_image_set(results):
             color, marker = ENCODERS[encoder]
             points = [(x + (k - len(encoders) / 2) * 0.05, metric(results, s, encoder, fact, name))
                       for x, s in enumerate(sets) if (s, encoder) in results]
+            points = [p for p in points if not np.isnan(p[1])]
             ax.plot([p[0] for p in points], [p[1] for p in points], color=color, marker=marker, markersize=5,
                     label=encoder)
         ax.set_xticks(range(len(sets)), sets)
@@ -137,9 +141,9 @@ def by_image_set(results):
 
 
 def presence(results):
-    figure, rows = _rows(results, 1, 1.9, width=3.6)
+    figure, rows = _rows(results, 1, 1.9, width=3.6, fact="visible")
     for image_set, (ax,) in rows:
-        _probe_bars(ax, results, image_set, "presence", "accuracy")
+        _probe_bars(ax, results, image_set, "visible", "accuracy")
         ax.axhline(0.5, color=INK, linewidth=0.8, linestyle="--")
         ax.set_ylim(0, 1.05)
         ax.set_ylabel("balanced accuracy")
@@ -148,19 +152,19 @@ def presence(results):
 
 
 def position_error(results):
-    figure, rows = _rows(results, 1, 1.9, width=3.6)
+    figure, rows = _rows(results, 1, 1.9, width=3.6, fact="position")
     for image_set, (ax,) in rows:
-        _probe_bars(ax, results, image_set, "place", "error_mm")
-        average = metric(results, image_set, encoders_of(results, image_set)[0], "place", "error_mm", "average")
+        _probe_bars(ax, results, image_set, "position", "error_px")
+        average = metric(results, image_set, encoders_of(results, image_set)[0], "position", "error_px", "average")
         ax.axhline(average, color=INK, linewidth=0.8, linestyle="--")
-        ax.set_ylabel("median error (mm)")
+        ax.set_ylabel("median error (pixels)")
     _probe_legend(figure)
     return figure
 
 
-def _place_predictions(results, image_set, encoder, probe):
+def _position_predictions(results, image_set, encoder, probe):
     p = results[image_set, encoder]["predictions"]
-    return p[(p.fact == "place") & (p.probe == probe) & (p.control == "none")]
+    return p[(p.fact == "position") & (p.probe == probe) & (p.control == "none")].copy()
 
 
 def position_scatter(results, image_set):
@@ -169,17 +173,16 @@ def position_scatter(results, image_set):
                                 squeeze=False, layout="constrained", sharex="row", sharey="row")
     for column, encoder in zip(axes.T, encoders):
         color, _ = ENCODERS[encoder]
-        for ax, axis in zip(column, "xy"):
+        for ax, axis in zip(column, ("col", "row")):
             for probe, face, size in (("MLP", "white", 4), ("linear", color, 2)):
-                p = _place_predictions(results, image_set, encoder, probe)
-                ax.plot(1000 * p[f"true_{axis}"], 1000 * p[f"predicted_{axis}"], "o", markersize=size,
+                p = _position_predictions(results, image_set, encoder, probe)
+                ax.plot(p[f"true_{axis}"], p[f"predicted_{axis}"], "o", markersize=size,
                         markerfacecolor=face, markeredgecolor=color, markeredgewidth=0.8, label=f"{probe} probe")
-            low, high = 1000 * p[f"true_{axis}"].min() - 15, 1000 * p[f"true_{axis}"].max() + 15
-            ax.plot([low, high], [low, high], color=INK, linewidth=0.7)
-            ax.set_xlabel(f"true {axis} (mm)")
+            ax.plot([0, 256], [0, 256], color=INK, linewidth=0.7)
+            ax.set_xlabel(f"true {'column' if axis == 'col' else 'row'} (pixels)")
         column[0].set_title(encoder)
-    axes[0, 0].set_ylabel("predicted x (mm)")
-    axes[1, 0].set_ylabel("predicted y (mm)")
+    axes[0, 0].set_ylabel("predicted column (pixels)")
+    axes[1, 0].set_ylabel("predicted row (pixels)")
     figure.legend(handles=[Line2D([], [], marker="o", linestyle="none", color=SECONDARY, markersize=4, label="linear probe"),
                            Line2D([], [], marker="o", linestyle="none", color=SECONDARY, markerfacecolor="white",
                                   markersize=4, label="MLP probe")],
@@ -187,35 +190,37 @@ def position_scatter(results, image_set):
     return figure
 
 
-def position_map(results, image_set):
+def position_map(results, image_set, background=None):
+    """The error of each testing image at the true position of the cylinder in the image; background: an
+    image of the set, drawn pale."""
     encoders = encoders_of(results, image_set)
-    figure, axes = plt.subplots(2, len(encoders), figsize=(min(WIDTH, 1.6 * len(encoders) + 1), 5.0),
+    figure, axes = plt.subplots(2, len(encoders), figsize=(min(WIDTH, 1.6 * len(encoders) + 1), 3.6),
                                 squeeze=False, layout="constrained", sharex=True, sharey=True)
     colormap = matplotlib.colors.LinearSegmentedColormap.from_list("error", ["#cce3fd", "#6aabf1", "#1b64be", "#0e2a55"])
-    errors = {(probe, e): _place_predictions(results, image_set, e, probe) for probe in ("linear", "MLP") for e in encoders}
+    errors = {(probe, e): _position_predictions(results, image_set, e, probe) for probe in ("linear", "MLP") for e in encoders}
     for p in errors.values():
-        p.insert(0, "error", 1000 * np.hypot(p.predicted_x - p.true_x, p.predicted_y - p.true_y))
+        p.insert(0, "error", np.hypot(p.predicted_col - p.true_col, p.predicted_row - p.true_row))
     top = np.percentile(np.concatenate([p.error for p in errors.values()]), 95)
     for row, probe in zip(axes, ("linear", "MLP")):
         for ax, encoder in zip(row, encoders):
             p = errors[probe, encoder]
-            ax.add_patch(plt.Rectangle((300 - CELL, 130 - CELL), 2 * CELL, 2 * CELL, facecolor="#f4f4f4",
-                                       edgecolor=SECONDARY, linewidth=0.6))
-            points = ax.scatter(1000 * p.true_x, 1000 * p.true_y, c=p.error, cmap=colormap, vmin=0, vmax=top, s=16,
+            if background is not None:
+                ax.imshow(background, alpha=0.35, extent=(0, 256, 256, 0))
+            points = ax.scatter(p.true_col, p.true_row, c=p.error, cmap=colormap, vmin=0, vmax=top, s=16,
                                 edgecolors=SECONDARY, linewidths=0.4)
-            ax.set_aspect("equal")
+            ax.set(xlim=(0, 256), ylim=(256, 0), aspect="equal")
             ax.grid(False)
             ax.set_title(encoder if probe == "linear" else "")
-        row[0].set_ylabel(f"{probe} probe\ny (mm)")
+        row[0].set_ylabel(f"{probe} probe\nrow (pixels)")
     for ax in axes[1]:
-        ax.set_xlabel("x (mm)")
-    figure.colorbar(points, ax=axes, label="error (mm)", shrink=0.5, extend="max")
+        ax.set_xlabel("column (pixels)")
+    figure.colorbar(points, ax=axes, label="error (pixels)", shrink=0.5, extend="max")
     return figure
 
 
 def robot_pose(results):
-    figure, rows = _rows(results, 3, 1.9, gridspec_kw={"width_ratios": [3.2, 1, 1.4]})
-    for image_set, (left, middle, right) in rows:
+    figure, rows = _rows(results, 2, 1.9, gridspec_kw={"width_ratios": [3.2, 1]})
+    for image_set, (left, middle) in rows:
         encoders = encoders_of(results, image_set)
         for ax, names in ((left, [f"error_rad_{j}" for j in JOINTS[:-1]]), (middle, ["error_mm_gripper_opening"])):
             for x, name in enumerate(names):
@@ -231,11 +236,30 @@ def robot_pose(results):
         left.set_ylabel("mean error (rad)")
         middle.set_xticks([0], ["gripper\nopening"])
         middle.set_ylabel("mean error (mm)")
-        _probe_bars(right, results, image_set, "gripper", "error_mm", control=False)
-        right.axhline(metric(results, image_set, encoders[0], "gripper", "error_mm", "average"),
-                      color=INK, linewidth=0.8, linestyle="--")
-        right.set_ylabel("gripper position,\nmedian error (mm)")
     _encoder_legend(figure, [e for e in ENCODERS if any((s, e) in results for s in sets_of(results))])
+    return figure
+
+
+def fingers(results):
+    """Left: are the fingers in the image, where they are not always (D). Right: their position, where it changes (A to D)."""
+    sets = sets_of(results, "fingers_visible") + sets_of(results, "fingers_position")
+    sets = [s for s in SETS if s in sets]
+    figure, axes = plt.subplots(len(sets), 2, figsize=(WIDTH, 1.9 * len(sets)), squeeze=False, layout="constrained")
+    for (left, right), image_set in zip(axes, sets):
+        left.annotate(f"{image_set}: {SETS[image_set]}", (0, 1), xytext=(0, 12), textcoords="offset points",
+                      xycoords="axes fraction", fontweight="bold")
+        for ax, fact, name, label in ((left, "fingers_visible", "accuracy", "fingers in the image?\nbalanced accuracy"),
+                                      (right, "fingers_position", "error_px", "fingers position,\nmedian error (pixels)")):
+            if image_set not in sets_of(results, fact):
+                ax.set_axis_off()
+                ax.text(0.5, 0.5, "–", ha="center", va="center", transform=ax.transAxes)
+                continue
+            _probe_bars(ax, results, image_set, fact, name)
+            line = 0.5 if fact == "fingers_visible" else metric(results, image_set, encoders_of(results, image_set)[0],
+                                                                fact, name, "average")
+            ax.axhline(line, color=INK, linewidth=0.8, linestyle="--")
+            ax.set_ylabel(label)
+    _probe_legend(figure)
     return figure
 
 

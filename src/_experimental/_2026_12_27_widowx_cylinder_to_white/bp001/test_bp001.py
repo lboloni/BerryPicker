@@ -5,6 +5,7 @@
 
 import pathlib
 import shutil
+import subprocess
 import sys
 
 import numpy as np
@@ -37,7 +38,7 @@ def measured(table):
     """latent -> function(fact, metric, probe, control) -> value"""
     result = {}
     for name, z in invented_latents(table).items():
-        t = probes.metric_table(probes.run_probes(z, table, [64, 64], 100, 1), table)
+        t = probes.metric_table(probes.run_probes(z, table, [64, 64], 100, 1, "A"), table)
         t = t.set_index(["fact", "metric", "probe", "control"])
         result[name] = lambda fact, metric, probe, control="none", t=t: t.loc[(fact, metric, probe, control), "value"]
     return result
@@ -47,14 +48,14 @@ def measured(table):
 @pytest.mark.parametrize("name", ["both", "mixed"])
 def test_latent_with_everything(measured, name, probe):
     m = measured[name]
-    assert m("presence", "accuracy", probe) > 0.99
-    assert m("place", "error_mm", probe) < 8
+    assert m("visible", "accuracy", probe) > 0.99
+    assert m("position", "error_px", probe) < 6
     assert m("joints", "error_rad_elbow", probe) < 0.25
 
 
 def test_mixing_changes_only_the_number_of_changed_values(table, measured):
-    assert measured["both"]("place", "error_mm", "linear") == pytest.approx(
-        measured["mixed"]("place", "error_mm", "linear"), abs=0.5)
+    assert measured["both"]("position", "error_px", "linear") == pytest.approx(
+        measured["mixed"]("position", "error_px", "linear"), abs=0.5)
     z = invented_latents(table)
     middle = np.searchsorted(changes.THRESHOLDS, 0.1)
     row = pairs.CHANGES.index("cylinder removed")
@@ -66,24 +67,34 @@ def test_mixing_changes_only_the_number_of_changed_values(table, measured):
 @pytest.mark.parametrize("name", ["joints", "random"])
 def test_latent_without_the_cylinder(measured, name, probe):
     m = measured[name]
-    assert abs(m("presence", "accuracy", probe) - 0.5) < 0.12
-    assert m("place", "error_mm", probe) > 0.8 * m("place", "error_mm", "average")
+    assert abs(m("visible", "accuracy", probe) - 0.5) < 0.12
+    assert m("position", "error_px", probe) > 0.8 * m("position", "error_px", "average")
 
 
 def test_joints_and_random(measured):
     assert measured["joints"]("joints", "error_rad_elbow", "linear") < 0.01
+    assert measured["joints"]("fingers_position", "error_px", "linear") < 1
     assert measured["random"]("joints", "error_rad_elbow", "linear") > 0.6
 
 
 def test_shuffled_control(measured):
-    assert abs(measured["both"]("presence", "accuracy", "linear", "shuffled") - 0.5) < 0.12
-    assert measured["both"]("place", "error_mm", "linear", "shuffled") > 50
+    # the latent has one value which separates the classes, so the shuffled probe swings with the seed: 0.35 to 0.62
+    assert abs(measured["both"]("visible", "accuracy", "linear", "shuffled") - 0.5) < 0.2
+    assert measured["both"]("position", "error_px", "linear", "shuffled") > 30
 
 
 def test_product_is_found_only_by_the_mlp(measured):
     m = measured["product"]
-    assert m("place", "error_mm", "linear") > 0.8 * m("place", "error_mm", "average")
-    assert m("place", "error_mm", "MLP") < 0.5 * m("place", "error_mm", "linear")
+    assert m("position", "error_px", "linear") > 0.8 * m("position", "error_px", "average")
+    assert m("position", "error_px", "MLP") < 0.5 * m("position", "error_px", "linear")
+
+
+def test_no_probe_where_the_label_does_not_change(table):
+    z = invented_latents(table)["both"]
+    facts = {s: set(probes.run_probes(z, table, [8, 8], 2, 1, s).fact) for s in "DEF"}
+    assert facts["D"] == {"visible", "fingers_visible", "fingers_position", "joints"}
+    assert facts["E"] == {"visible", "position", "joints"}
+    assert facts["F"] == {"visible", "position", "joints"}
 
 
 def test_size_of_the_change(table):
@@ -94,17 +105,32 @@ def test_size_of_the_change(table):
 
 def test_images_of_a_pair(table):
     t = table.reset_index(drop=True)
-    joints = [f"joint_{n}" for n in pairs.JOINTS]
-    for change, rows in pairs.change_pairs(t).items():
+    joints = t[[f"joint_{n}" for n in pairs.JOINTS]].to_numpy()
+    found = pairs.change_pairs(t)
+    assert all(len(rows) for rows in found.values())
+    for change, rows in found.items():
         a, b = t.loc[rows[:, 0]].reset_index(), t.loc[rows[:, 1]].reset_index()
-        same_joints = np.isclose(a[joints], b[joints]).all(1)
-        same_place = np.isclose(a[["x", "y"]], b[["x", "y"]]).all(1)
-        assert same_joints.all() == (change != "robot moved")
-        if change == "robot moved":
-            assert same_place.all() and not same_joints.any()
+        assert not (a["class"] == "partly visible").any() and not (b["class"] == "partly visible").any()
+        same = np.array([pairs.same_robot(joints[i], joints[j]) for i, j in rows])
+        near = np.hypot(a.high_col - b.high_col, a.high_row - b.high_row) <= pairs.POSITION_TOLERANCE
+        assert same.all() == (change != "robot moved") and (change != "robot moved" or not same.any())
+        if change in ("nothing", "robot moved"):
+            assert ((a.visible & b.visible & near) | (~a.visible & ~b.visible)).all()
         if change == "cylinder moved":
-            assert not same_place.any()
-        assert (a.present != b.present).all() == (change == "cylinder removed")
+            assert (a.visible & b.visible & ~near).all()
+        if change == "cylinder removed":
+            assert (~a.visible & b.visible).all()
+
+
+def test_a_cut_of_D_pairs_only_at_its_own_place(table):
+    t = table.reset_index(drop=True).copy()
+    first = t[(t.pair == t.pair.iloc[0]) & (t.pose == 0)]
+    empty, cylinder = first.index[0], first.index[2]
+    t.loc[first.index, ["crop_col", "crop_row"]] = t.loc[first.index, ["high_col", "high_row"]].to_numpy() / pairs.SCALE
+    t.loc[empty, ["of", "crop_col", "crop_row"]] = [cylinder, *(t.loc[cylinder, ["high_col", "high_row"]] / pairs.SCALE)]
+    removed = pairs.change_pairs(t)["cylinder removed"]
+    assert [empty, cylinder] in removed.tolist()
+    assert not any(a == empty and b != cylinder for a, b in removed.tolist())
 
 
 def test_error_of_the_decoded_image():
@@ -126,10 +152,87 @@ def test_moving_crops_are_centered():
 
 
 def test_all_places_are_inside_C():
+    from collect_pairs import REGIONS
     from make_views import CROP_C, project
-    corners = np.array([[x, y, 0.0127] for (x0, x1), (y0, y1) in probes.REGIONS for x in (x0, x1) for y in (y0, y1)])
+    corners = np.array([[x, y, 0.0127] for r in REGIONS for x in r["x"] for y in r["y"]])
     center, side = CROP_C
     assert np.abs(project(corners) - center).max() < side / 2 - 5
+
+
+def _drawn(points):
+    """A filled mask of 2048x2048 of the convex hull of pixels of A (512)."""
+    import cv2
+    from scipy.spatial import ConvexHull
+    hull = points[ConvexHull(points).vertices] * 4
+    mask = np.zeros((2048, 2048), np.uint8)
+    cv2.fillPoly(mask, [np.round(hull).astype(np.int32)], 255)
+    return mask
+
+
+def _cylinder(center):
+    angles = np.linspace(0, 2 * np.pi, 72, endpoint=False)
+    ring = np.stack([0.014 * np.cos(angles), 0.014 * np.sin(angles), np.zeros(72)], 1)
+    return np.concatenate([center + ring + [0, 0, 0.0127], center + ring - [0, 0, 0.0127]])
+
+
+@pytest.fixture
+def situation():
+    from scipy.spatial.transform import Rotation
+    # the gripper above the table, looking down and forward
+    return {"gripper": [0.15, 0.0, 0.25], "gripper_orientation": Rotation.from_euler("xyz", [0, 0.9, 0]).as_quat().tolist(),
+            "joints": [0] * 7, "cylinder": [0.0, 0.0, 0.0127]}
+
+
+def test_three_classes(situation):
+    import label_pairs
+    a = label_pairs.camera_a()
+    center = np.array([0.30, 0.10, 0.0127])
+    whole = _drawn(a.project(_cylinder(center)))
+    rows, cols = np.nonzero(whole)
+    half, third = whole.copy(), whole.copy()
+    half[:, int(np.median(cols)):] = 0
+    third[:, int(np.quantile(cols, 1 / 3)):] = 0
+    wrist = label_pairs.wrist_camera(situation["gripper"], situation["gripper_orientation"])
+    wrist_mask = np.zeros((512, 512), np.uint8)
+    import cv2
+    from scipy.spatial import ConvexHull
+    points = wrist.project(_cylinder(np.array([0.33, 0.0, 0.0127])))
+    cv2.fillPoly(wrist_mask, [np.round(points[ConvexHull(points).vertices]).astype(np.int32)], 255)
+    for mask, expected, ratio in ((whole, "visible", 1), (half, None, 0.5), (third, "partly visible", 1 / 3),
+                                  (np.zeros_like(whole), "not visible", None)):
+        sets, d, _ = label_pairs.set_labels(mask, wrist_mask, situation, a, [(a.project(center)[0], None)])
+        for label in [sets[letter] for letter in "ABC"] + d:
+            if expected:
+                assert label["class"] == expected
+            if ratio:
+                assert label["pixels"] / label["whole"] == pytest.approx(ratio, abs=0.12)
+    assert sets["F"]["class"] == "visible" and sets["F"]["pixels"] / sets["F"]["whole"] == pytest.approx(1, abs=0.12)
+
+
+def test_labels_follow_the_mask_not_the_recorded_position(situation):
+    import label_pairs
+    a = label_pairs.camera_a()
+    mask = _drawn(a.project(_cylinder(np.array([0.30, 0.10, 0.0127]))))
+    elsewhere = {**situation, "cylinder": [0.25, -0.1, 0.0127]}
+    sets, _, _ = label_pairs.set_labels(mask, np.zeros((512, 512), np.uint8), elsewhere, a, [])
+    rows, cols = np.nonzero(mask)
+    # pixel k of the 256x256 image covers the pixels 8k to 8k + 7 of the image of high resolution
+    assert np.allclose(sets["A"]["position"], [(cols.mean() + 0.5) / 8 - 0.5, (rows.mean() + 0.5) / 8 - 0.5], atol=0.3)
+
+
+def test_wrist_camera_axis(situation):
+    import label_pairs
+    camera = label_pairs.wrist_camera(situation["gripper"], situation["gripper_orientation"])
+    point = camera.position + camera.rotation.apply([0.3, 0, 0])
+    assert np.allclose(camera.project(point)[0], [256, 256])
+
+
+def test_every_graph_as_pdf_and_png(tmp_path):
+    subprocess.run([sys.executable, str(HERE / "invented_graphs.py"), str(tmp_path)], check=True, capture_output=True)
+    names = {p.stem for p in tmp_path.glob("*.pdf")}
+    assert names == {p.stem for p in tmp_path.glob("*.png")}
+    assert {"presence", "position_error", "position_scatter", "position_map", "robot_pose", "fingers",
+            "change_size", "changed_values", "by_image_set"} <= names
 
 
 def test_report(tmp_path):

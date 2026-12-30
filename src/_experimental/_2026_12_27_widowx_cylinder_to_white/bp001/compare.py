@@ -4,18 +4,20 @@ which are finished, and results.yaml, from which they are put into the report.""
 import datetime
 import pathlib
 
-import cv2
 import numpy as np
 import torch
 import yaml
 
+from encoders import load_images
 from exp_run_config import Config
 import figures
-from pairs import example_rows
+from pairs import POSITION_TOLERANCE, example_rows
 
-FACTS = [("presence", "accuracy", "cylinder there? balanced accuracy", 2),
-         ("place", "error_mm", "place, median error (mm)", 1),
-         ("gripper", "error_mm", "gripper, median error (mm)", 1)]
+FACTS = [("visible", "accuracy", "cylinder visible? balanced accuracy", 2),
+         ("position", "error_px", "cylinder position, median error (pixels)", 1),
+         ("fingers_visible", "accuracy", "fingers in the image? balanced accuracy", 2),
+         ("fingers_position", "error_px", "fingers position, median error (pixels)", 1)]
+CLASSES = ["visible", "partly visible", "not visible"]
 JOINT_FACTS = [("joints", f"error_rad_{j}", f"{j} (rad)", 3) for j in figures.JOINTS[:-1]] + [
     ("joints", "error_mm_gripper_opening", "gripper opening (mm)", 2)]
 CHANGE_COLUMNS = [(change, "size", f"{change}, size", 2) for change in figures.CHANGES] + [
@@ -64,26 +66,38 @@ def decode_table(results, image_set):
 
 def main_table(results):
     return "\n\n".join(
-        f"**Image set {s}: {figures.SETS[s]}**\n\nProbes for the cylinder and for the position of the gripper:\n\n"
+        f"**Image set {s}: {figures.SETS[s]}**\n\nProbes for the cylinder and for the fingers:\n\n"
         f"{probe_table(results, s, FACTS)}\n\nProbes for the joints, mean error:\n\n{probe_table(results, s, JOINT_FACTS)}\n\n"
         f"Median change of the latent:\n\n{change_table(results, s)}\n\n"
         f"Decoded images, medians:\n\n{decode_table(results, s)}" for s in figures.sets_of(results))
 
 
-def _image(path):
-    return cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
+def _images(rows):
+    """[H, W, 3] RGB of the rows of a pair set."""
+    return [image.permute(1, 2, 0).numpy() for image in load_images(rows)]
+
+
+def label_counts(tables):
+    """The number of images in each class of the cylinder, for each image set."""
+    lines = [[s] + [str((t["class"] == c).sum()) for c in CLASSES] + [str(len(t))] for s, t in tables.items()]
+    return _markdown(["Image set", *CLASSES, "images"], lines)
 
 
 def example_pairs(tables):
-    """The two poses of one testing pair, without the cylinder and with it at 5 places."""
+    """The two poses of the first testing pair: the cylinder not visible, and visible at five different
+    positions, the first five in the order of the recording."""
     rows, labels = [], []
     for image_set, table in tables.items():
         testing = table[table.group == "testing"]
         for number, (_, t) in enumerate(testing[testing.pair == testing.pair.iloc[0]].groupby("pose"), 1):
-            present = t[t.present].sort_values("place")
-            rows.append([_image(path) for path in [t[~t.present].path.iloc[0], *present.path.iloc[[0, 1, 2, 4, 5]]]])
+            chosen = [t[~t.visible & (t["class"] == "not visible")].index[0]]
+            for k, row in t[t.visible].sort_values("step").iterrows():
+                if all(np.hypot(row.high_col - t.high_col[j], row.high_row - t.high_row[j]) > POSITION_TOLERANCE
+                       for j in chosen[1:]) and len(chosen) < 6:
+                    chosen.append(k)
+            rows.append(_images(table.loc[chosen]))
             labels.append(f"{image_set}, pose {number}")
-    return figures.image_grid(rows, labels, ["without", "place 1", "place 2", "place 3", "place 5", "place 6"], size=1.0)
+    return figures.image_grid(rows, labels, ["not visible"] + [f"position {k}" for k in range(1, 6)], size=1.0)
 
 
 def decoded_images(results, table, image_set, seed):
@@ -91,7 +105,7 @@ def decoded_images(results, table, image_set, seed):
     chosen = example_rows(table, seed)
     testing = np.flatnonzero(table.group == "testing")
     encoders = figures.encoders_of(results, image_set, "decoded")
-    rows = [[_image(table.path.iloc[k]) for k in chosen]]
+    rows = [_images(table.iloc[chosen])]
     rows += [[results[image_set, e]["decoded"][np.searchsorted(testing, k)].transpose(1, 2, 0) for k in chosen] for e in encoders]
     return figures.image_grid(rows, ["original", *encoders], size=0.8)
 
@@ -123,18 +137,33 @@ def compare(exp):
     table = main_table(results)
     (out / "main_table.md").write_text(table)
     entries["main_table"] = {"table": table, "source": source, "caption": (
-        "All metrics. –: no value. Of `joints` there are no decoded images.")}
-    add("example_pairs", "Example images of the pair set, from one testing demonstration. In a row the robot is the "
-        "same, in a column the place of the cylinder. For D the image without the cylinder is cut at place 1.",
-        ("example_pairs", example_pairs(tables)))
-    add("by_image_set", "The metrics of the MLP probe against the image set.", ("by_image_set", figures.by_image_set(results)))
-    add("presence", "Balanced accuracy of the probes for the presence of the cylinder.", ("presence", figures.presence(results)))
-    add("position_error", "Median position error of the probes for the place of the cylinder.", ("position_error", figures.position_error(results)))
-    add("position_scatter", f"True against predicted place of the cylinder, image sets {', '.join(sets)}.",
-        *((f"position_scatter_{s}", figures.position_scatter(results, s)) for s in sets))
-    add("position_map", f"Position error over the table, image sets {', '.join(sets)}. The square is the white area.",
-        *((f"position_map_{s}", figures.position_map(results, s)) for s in sets))
-    add("robot_pose", "Errors of the probes for the joints and for the position of the gripper.", ("robot_pose", figures.robot_pose(results)))
+        "All metrics. –: no value: no probe where the label does not change within the set (the fingers in A, B, C "
+        "and E, their position in E, the position of the cylinder in D), no fingers in F, no decoded images of `joints`.")}
+    counts = label_counts(tables)
+    entries["label_counts"] = {"table": counts, "source": source, "caption": (
+        "The number of images in each class of the cylinder, for each image set, all demonstrations. D has one image "
+        "for each cut of an image without the cylinder.")}
+    add("example_pairs", "Example images of the pair set, from the first testing pair of poses: in a row the same pose, "
+        "the cylinder not visible and visible at five different positions in the image, the first five in the order of "
+        "the recording. In D the image without the cylinder is its first cut.", ("example_pairs", example_pairs(tables)))
+    add("by_image_set", "The metrics of the MLP probe against the image set; a set without the probe has no point.",
+        ("by_image_set", figures.by_image_set(results)))
+    add("presence", "Balanced accuracy of the probes for \"cylinder visible\", without the partly visible images.",
+        ("presence", figures.presence(results)))
+    with_position = figures.sets_of(results, "position")
+    add("position_error", "Median error of the probes for the position of the cylinder in the image, pixels of 256x256, "
+        "visible images; not in D, which is cut around the cylinder.", ("position_error", figures.position_error(results)))
+    add("position_scatter", f"True against predicted position of the cylinder in the image, image sets {', '.join(with_position)}.",
+        *((f"position_scatter_{s}", figures.position_scatter(results, s)) for s in with_position))
+    backgrounds = {s: _images(tables[s][(tables[s].group == "testing") & (tables[s]["class"] == "not visible")].iloc[:1])[0]
+                   for s in with_position}
+    add("position_map", f"Error of the probes for the position of the cylinder at its true position in the image, image "
+        f"sets {', '.join(with_position)}; behind it, pale, an image of the set without the cylinder.",
+        *((f"position_map_{s}", figures.position_map(results, s, backgrounds[s])) for s in with_position))
+    add("robot_pose", "Mean errors of the probes for the joints; in D only images in which the fingers are in the image.",
+        ("robot_pose", figures.robot_pose(results)))
+    add("fingers", "Probes for the fingers: in the image or not (D), and their position in the image, pixels of 256x256 "
+        "(A to D). –: no probe, the label does not change within the set.", ("fingers", figures.fingers(results)))
     add("change_size", "Size of the change of the latent for each change of the image. Box: the middle half of the "
         "pairs of images, line: median, whiskers: 5 % and 95 %. Changes below 0.0001 are drawn at 0.0001.",
         ("change_size", figures.change_size(results)))
@@ -145,9 +174,15 @@ def compare(exp):
     if maps:
         add("occlusion", f"Occlusion maps, image sets {', '.join(sets)}: testing images drawn at random, and the size of "
             "the change of the latent when a gray square of 32x32 pixels covers the place.",
-            *((f"occlusion_{e}_{s}", figures.occlusion([_image(tables[s].path.iloc[k]) for k in r["occlusion_rows"]], r["occlusion"]))
+            *((f"occlusion_{e}_{s}", figures.occlusion(_images(tables[s].iloc[r["occlusion_rows"]]), r["occlusion"]))
               for s, e, r in maps))
     state = f"done, {today}" if exp["last"] else f"running, finished: {', '.join(sets)}"
-    result = {"results": entries, "state": {exp["flow_part"]: state}}
+    situations = sum(1 for _ in tables[sets[0]].groupby(["demo", "step"])) if sets[0] != "D" else None
+    labels = ("Labels of the pair set for the smoke test" if exp["flow_part"] == "Smoke test"
+              else "Labels of the pair set, 2000 situations")
+    pair_set = "Pair set for the smoke test" if exp["flow_part"] == "Smoke test" else "Pair set, 2000 situations"
+    result = {"results": entries, "state": {
+        exp["flow_part"]: state, labels: f"done, {today}", pair_set: f"done, {today}"
+        + ("" if situations is None else f": {situations} situations")}}
     (out / "results.yaml").write_text(yaml.dump(result, sort_keys=False, allow_unicode=True, width=1000))
     return result

@@ -27,12 +27,10 @@ def run_changes(z, table):
         pairs = pairs[np.isin(pairs[:, 0], testing)]
         difference = z[pairs[:, 1]] - z[pairs[:, 0]]
         a, b = table.loc[pairs[:, 0]].reset_index(), table.loc[pairs[:, 1]].reset_index()
-        cylinder = np.hypot(a.x - b.x, a.y - b.y)
-        gripper = np.linalg.norm(a[["gripper_x", "gripper_y", "gripper_z"]].to_numpy()
-                                 - b[["gripper_x", "gripper_y", "gripper_z"]].to_numpy(), axis=1)
         lines.append(pd.DataFrame({
             "change": change, "demo": a.demo, "size": np.linalg.norm(difference, axis=1),
-            "cylinder_moved_mm": 1000 * cylinder, "gripper_moved_mm": 1000 * gripper}))
+            "cylinder_moved_px": np.hypot(a.col - b.col, a.row - b.row),
+            "fingers_moved_px": np.hypot(a.fingers_col - b.fingers_col, a.fingers_row - b.fingers_row)}))
         curves.append([(np.abs(difference) > threshold).sum(1).mean() for threshold in THRESHOLDS])
     lines = pd.concat(lines, ignore_index=True)
     lines["relative_size"] = lines["size"] / lines[lines.change == "robot moved"]["size"].median()

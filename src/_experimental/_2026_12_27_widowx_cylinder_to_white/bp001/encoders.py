@@ -41,16 +41,25 @@ def encode_images(encode, images, batch_size=64):
                       for batch in images.split(batch_size)])
 
 
-def load_images(paths):
-    """[n, 3, 256, 256], uint8, RGB."""
-    from concurrent.futures import ThreadPoolExecutor
+def load_images(table):
+    """The images of rows of a pair set (columns video and step): [n, 3, 256, 256], uint8, RGB. Each video
+    is read once, from the start."""
     import cv2
     import numpy as np
 
-    def load(path):
-        image = cv2.cvtColor(cv2.imread(str(path)), cv2.COLOR_BGR2RGB)
-        assert image.shape == (256, 256, 3)
-        return torch.from_numpy(np.ascontiguousarray(image.transpose(2, 0, 1)))
-
-    with ThreadPoolExecutor(8) as pool:
-        return torch.stack(list(pool.map(load, paths)))
+    images = [None] * len(table)
+    for video, rows in table.reset_index(drop=True).groupby("video", sort=False):
+        wanted = dict(zip(rows.index, rows.step))
+        capture, frames, step = cv2.VideoCapture(video), {}, 0
+        while len(frames) < len(set(wanted.values())):
+            ok, frame = capture.read()
+            assert ok, f"{video} has no frame {step}"
+            if step in wanted.values():
+                frames[step] = frame
+            step += 1
+        capture.release()
+        for k, s in wanted.items():
+            image = cv2.cvtColor(frames[s], cv2.COLOR_BGR2RGB)
+            assert image.shape == (256, 256, 3)
+            images[k] = torch.from_numpy(np.ascontiguousarray(image.transpose(2, 0, 1)))
+    return torch.stack(images)

@@ -16,8 +16,9 @@ from visual_proprioception.visproprio_models import VisProprio_SimpleMLPRegressi
 STRENGTHS = [10.0 ** k for k in range(-4, 5)]
 PROBES = ["linear", "MLP"]
 CONTROLS = ["none", "shuffled"]
-# where the center of the cylinder can be, x and y: the start region and the white area (collect_pairs.py)
-REGIONS = [((0.24, 0.36), (-0.15, -0.03)), ((0.2124, 0.3876), (0.0424, 0.2176))]
+# no probe where a label does not change within a set (Lotzi, 2026-12-30): "–" in the tables
+NO_PROBE = {("fingers_visible", "A"), ("fingers_visible", "B"), ("fingers_visible", "C"), ("fingers_visible", "E"),
+            ("fingers_position", "E"), ("position", "D")}
 
 
 def _mlp(inputs, outputs, hidden):
@@ -118,85 +119,89 @@ class Probes:
         with torch.no_grad():
             return predict(self.z[testing]).cpu().numpy() * std + mean, testing
 
-    def classification(self, answers, probe, control):
-        """Yes or no for every testing image, and the row numbers. Both answers have the same weight."""
+    def classification(self, rows, answers, probe, control):
+        """Yes or no for the testing part of the rows, and their row numbers. Both answers have the same weight."""
         torch.manual_seed(self.seed)
-        split = self._split(np.arange(len(answers)), answers.astype(np.int64), control)
+        split = self._split(rows, answers.astype(np.int64), control)
         counts = torch.bincount(split[1], minlength=2).float()
         weights = counts.sum() / (2 * counts)
         if probe == "linear":
             model = _fit_logistic(*split, 2, weights)
         else:
             model = _fit_mlp(*split, 2, lambda p, y: F.cross_entropy(p, y, weights), self.hidden, self.epochs)
-        testing = np.flatnonzero(self.table.group == "testing")
+        testing = rows[self.table.group.to_numpy()[rows] == "testing"]
         with torch.no_grad():
             return model(self.z[testing]).argmax(1).cpu().numpy(), testing
 
 
-def run_probes(z, table, hidden, epochs, seed):
+def run_probes(z, table, hidden, epochs, seed, image_set):
     """For every testing image the results of all the probes, as one long table:
-    row, fact, probe, control, and the columns of the fact."""
+    row, fact, probe, control, and the columns of the fact. The facts of plan §6: is the cylinder
+    visible, its position in the image, are the fingers in the image, their position, the joints."""
     import pandas as pd
 
     probes = Probes(z, table, hidden, epochs, seed)
     table = probes.table
-    everything = np.arange(len(table))
-    present = np.flatnonzero(table.present)
-    places = table.loc[present, ["x", "y"]].to_numpy()
-    joints = table[[f"joint_{name}" for name in JOINTS]].to_numpy()
-    grippers = table[["gripper_x", "gripper_y", "gripper_z"]].to_numpy()
+    group = table.group.to_numpy()
+    shown = np.flatnonzero(table["class"] != "partly visible")
+    visible = np.flatnonzero(table.visible)
+    fingers = np.flatnonzero(table.fingers_visible)
+    # in D the joints only where the fingers are in the image
+    robot = fingers if image_set == "D" else np.arange(len(table))
     results = []
 
     def add(fact, probe, control, testing, **columns):
         results.append(pd.DataFrame({"row": testing, "fact": fact, "probe": probe, "control": control, **columns}))
 
-    training = table.group.to_numpy() == "training"
-    for fact, rows, targets, names in (
-            ("place", present, places, ["x", "y"]),
-            ("joints", everything, joints, JOINTS),
-            ("gripper", everything, grippers, ["x", "y", "z"])):
+    regressions = [("position", visible, ["col", "row"]), ("joints", robot, [f"joint_{n}" for n in JOINTS])]
+    classifications = [("visible", shown, "visible")]
+    if image_set != "F":  # the wrist camera holds the fingers at the same place
+        regressions.insert(1, ("fingers_position", fingers, ["fingers_col", "fingers_row"]))
+        classifications.append(("fingers_visible", np.arange(len(table)), "fingers_visible"))
+    for fact, rows, columns in regressions:
+        if (fact, image_set) in NO_PROBE:
+            continue
+        targets = table.loc[rows, columns].to_numpy(float)
+        names = [c.split("_")[-1] if fact != "joints" else c[len("joint_"):] for c in columns]
+        testing = rows[group[rows] == "testing"]
         # always the average of the training part, without the latent
-        testing = rows[table.group.to_numpy()[rows] == "testing"]
-        average = targets[training[rows]].mean(0)
+        average = targets[group[rows] == "training"].mean(0)
         add(fact, "average", "none", testing, **{f"predicted_{n}": average[k] for k, n in enumerate(names)})
         for probe in PROBES:
             for control in CONTROLS:
                 predicted, testing = probes.regression(rows, targets, probe, control)
-                add(fact, probe, control, testing,
-                    **{f"predicted_{n}": predicted[:, k] for k, n in enumerate(names)})
-    answers = table.present.to_numpy().astype(int)
-    for probe in PROBES:
-        for control in CONTROLS:
-            predicted, testing = probes.classification(answers, probe, control)
-            add("presence", probe, control, testing, correct=predicted == answers[testing])
+                add(fact, probe, control, testing, **{f"predicted_{n}": predicted[:, k] for k, n in enumerate(names)})
+    for fact, rows, column in classifications:
+        if (fact, image_set) in NO_PROBE:
+            continue
+        answers = table[column].to_numpy().astype(int)
+        for probe in PROBES:
+            for control in CONTROLS:
+                predicted, testing = probes.classification(rows, answers[rows], probe, control)
+                add(fact, probe, control, testing, correct=predicted == answers[testing])
     return pd.concat(results, ignore_index=True)
 
 
 def with_truth(results, table):
-    """The results with the demonstration and the true place of each image."""
+    """The results with the demonstration and the true position of the cylinder in the image."""
     truth = table.reset_index(drop=True).loc[results.row]
-    return results.assign(demo=truth.demo.to_numpy(), true_x=truth.x.to_numpy(), true_y=truth.y.to_numpy())
+    return results.assign(demo=truth.demo.to_numpy(), true_col=truth.col.to_numpy(), true_row=truth.row.to_numpy())
 
 
-def _balanced_mean(values, present):
-    return (values[present].mean() + values[~present].mean()) / 2
+def _balanced_mean(values, answers):
+    return (values[answers].mean() + values[~answers].mean()) / 2
 
 
 def metrics(results, table):
     """metric -> value, of the results of one fact, probe and control."""
     fact = results.fact.iloc[0]
     truth = table.loc[results.row]
-    if fact == "presence":
-        present = truth.present.to_numpy()
-        return {"accuracy": _balanced_mean(results.correct.to_numpy(float), present)}
-    if fact == "place":
-        difference = results[["predicted_x", "predicted_y"]].to_numpy() - truth[["x", "y"]].to_numpy()
-        return {"error_mm": 1000 * np.median(np.linalg.norm(difference, axis=1))}
-    if fact == "gripper":
-        names = ["x", "y", "z"]
-        difference = (results[[f"predicted_{n}" for n in names]].to_numpy()
-                      - truth[[f"gripper_{n}" for n in names]].to_numpy())
-        return {"error_mm": 1000 * np.median(np.linalg.norm(difference, axis=1))}
+    if fact in ("visible", "fingers_visible"):
+        return {"accuracy": _balanced_mean(results.correct.to_numpy(float), truth[fact].to_numpy(bool))}
+    if fact in ("position", "fingers_position"):
+        prefix = "" if fact == "position" else "fingers_"
+        difference = results[["predicted_col", "predicted_row"]].to_numpy() - truth[[f"{prefix}col", f"{prefix}row"]].to_numpy()
+        return {"error_px": np.median(np.linalg.norm(difference, axis=1))}
     difference = np.abs(results[[f"predicted_{n}" for n in JOINTS]].to_numpy()
                         - truth[[f"joint_{n}" for n in JOINTS]].to_numpy()).mean(0)
     return {**{f"error_rad_{n}": difference[k] for k, n in enumerate(JOINTS[:-1])},
