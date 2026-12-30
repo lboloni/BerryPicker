@@ -1,0 +1,31 @@
+# Demonstrations by a program, not by a human, of putting the red cylinder on the white area, in Gazebo:
+# src/_experimental/_2026_12_27_widowx_cylinder_to_white/views/run_gazebo_views.py; recorded by capture_views.py
+demonstration:
+  exp: demonstration
+  run: widowx_cylinder_on_white_area_gazebo_views
+# one step for each image of the camera, which delivers 10 per second
+tick_on: gazebo_cameras
+# The cylinder is put at a random place before every demonstration
+# (center, meters, frame of the robot base): in the safe area, beside the white area
+random_object:
+  name: red_cylinder
+  x: [0.24, 0.36]
+  y: [-0.15, -0.03]
+  z: 0.0127
+participants:
+  - name: pick_place
+    binding: widowx_automove
+    exp: automove
+    run: widowx_cylinder_on_white_area_00
+    object: cylinder
+    emits: widowx_target
+    target_robot: widowx
+  - name: widowx
+    binding: gazebo_widowx
+    command: widowx_target
+    blocking: false
+  - name: gazebo_cameras
+    binding: gazebo_cameras
+  # the annotation "cylinder": its true pose, and whether the gripper holds it
+  - name: cylinder
+    binding: gazebo_object

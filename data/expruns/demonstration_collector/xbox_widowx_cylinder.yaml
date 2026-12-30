@@ -1,4 +1,4 @@
-# Gamepad demonstrations of putting the black cylinder on the white area, with the real arm.
+# Gamepad demonstrations of putting the red cylinder on the white area, with the real arm.
 # The safe area of the machine must reach down to the table.
 demonstration:
   exp: demonstration

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import collections
 import logging
 import math
 import threading
@@ -53,8 +54,10 @@ class _RosApi:
 class RosImageCameraController:
     """Cache synchronized snapshots from one or more ROS image topics."""
 
-    def __init__(self, exp, ros_api=None, monotonic=time.monotonic):
+    def __init__(self, exp, ros_api=None, monotonic=time.monotonic, every_frame=False):
         self.exp = exp
+        # keep all the frames for next_frames, instead of only the latest one
+        self.every_frame = every_frame
         self._monotonic = monotonic
         self.views = self._read_views(exp)
         self.image_size = self._read_image_size(exp["saved_image_size"])
@@ -90,6 +93,7 @@ class RosImageCameraController:
         self._frames = {}
         self._frame_metadata = {}
         self._sequences = {name: 0 for name in self.views}
+        self._queues = {name: collections.deque() for name in self.views}
         self._snapshot_images = {}
         self._snapshot_metadata = {}
         self._callback_error = None
@@ -174,8 +178,8 @@ class RosImageCameraController:
                     self._api.Image,
                     topic,
                     callback,
-                    # queue depth 1, reliable: best effort loses many of the large images
-                    1,
+                    # queue depth, reliable: best effort loses many of the large images
+                    100 if self.every_frame else 1,
                 )
                 self._subscriptions.append(subscription)
             self._executor = self._api.create_executor(self._context)
@@ -214,13 +218,17 @@ class RosImageCameraController:
                 return
             with self._condition:
                 self._sequences[view_name] += 1
-                self._frames[view_name] = image.copy()
-                self._frame_metadata[view_name] = {
+                metadata = {
                     "topic": topic,
                     "sequence": self._sequences[view_name],
                     "source_timestamp": source_timestamp,
                     "received_at": received_at,
                 }
+                if self.every_frame:
+                    self._queues[view_name].append((image.copy(), metadata))
+                else:
+                    self._frames[view_name] = image.copy()
+                    self._frame_metadata[view_name] = metadata
                 self._condition.notify_all()
 
         return callback
@@ -280,6 +288,21 @@ class RosImageCameraController:
                         f"Timed out waiting for {description} ROS camera frames: {topics}"
                     )
                 self._condition.wait(remaining)
+
+    def next_frames(self):
+        """With every_frame: go to the next frame of every view, in the order of their arrival."""
+        with self._condition:
+            if not self._snapshot_metadata:  # the frames from before the first sample are old
+                for frames in self._queues.values():
+                    frames.clear()
+            if not self._condition.wait_for(
+                    lambda: self._callback_error or all(self._queues.values()),
+                    self.max_frame_age):
+                raise RuntimeError("Timed out waiting for the next ROS camera frames")
+            if self._callback_error is not None:
+                raise self._callback_error
+            for name, frames in self._queues.items():
+                self._frames[name], self._frame_metadata[name] = frames.popleft()
 
     def update(self):
         if not self.started:

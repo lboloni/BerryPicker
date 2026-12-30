@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- Task: pick up the black cylinder and put it on the white area of the table.
+<!-- Task: pick up the red cylinder and put it on the white area of the table.
      The table is the plane of the robot base. For run_gazebo.py, option world. -->
 <sdf version="1.6">
   <world name="default">
@@ -24,7 +24,7 @@
       </link>
     </model>
     <!-- foam: diameter 28 mm, half of the gripper opening, height 1 inch, 5 g -->
-    <model name="black_cylinder">
+    <model name="red_cylinder">
       <pose>0.30 -0.12 0.0127 0 0 0</pose>
       <link name="cylinder">
         <inertial>
@@ -98,7 +98,7 @@
         </collision>
         <visual name="cylinder">
           <geometry><cylinder><radius>0.014</radius><length>0.0254</length></cylinder></geometry>
-          <material><ambient>0.02 0.02 0.02 1</ambient><diffuse>0.03 0.03 0.03 1</diffuse></material>
+          <material><ambient>0.8 0.05 0.05 1</ambient><diffuse>0.8 0.05 0.05 1</diffuse></material>
         </visual>
         <sensor name="contacts" type="contact">
           <always_on>true</always_on>
@@ -114,13 +114,13 @@
             <collision>box_7</collision>
           </contact>
           <plugin name="contacts" filename="libgazebo_ros_bumper.so">
-            <ros><remapping>bumper_states:=/berrypicker/gazebo/black_cylinder/contacts</remapping></ros>
+            <ros><remapping>bumper_states:=/berrypicker/gazebo/red_cylinder/contacts</remapping></ros>
             <frame_name>world</frame_name>
           </plugin>
         </sensor>
       </link>
       <plugin name="true_pose" filename="libgazebo_ros_p3d.so">
-        <ros><remapping>odom:=/berrypicker/gazebo/black_cylinder/pose</remapping></ros>
+        <ros><remapping>odom:=/berrypicker/gazebo/red_cylinder/pose</remapping></ros>
         <body_name>cylinder</body_name>
         <frame_name>world</frame_name>
         <update_rate>50</update_rate>

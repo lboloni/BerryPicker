@@ -1,6 +1,6 @@
-# WidowX 250s in Gazebo: put the black cylinder on the white area
+# WidowX 250s in Gazebo: put the red cylinder on the white area
 
-Pick up a black foam cylinder from the table and put it on a white area. Demonstrations are made by a human with the gamepad, or by a program that cheats: it uses the true pose of the cylinder from the simulator.
+Pick up a red foam cylinder from the table and put it on a white area. Demonstrations are made by a human with the gamepad, or by a program that cheats: it uses the true pose of the cylinder from the simulator.
 
 - **Cylinder**: diameter 28 mm (half of the gripper opening), height 1 inch, 5 g. The foam does not deform.
 - **White area**: 8 x 8 inches, center at x 0.30, y 0.13 (meters, frame of the robot base).
@@ -43,8 +43,32 @@ Start the driver of the arm (`src/demonstration/HOWTO-DEMONSTRATION.md`, "Real-w
 ## What is recorded in Gazebo
 
 - Metadata `object_start`: the start of the cylinder; with the program also `seed`.
-- Annotation `cylinder` of every step: `pose` (the true pose, meters and radians, frame of the robot base), `held` and `age` (s). `held` is true when the two fingers push the cylinder from opposite sides; it may still stand on the table. The first 9 gamepad demonstrations do not have this annotation.
+- Annotation `cylinder` of every step: `pose` (the true pose, meters and radians, frame of the robot base), `held` and `age` (s). `held` is true when the two fingers push the cylinder from opposite sides; it may still stand on the table.
 - Annotation `pick_place`, with the program only: the phase, the attempt and the goal.
+
+## Image sets
+
+The same moments of the task in six framings, one image for each step (`views/`):
+
+- A: the fixed camera, as in the demonstrations
+- B: fixed crop with the movement range of the robot
+- C: fixed crop with the white area and all the positions of the cylinder
+- D: moving crop centered on the cylinder, from its true pose
+- E: moving crop centered on the gripper, from its true pose
+- F: camera on the wrist
+
+B to E are cut from a second camera at the place of A, with 2048x2048 pixels. The images of the sets are 256x256. The crops of B and C are measured on the 20 scripted demonstrations.
+
+```bash
+cd src/_experimental/_2026_12_27_widowx_cylinder_to_white/views
+python run_gazebo_views.py --no-gazebo-gui                           # instead of run_gazebo.py
+python capture_views.py --out <directory> --episodes 5               # does the task and records, about 40 s for each
+python make_views.py --recordings <directory> --sheet <path>         # the sets and the contact sheet; no ROS needed
+```
+
+The directory must be new. The recordings do not go into the demonstrations.
+
+Every image which the simulator renders is saved. If one is missing at the end of an episode, `capture_views.py` stops with an error and the episode has no `poses.json`, so it cannot be used. Test: `python -m pytest test_capture_views.py`, in `views/`.
 
 ## Exp/runs
 
@@ -54,12 +78,12 @@ In `data/expruns`:
 - `demonstration/widowx_cylinder_on_white_area_gazebo_scripted`: the demonstrations of the program
 - `demonstration/widowx_cylinder_on_white_area_real`, `demonstration_collector/xbox_widowx_cylinder`: the real arm
 - `demonstration_collector/xbox_gazebo_widowx_cylinder`, `demonstration_collector/automove_gazebo_widowx_cylinder`: the recipes
+- `demonstration/widowx_cylinder_on_white_area_gazebo_views`, `demonstration_collector/automove_gazebo_widowx_cylinder_views`: for the image sets, one step for each image of the camera (`tick_on`)
 - `automove/widowx_cylinder_on_white_area_00`: the settings of the program
-- `controllers/gazebo_black_cylinder`: the topics of the cylinder
+- `controllers/gazebo_red_cylinder`: the topics of the cylinder
 
 The safe area must reach down to the table (z from 0.018); it is in the settings of the machine.
 
 ## Demopacks
 
-- `widowx-cylinder-white-area-first-few`: 9 gamepad demonstrations, 10028 steps, one camera
-- `widowx-cylinder-white-area-scripted`: 20 demonstrations of the program, seeds 1 to 20, 2672 steps, one camera
+- `widowx-cylinder-white-area-scripted`: 20 demonstrations of the program, seeds 1 to 20, 2629 steps, one camera

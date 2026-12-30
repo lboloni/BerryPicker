@@ -18,7 +18,7 @@ from demonstration_participant import (
 
 
 class FakeController:
-    def __init__(self, exp):
+    def __init__(self, exp, every_frame):
         self.exp = exp
         self.started = False
         self.stopped = False

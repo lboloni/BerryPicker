@@ -1,4 +1,4 @@
-# The runs of trained controllers (robot_controller/Run_RCCO.ipynb) with the black cylinder, in Gazebo.
+# The runs of trained controllers (robot_controller/Run_RCCO.ipynb) with the red cylinder, in Gazebo.
 # There is no participant for the controller, the runner adds it.
 demonstration:
   exp: demonstration
@@ -6,7 +6,7 @@ demonstration:
 tick_interval: 0.1
 # as for the demonstrations
 random_object:
-  name: black_cylinder
+  name: red_cylinder
   x: [0.24, 0.36]
   y: [-0.15, -0.03]
   z: 0.0127

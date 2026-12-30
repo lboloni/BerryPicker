@@ -105,6 +105,18 @@ class TestDemonstrationRecorder(unittest.TestCase):
         self.assertTrue(demonstration.saved)
         write.assert_called_once()
 
+    def test_tick_on_takes_the_next_frames_of_the_camera_and_does_not_wait_for_the_clock(self):
+        robot = FakeActionParticipant()
+        camera = FakeCameraParticipant()
+        camera.next_frames = lambda: camera.events.append("next")
+        with tempfile.TemporaryDirectory() as directory:
+            recorder = DemonstrationRecorder(
+                FakeDemonstration(), [robot, camera], directory, tick_interval=1000,
+                tick_on=camera.name)
+            with patch("demonstration_recorder.cv2.imwrite", return_value=True):
+                recorder.run()
+        self.assertEqual(camera.events, ["start", "next", "update", "next", "update", "stop"])
+
     def test_saves_the_metadata_if_a_stop_raises(self):
         demonstration = FakeDemonstration()
         robot = FakeActionParticipant()

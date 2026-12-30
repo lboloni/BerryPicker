@@ -232,10 +232,10 @@ ros2 topic hz /berrypicker/gazebo/camera_0/image_raw
 
 Stop the notebook recorder before pressing `Ctrl+C` in the simulation terminal.
 
-### Task: put the black cylinder on the white area
+### Task: put the red cylinder on the white area
 
 With `--world` the simulator loads a scene with objects, and the joints are driven by force, so
-the gripper can hold them. The task with the black foam cylinder, by gamepad or by a program, is
+the gripper can hold them. The task with the red foam cylinder, by gamepad or by a program, is
 in [`src/_experimental/_2026_12_27_widowx_cylinder_to_white`](../../src/_experimental/_2026_12_27_widowx_cylinder_to_white/README.md).
 
 ## Real-world WidowX with a Gazebo twin

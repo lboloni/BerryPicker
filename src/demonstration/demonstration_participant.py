@@ -319,12 +319,16 @@ class RosImageCameraParticipant(DemonstrationParticipant):
     def __init__(self, name, spec, exp):
         super().__init__(name, spec, exp)
         self.controller = None
+        self.every_frame = False  # set by the recorder, for tick_on
 
     def start(self, context):
         from camera.ros_image_camera_controller import RosImageCameraController
 
-        self.controller = RosImageCameraController(self.exp)
+        self.controller = RosImageCameraController(self.exp, every_frame=self.every_frame)
         self.controller.start()
+
+    def next_frames(self):
+        self.controller.next_frames()
 
     def update(self, context, dt):
         if self.controller.update():

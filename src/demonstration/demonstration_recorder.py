@@ -17,13 +17,18 @@ logger = logging.getLogger(__name__)
 class DemonstrationRecorder:
     """Coordinate participant lifecycle and write one synchronized tick at a time."""
 
-    def __init__(self, demonstration, participants, save_dir, tick_interval):
+    def __init__(self, demonstration, participants, save_dir, tick_interval, tick_on=None):
         if not participants:
             raise ValueError("A demonstration collection requires at least one participant")
         self.demonstration = demonstration
         self.participants = participants
         self.save_dir = pathlib.Path(save_dir)
         self.tick_interval = tick_interval
+        # the name of a camera participant: a tick for each of its frames, not by the clock
+        self.tick_camera = None
+        if tick_on is not None:
+            self.tick_camera, = [p for p in participants if p.name == tick_on]
+            self.tick_camera.every_frame = True
         self.counter = 0
 
     @classmethod
@@ -34,6 +39,7 @@ class DemonstrationRecorder:
             participants=participants,
             save_dir=save_dir,
             tick_interval=collection_exp.get("tick_interval", 0.1),
+            tick_on=collection_exp.get("tick_on"),
         )
 
     def run(self):
@@ -59,6 +65,8 @@ class DemonstrationRecorder:
 
     def tick(self):
         """One timestep: update all participants, save their samples, wait until the next one."""
+        if self.tick_camera is not None:
+            self.tick_camera.next_frames()
         started = time.monotonic()
         dt = started - self.previous_time
         self.previous_time = started
@@ -88,7 +96,8 @@ class DemonstrationRecorder:
             self.counter - 1, dt, work_duration, save_duration,
             max(0.0, work_duration - self.tick_interval),
         )
-        time.sleep(max(0.0, self.tick_interval - (time.monotonic() - started)))
+        if self.tick_camera is None:
+            time.sleep(max(0.0, self.tick_interval - (time.monotonic() - started)))
 
     def stop(self):
         """Stop the started participants, in reverse order, and save the metadata."""

@@ -1,8 +1,0 @@
-# The black cylinder of src/_experimental/_2026_12_27_widowx_cylinder_to_white/cylinder_on_white_area.world:
-# its true pose and the contacts, for the annotations of the demonstration.
-pose_topic: /berrypicker/gazebo/black_cylinder/pose
-contact_topic: /berrypicker/gazebo/black_cylinder/contacts
-# parts of the names of the collisions of the two fingers
-fingers: [left_finger, right_finger]
-startup_timeout: 5.0
-max_age: 0.5

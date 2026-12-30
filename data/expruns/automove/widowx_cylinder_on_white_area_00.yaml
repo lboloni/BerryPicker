@@ -1,4 +1,4 @@
-# Pick up the black cylinder and put it on the white area, from its true pose in Gazebo
+# Pick up the red cylinder and put it on the white area, from its true pose in Gazebo
 # (pick_place_controller.py of _2026_12_27_widowx_cylinder_to_white). Meters, radians, seconds; the pose of
 # the gripper and of the cylinder in the frame of the robot base.
 automove_type: pick_and_place

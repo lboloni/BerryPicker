@@ -166,6 +166,32 @@ class TestRosImageCameraController(unittest.TestCase):
         )
         controller.stop()
 
+    def test_every_frame_gives_all_the_frames_in_order(self):
+        topics = ["/camera/left/image_raw", "/camera/right/image_raw"]
+
+        def emit(*timestamps):
+            for timestamp in timestamps:
+                for topic in topics:
+                    api.node.emit(topic, FakeMessage(np.zeros((2, 2, 3), np.uint8), timestamp))
+
+        def next_timestamps():
+            controller.next_frames()
+            controller.update()
+            return [round(view["source_timestamp"], 3)
+                    for view in controller.get_metadata()["views"].values()]
+
+        api = FakeRosApi({topic: FakeMessage(np.zeros((2, 2, 3), np.uint8), 10.0)
+                          for topic in topics})
+        controller = RosImageCameraController(camera_exp(), ros_api=api, every_frame=True)
+        controller.start()
+        threading.Timer(0.05, emit, [10.1]).start()
+        self.assertEqual(next_timestamps(), [10.1, 10.1])  # not the old frame of 10.0
+        emit(10.2, 10.3, 10.4)  # during a slow step
+        self.assertEqual([next_timestamps()[0] for _ in range(3)], [10.2, 10.3, 10.4])
+        with self.assertRaisesRegex(RuntimeError, "Timed out waiting for the next"):
+            controller.next_frames()
+        controller.stop()
+
     def test_start_raises_when_a_topic_has_no_frames_and_cleans_up(self):
         image = np.zeros((2, 2, 3), dtype=np.uint8)
         api = FakeRosApi({

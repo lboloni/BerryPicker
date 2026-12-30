@@ -25,9 +25,9 @@ from demonstration_recorder import DemonstrationRecorder
 from gazebo_object_participant import place_random_object
 
 
-def collect(seed):
+def collect(seed, recipe="automove_gazebo_widowx_cylinder"):
     random.seed(seed)
-    collection_exp = Config().get_experiment("demonstration_collector", "automove_gazebo_widowx_cylinder")
+    collection_exp = Config().get_experiment("demonstration_collector", recipe)
     machine_exp = Config().get_experiment("machine", "current")
     spec = collection_exp["demonstration"]
     exp_target = Config().get_experiment(spec["exp"], spec["run"])

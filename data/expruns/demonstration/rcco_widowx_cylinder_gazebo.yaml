@@ -1,5 +1,5 @@
 # By trained controllers, not by a human: the runs of robot_controller/Run_RCCO.ipynb with the
-# black cylinder and the white area, with the WidowX 250s in Gazebo.
+# red cylinder and the white area, with the WidowX 250s in Gazebo.
 name: "rcco_widowx_cylinder_gazebo"
 
 cameras:

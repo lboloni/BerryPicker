@@ -85,7 +85,7 @@ bindings:
   gazebo_object:
     factory: gazebo_object
     exp: controllers
-    run: gazebo_black_cylinder
+    run: gazebo_red_cylinder
     available: false
     resources: [gazebo_object_topics]
 
