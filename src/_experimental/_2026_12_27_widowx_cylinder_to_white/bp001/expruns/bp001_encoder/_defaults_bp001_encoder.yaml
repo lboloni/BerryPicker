@@ -1,0 +1,19 @@
+# The measurements of the report BP-001 on one encoder with one image set. The runs here are the
+# templates of the encoders: the flow makes from them one run for each image set, for example
+# vgg19_ptun_viewD, with the camera, the pair set and the trained encoder (bp001_flow.py).
+input-to-notebook:
+  - _experimental/_2026_12_27_widowx_cylinder_to_white/bp001/Encode.ipynb
+  - _experimental/_2026_12_27_widowx_cylinder_to_white/bp001/Probe.ipynb
+  - _experimental/_2026_12_27_widowx_cylinder_to_white/bp001/Change.ipynb
+  - _experimental/_2026_12_27_widowx_cylinder_to_white/bp001/Decode.ipynb
+  - _experimental/_2026_12_27_widowx_cylinder_to_white/bp001/Inside.ipynb
+
+random_seed: 73017
+mlp_hidden_sizes: [64, 64]
+mlp_epochs: 100           # as in visual_proprioception; the best epoch on the validation part is used
+decoder_epochs: 300       # the training of the decoder: the values of sensorprocessing_conv_vae_neo
+decoder_learning_rate: 0.001
+decoder_weight_decay: 0.0001
+decoder_batch_size: 16
+decoder_grad_clip_norm: 1.0
+decoder_early_stopping_patience: 50

@@ -1,0 +1,10 @@
+# The expected seconds of the stages of the flow, on glassy (RTX 5090). The most special name is
+# used: "Encode vgg19_ptun D", then "Encode vgg19_ptun", then "Encode". run_bp001.py estimates
+# writes the measured times here.
+Train vgg19_ptun: 50
+Encode: 33
+Probe: 20
+Change: 10
+Decode: 135
+Inside: 15
+Compare: 20

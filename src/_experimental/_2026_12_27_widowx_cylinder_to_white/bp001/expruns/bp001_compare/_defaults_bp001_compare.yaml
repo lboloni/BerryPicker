@@ -1,0 +1,4 @@
+# The tables and graphs of the report BP-001. The flow makes a run after each image set.
+input-to-notebook:
+  - _experimental/_2026_12_27_widowx_cylinder_to_white/bp001/Compare.ipynb
+random_seed: 73017

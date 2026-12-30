@@ -1,0 +1,4 @@
+# the measured joints in the place of the latent; no image, so one run for all image sets
+name: joints
+kind: joints
+stages: [Encode, Probe, Change]

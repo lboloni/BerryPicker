@@ -79,28 +79,42 @@ def image_at(images, time):
     return cv2.imread(str(images[nearest])), nearest
 
 
+def cut_views(wide, high, wrist, cylinder, gripper, orientation):
+    """The images of all the sets, and the pixels of the cylinder and of the fingers in A.
+    cylinder, gripper: true positions; orientation: of the gripper link."""
+    cylinder, fingers = project(np.array([cylinder, gripper + orientation.apply(FINGERS)]))
+    views = {"A": resize(wide), "B": crop(high, *CROP_B), "C": crop(high, *CROP_C),
+             "D": crop(high, cylinder, SIDE_D), "E": crop(high, fingers, SIDE_E),
+             "F": resize(wrist)}
+    return views, cylinder, fingers
+
+
+def recorded_views(directory, demo):
+    """The result of cut_views for every step of a recorded demonstration."""
+    poses = json.loads((directory / "poses.json").read_text())
+    wide, high, wrist = (image_times(directory, name) for name in ("wide", "high", "wrist"))
+    for time in step_times(demo):
+        image, image_time = image_at(high, time)
+        yield cut_views(image_at(wide, time)[0], image, image_at(wrist, time)[0],
+                        pose_at(poses["cylinder"], image_time)[0], *pose_at(poses["gripper"], image_time))
+
+
+def recordings_and_demos(recordings):
+    """The pairs (directory of the images, directory of the demonstration)."""
+    demos = sorted(recordings.glob("demonstrations/demonstration/*/2*"))
+    return list(zip(sorted(recordings.glob("seed_*")), demos, strict=True))
+
+
 def make_sets(recordings):
     """Write the images of all the steps, return the names and the pixels of the cylinder."""
     names, cylinders = [], []
     for letter in TITLES:
         (recordings / "sets" / letter).mkdir(parents=True, exist_ok=True)
-    demos = sorted(recordings.glob("demonstrations/demonstration/*/2*"))
-    for directory, demo in zip(sorted(recordings.glob("seed_*")), demos, strict=True):
-        poses = json.loads((directory / "poses.json").read_text())
-        wide, high, wrist = (image_times(directory, name) for name in ("wide", "high", "wrist"))
-        for step, time in enumerate(step_times(demo)):
-            image, image_time = image_at(high, time)
-            cylinder, _ = pose_at(poses["cylinder"], image_time)
-            gripper, orientation = pose_at(poses["gripper"], image_time)
-            cylinder, fingers = project(np.array([cylinder, gripper + orientation.apply(FINGERS)]))
-            images = {"A": resize(image_at(wide, time)[0]),
-                      "B": crop(image, *CROP_B), "C": crop(image, *CROP_C),
-                      "D": crop(image, cylinder, SIDE_D), "E": crop(image, fingers, SIDE_E),
-                      "F": resize(image_at(wrist, time)[0])}
-            name = f"{directory.name}_{step:05d}"
-            for letter, view in images.items():
-                cv2.imwrite(str(recordings / "sets" / letter / f"{name}.png"), view)
-            names.append(name)
+    for directory, demo in recordings_and_demos(recordings):
+        for step, (views, cylinder, _) in enumerate(recorded_views(directory, demo)):
+            names.append(f"{directory.name}_{step:05d}")
+            for letter, view in views.items():
+                cv2.imwrite(str(recordings / "sets" / letter / f"{names[-1]}.png"), view)
             cylinders.append(cylinder)
     return names, np.array(cylinders)
 
