@@ -42,6 +42,9 @@ HEIGHT = 0.0127
 AWAY = (3.0, -3.0)  # behind the camera
 TOPICS = "/berrypicker/gazebo/"
 IMAGES = {"wide": "camera_0/image_raw", "high": "camera_high/image_raw", "wrist": "wrist_camera/image_raw"}
+# the joints of the robot in Gazebo, in the order of the action joint-position; the gripper is the left finger,
+# as get_finger_position() of Interbotix
+JOINTS = ["waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate", "left_finger"]
 
 
 def draw_places(rng):
@@ -71,16 +74,17 @@ class Simulator:
     def __init__(self):
         import rclpy
         from nav_msgs.msg import Odometry
-        from sensor_msgs.msg import Image
+        from sensor_msgs.msg import Image, JointState
 
         context = rclpy.Context()
         rclpy.init(context=context)
         node = rclpy.create_node("berrypicker_collect_pairs", context=context)
-        self.data = {name: collections.deque(maxlen=20) for name in (*IMAGES, "cylinder", "gripper")}
+        self.data = {name: collections.deque(maxlen=20) for name in (*IMAGES, "cylinder", "gripper", "joints")}
         for name, topic in IMAGES.items():
             node.create_subscription(Image, TOPICS + topic, lambda m, n=name: self._add(n, m), 10)
         for name, topic in (("cylinder", "red_cylinder/pose"), ("gripper", "gripper/pose")):
             node.create_subscription(Odometry, TOPICS + topic, lambda m, n=name: self._add(n, m), 100)
+        node.create_subscription(JointState, "/widowx_gazebo/joint_states", lambda m: self._add("joints", m), 100)
         executor = rclpy.executors.SingleThreadedExecutor(context=context)
         executor.add_node(node)
         threading.Thread(target=executor.spin, daemon=True).start()
@@ -96,9 +100,18 @@ class Simulator:
             time.sleep(0.005)
         return result
 
+    def nearest(self, name, when):
+        """The message closest to the time of an image."""
+        return min(list(self.data[name]), key=lambda item: abs(item[0] - when))[1]
+
     def pose(self, name, when):
         """The true pose at the time of an image."""
-        return min(list(self.data[name]), key=lambda item: abs(item[0] - when))[1].pose.pose
+        return self.nearest(name, when).pose.pose
+
+    def joints(self, when):
+        """The true joints at the time of an image."""
+        message = self.nearest("joints", when)
+        return [dict(zip(message.name, message.position))[name] for name in JOINTS]
 
     def now(self):
         return self.data["gripper"][-1][0]
@@ -144,7 +157,7 @@ def record_pair(simulator, robot, pair, directory):
             q = gripper.orientation
             situations.append({
                 "pose_index": pose_index, "place_index": place_index, "time": when,
-                "joints": [*state["joint_positions"], state["gripper_position"]],
+                "joints": simulator.joints(when),
                 "ee_pose": state["pose"], "cylinder": [cylinder.x, cylinder.y, cylinder.z],
                 "gripper": [gripper.position.x, gripper.position.y, gripper.position.z],
                 "gripper_orientation": [q.x, q.y, q.z, q.w]})
