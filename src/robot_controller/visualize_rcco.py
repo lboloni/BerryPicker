@@ -31,6 +31,10 @@ def describe_components(spec):
             sizes = [exp["input_size"], *exp["hidden_sizes"], exp["output_size"]]
             annotations[label] = (
                 " → ".join(map(str, sizes)) + f", {exp['output_activation']}")
+        elif item["type"] == "LSTM":
+            annotations[label] = (
+                f"{exp['architecture']}, {exp['num_layers']} layers, "
+                f"{exp['input_size']} → {exp['hidden_size']}, {exp['context_mode']}")
     return annotations
 
 

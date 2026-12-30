@@ -7,12 +7,14 @@ them. A controller is an encoder (SP_TYPES) followed by a controller type
 """
 
 import pathlib
+import shutil
 
 import yaml
 
 from exp_run_config import Config
 from flow import flow_entry
 from robot_controller.graph_robot_controller import load_controller_spec
+from training_harness.checkpoints import model_file
 
 
 # The sensor processors an encoder can come from
@@ -277,12 +279,38 @@ def recipe_families(trec_run):
               if item["type"] in {"SP_VAE", "SP_CNN"}}]
 
 
+def copy_encoders(encoder_flow, trec_run, data):
+    """Copy the trained VAE of the recipe, its exp/run and its model file, from
+    the workspace of Flow_RCCO_Encoders into the active one. A VAE trained on
+    other demonstrations than the controller may have seen the testing images."""
+    source = pathlib.Path(Config()["flows_path"], encoder_flow).expanduser()
+    run_roco = load_run("robot_controller_training", trec_run)["controller"]["run"]
+    components = load_run("robot_controller", run_roco)["components"].values()
+    for component in components:
+        rcco = load_run("robot_controller", component["run"])
+        if rcco["rcco-type"] != "SP_VAE":
+            continue
+        experiment, run = rcco["sp_experiment"], rcco["sp_run"]
+        shutil.copy2(
+            source / "expruns" / experiment / f"{run}.yaml",
+            pathlib.Path(Config().get_exprun_path(), experiment))
+        exp = Config().get_experiment(experiment, run)
+        if exp["training_data"] != data["training"]:
+            raise ValueError(
+                f"{experiment}/{run} of {encoder_flow} was trained on other "
+                "demonstrations than the controller")
+        shutil.copy2(source / "results" / experiment / run / exp["model_file"],
+                     model_file(exp))
+
+
 def generate_recipe_stages(trec_run, data, epochs, creation_style):
-    """The flow entries [VisualizeRCCO, TrainRCCO, VerifyRCCO] of a checked-in
-    recipe with one stage and no sensor processing to train. data maps
-    training, validation and testing to their demonstration entries."""
+    """The flow entries [VisualizeRCCO, TrainRCCO, VerifyRCCO], and VerifyACT
+    for an ACT controller, of a checked-in recipe with one stage and no sensor
+    processing to train. data maps training, validation and testing to their
+    demonstration entries. Epochs of None are those of the recipe."""
     values = load_run("robot_controller_training", trec_run)
-    values["stages"][0]["epochs"] = epochs
+    if epochs is not None:
+        values["stages"][0]["epochs"] = epochs
     values["training_data"] = data["training"]
     values["validation_data"] = data["validation"]
     run_trec = f"_flow_{trec_run}"
@@ -299,7 +327,7 @@ def generate_recipe_stages(trec_run, data, epochs, creation_style):
         "trec_run": run_trec,
         "sp_component": sp_component,
         "testing_data": data["testing"]})
-    return [
+    entries = [
         flow_entry(f"VisualizeRCCO {run_roco}", "robot_controller", run_roco,
                    0, creation_style),
         flow_entry(f"TrainRCCO {run_trec}", "robot_controller_training",
@@ -307,3 +335,9 @@ def generate_recipe_stages(trec_run, data, epochs, creation_style):
         flow_entry(f"VerifyRCCO {run_verify}", "robot_controller_verify",
                    run_verify, 0, creation_style),
     ]
+    if components[sp_component]["type"] == "ACT":
+        # into the directory of VerifyRCCO: never start it fresh
+        entries.append(flow_entry(
+            f"VerifyACT {run_verify}", "robot_controller_verify", run_verify, 1,
+            "exist-ok"))
+    return entries

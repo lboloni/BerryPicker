@@ -158,6 +158,11 @@ testing demonstrations, and compares them with VGG19 with a random projection,
 which needs no training. The runs keep their checked-in names, so the encoder
 components find them. Final results: `encoder_compare/compare_encoders_256`.
 
+`robot_controller/Flow_RCCO_LSTM.ipynb` trains and verifies the controllers of
+the recipes in `trec_runs`. It copies the VAEs from the workspace of
+`Flow_RCCO_Encoders` (`encoder_flow`). Final results:
+`robot_controller_verify/_flow_verify_<recipe>`.
+
 `visual_proprioception/MultiFlow_VisualProprioception.ipynb` is not a flow
 over stages but a sweep over flows: it runs
 `Flow_VisualProprioception.ipynb` once per simulated camera, with a separate

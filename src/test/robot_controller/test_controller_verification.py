@@ -12,7 +12,8 @@ SOURCE_ROOT = pathlib.Path(__file__).parents[2]
 if str(SOURCE_ROOT) not in sys.path:
     sys.path.insert(0, str(SOURCE_ROOT))
 
-from robot_controller.controller_verification import teacher_forcing
+from robot_controller.controller_verification import (
+    compare_with_staying, teacher_forcing)
 
 
 class Position:
@@ -92,6 +93,20 @@ class TestTeacherForcingWarmUp(unittest.TestCase):
         self.assertTrue(np.isnan(predicted[:2]).all())
         np.testing.assert_allclose(predicted[2], [2, 2])
         self.assertEqual(len(target), 3)
+
+
+class TestCompareWithStaying(unittest.TestCase):
+    def test_errors_in_units_and_against_staying(self):
+        exp_robot = {"robot_name": "widowx", "JOINTS": ["waist", "gripper"],
+                     "POS_MIN": {"waist": -1.0, "gripper": 0.01},
+                     "POS_MAX": {"waist": 1.0, "gripper": 0.03}}
+        target = np.array([[0.1, 1.0], [0.2, 1.0], [0.3, 0.0]])
+        predicted = np.array([[np.nan, np.nan], [0.25, 1.0], [0.35, 1.0]])
+        table = compare_with_staying(predicted, target, exp_robot)
+        self.assertAlmostEqual(table.loc["waist", "error"], 0.1)  # 0.05 of 2 rad
+        self.assertAlmostEqual(table.loc["waist", "stay"], 0.2)
+        self.assertAlmostEqual(table.loc["waist", "ratio"], 0.5)
+        self.assertAlmostEqual(table.loc["gripper", "right"], 0.5)
 
 
 if __name__ == "__main__":

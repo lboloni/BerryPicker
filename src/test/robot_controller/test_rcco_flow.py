@@ -1,9 +1,11 @@
 """Tests for the exp/run generators of the RCCO behavior cloning flows."""
 
 import pathlib
+import shutil
 import sys
 import tempfile
 import unittest
+import unittest.mock
 
 
 SOURCE_ROOT = pathlib.Path(__file__).parents[2]
@@ -16,7 +18,7 @@ from robot.position_factory import robot_output_size
 from robot_controller.chain_training_model import ChainTrainingModel
 from robot_controller.graph_robot_controller import load_controller_spec
 from robot_controller.rcco_flow import (
-    CONTROLLER_TYPES, ENCODER_FAMILIES, SP_TYPES, flow_families,
+    CONTROLLER_TYPES, ENCODER_FAMILIES, SP_TYPES, copy_encoders, flow_families,
     generate_compare, generate_compare_encoders, generate_controller_stages,
     generate_encoder_stages, generate_recipe_stages, generate_sp_stage,
     recipe_families)
@@ -31,6 +33,8 @@ SP_NOTEBOOKS = {
 }
 
 RECIPE = "trec_vgg19_randproj_mlp_widowx"
+LSTM_RECIPES = [f"trec_{encoder}_lstm_widowx"
+                for encoder in ["vgg19_randproj", "vae_neo", "vae_gan"]]
 
 
 class TestRCCOFlowGenerators(unittest.TestCase):
@@ -42,7 +46,9 @@ class TestRCCOFlowGenerators(unittest.TestCase):
         self.old_exprun_path = Config().get_exprun_path()
         self.old_results_path = Config().get_results_path()
         # read from the checked-in recipe, before the workspace is set, as in the flow
-        self.recipe_families = recipe_families(RECIPE)
+        self.recipe_families = {
+            family for run in [RECIPE, *LSTM_RECIPES]
+            for family in recipe_families(run)}
         for name in ["expruns", "results"]:
             (root / name).mkdir()
         Config().set_exprun_path(root / "expruns")
@@ -137,6 +143,51 @@ class TestRCCOFlowGenerators(unittest.TestCase):
             spec, component_annotations=describe_components(spec)).build().source
         self.assertIn("random projection", graph)
         self.assertIn("256 → 128 → 64 → 7", graph)
+
+    def test_recipe_stages_of_the_lstm_controllers(self):
+        for family in self.recipe_families:
+            Config().copy_experiment(family)
+        data = {group: [["pack", f"{group}_00000", "cam"]]
+                for group in ["training", "validation", "testing"]}
+        for run in LSTM_RECIPES:
+            entries = generate_recipe_stages(run, data, None, "exist-ok")
+            self.assertEqual(entries[1]["run"], f"_flow_{run}")
+            self.assertEqual(entries[2]["run"], f"_flow_verify_{run}")
+            exp_trec = Config().get_experiment(
+                "robot_controller_training", entries[1]["run"], create_data_dir=False)
+            self.assertEqual(exp_trec["stages"][0]["epochs"], 2000)
+            spec = load_controller_spec(Config().get_experiment(
+                "robot_controller", exp_trec["controller"]["run"],
+                create_data_dir=False))
+            model = ChainTrainingModel(spec)
+            self.assertEqual(model.context_mode, "stateful")
+            self.assertEqual(model.output_size, 7)
+            self.assertEqual(
+                set(exp_trec["initial_states"]), set(model.component_labels))
+            graph = RCCOVisualizer(
+                spec, component_annotations=describe_components(spec)).build().source
+            self.assertIn("plain, 2 layers, 256 → 128, stateful", graph)
+            self.assertIn("128 → 7, sigmoid", graph)
+
+    def test_copy_encoders(self):
+        for family in self.recipe_families:
+            Config().copy_experiment(family)
+        data = {group: [["pack", f"{group}_00000", "cam"]]
+                for group in ["training", "validation", "testing"]}
+        experiment, run = "sensorprocessing_conv_vae_neo", "sp_vae_neo_256_256px"
+        generate_encoder_stages("vae", data, 3, "exist-ok")
+        model = pathlib.Path("results", experiment, run, "conv_vae_neo.pth")
+        flows = pathlib.Path(self.temporary.name, "flows")
+        shutil.copytree(Config().get_exprun_path(), flows / "encoders" / "expruns")
+        (flows / "encoders" / model).parent.mkdir(parents=True)
+        (flows / "encoders" / model).write_text("trained")
+        with unittest.mock.patch.dict(Config().values, {"flows_path": str(flows)}):
+            copy_encoders("encoders", "trec_vae_neo_lstm_widowx", data)
+            self.assertEqual(
+                pathlib.Path(self.temporary.name, model).read_text(), "trained")
+            with self.assertRaisesRegex(ValueError, "other demonstrations"):
+                copy_encoders("encoders", "trec_vae_neo_lstm_widowx",
+                              {**data, "training": data["testing"]})
 
     def test_encoder_stages(self):
         for family in ENCODER_FAMILIES:

@@ -4,8 +4,10 @@ See robot_controller/DESIGN-BehaviorCloningFlow.md.
 """
 
 import numpy as np
+import pandas as pd
 import torch
 
+from robot.position_factory import position_fields
 from robot_controller.training_data import RobotControllerSequenceDataset
 
 
@@ -43,3 +45,29 @@ def teacher_forcing(
                 torch.as_tensor(output).detach().cpu().reshape(-1).numpy())
         target.append(action.numpy())
     return np.stack(predicted), np.stack(target)
+
+
+def compare_with_staying(predicted, target, exp_robot):
+    """How good the predictions of one demonstration are, as a table with a row
+    for each field: the mean absolute error in the units of the robot, the same
+    for "stay where you are", and their ratio (above 1: worse than not moving).
+    The row "all" is the mean of the normalized errors. The column right is the
+    fraction of the steps in which the gripper is on the right side of the
+    middle of its range (open or closed). Steps without a prediction, and the
+    first step, whose current position is not a target, do not count."""
+    fields = position_fields(exp_robot)
+    valid = ~np.isnan(predicted[1:]).any(axis=1)
+    error = np.abs(predicted[1:] - target[1:])[valid].mean(axis=0)
+    # the recorded action is the measured position: the target of a step is
+    # where the arm is at the next step
+    stay = np.abs(target[:-1] - target[1:])[valid].mean(axis=0)
+    units = np.array([exp_robot["POS_MAX"][field] - exp_robot["POS_MIN"][field]
+                      for field in fields])
+    table = pd.DataFrame(
+        {"error": error * units, "stay": stay * units}, index=fields)
+    table.loc["all"] = [error.mean(), stay.mean()]
+    table["ratio"] = table["error"] / table["stay"]
+    gripper = fields.index("gripper")
+    table.loc["gripper", "right"] = np.mean(
+        (predicted[1:, gripper] > 0.5)[valid] == (target[1:, gripper] > 0.5)[valid])
+    return table

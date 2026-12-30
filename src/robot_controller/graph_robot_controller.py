@@ -53,8 +53,8 @@ def _component_interface(exp, load_experiment):
         input_size = _positive_int(exp["input_size"], "input_size")
         output_size = _positive_int(exp["output_size"], "output_size")
         hidden_sizes = exp["hidden_sizes"]
-        if not isinstance(hidden_sizes, list) or not hidden_sizes:
-            raise ValueError("MLP hidden_sizes must be a nonempty list")
+        if not isinstance(hidden_sizes, list):
+            raise ValueError("MLP hidden_sizes must be a list")
         for index, size in enumerate(hidden_sizes):
             _positive_int(size, f"hidden_sizes[{index}]")
         output_activation = exp.get("output_activation", "sigmoid")

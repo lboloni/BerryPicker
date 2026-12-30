@@ -1,0 +1,8 @@
+# One linear layer from the LSTM to the seven action values: an MLP without a
+# hidden layer.
+rcco-type: MLP
+input_size: 128
+hidden_sizes: []
+output_size: 7
+output_activation: sigmoid
+model_file: mlp.pth

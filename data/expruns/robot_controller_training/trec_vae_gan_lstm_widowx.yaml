@@ -1,0 +1,44 @@
+# Behavior cloning with the WidowX 250s: predict the next action from the images
+# so far. The LSTM and the linear layer are trained, the encoder stays fixed. See
+# PLAN-RCCO-LSTM.md in Lotzi-Projects. The demonstrations are filled in by
+# robot_controller/Flow_RCCO_LSTM.ipynb.
+name: "VAE-GAN + LSTM training, WidowX"
+class: StagedControllerTrainingRecipe
+# demonstrations in a batch
+batch_size: 4
+# longer than the longest demonstration (145 steps): trained on whole ones
+chunk_length: 150
+
+controller:
+  exp: robot_controller
+  run: roco_vae_gan_lstm_7
+
+robot:
+  exp: robot_widowx_joints
+  run: wx250s_gripper
+# the key of the action in the demonstrations
+action_type: joint-position
+
+initial_states:
+  # configured: the VAE-GAN trained by Flow_RCCO_Encoders
+  encoder:
+    mode: configured
+  lstm:
+    mode: random
+  linear:
+    mode: random
+
+stages:
+  - name: policy
+    trainable_components: [lstm, linear]
+    # an epoch has only 3 updates with 12 demonstrations
+    epochs: 2000
+    optimizer: Adam
+    learning_rates:
+      lstm: 0.001
+      linear: 0.001
+    grad_clip_norm: 1.0
+    monitor: validation_mse
+
+training_data: []
+validation_data: []

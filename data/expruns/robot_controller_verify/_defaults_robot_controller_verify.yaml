@@ -2,6 +2,8 @@
 # See src/robot_controller/DESIGN-BehaviorCloningFlow.md
 input-to-notebook:
   - robot_controller/Verify_RCCO.ipynb
+  # only for the ACT controllers
+  - robot_controller/Verify_ACT.ipynb
 
 # labels in the controller graph
 sp_component: encoder

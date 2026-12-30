@@ -1,0 +1,8 @@
+# LSTM which keeps its memory over the whole demonstration, one latent per step.
+rcco-type: LSTM
+architecture: plain
+input_size: 256
+hidden_size: 128
+num_layers: 2
+context_mode: stateful
+model_file: lstm.pth

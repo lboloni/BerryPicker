@@ -1,0 +1,36 @@
+# The images so far to the next action, with an LSTM as memory.
+# image -> VAE-GAN encoder -> latent (256) -> LSTM -> linear layer -> action (7)
+name: "VAE-GAN + LSTM controller"
+class: GraphRobotController
+input-to-notebook:
+  - robot_controller/Visualize_roco.ipynb
+
+components:
+  image_input:
+    run: rcco_input_default
+  encoder:
+    run: rcco_sp_vae_gan_256
+  lstm:
+    run: rcco_lstm_plain_256_128
+  linear:
+    run: rcco_linear_128_7
+  robot_output:
+    run: rcco_robot_action_output_7
+
+connections:
+  - from_component: image_input
+    from_output: input
+    to_component: encoder
+    to_input: image
+  - from_component: encoder
+    from_output: z
+    to_component: lstm
+    to_input: z
+  - from_component: lstm
+    from_output: h
+    to_component: linear
+    to_input: z
+  - from_component: linear
+    from_output: a
+    to_component: robot_output
+    to_input: output

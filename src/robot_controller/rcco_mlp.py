@@ -27,8 +27,9 @@ class MLPController(nn.Module):
         super().__init__()
         self.input_size = _positive_int(input_size, "input_size")
         self.output_size = _positive_int(output_size, "output_size")
-        if not isinstance(hidden_sizes, list) or not hidden_sizes:
-            raise ValueError("hidden_sizes must be a nonempty list")
+        # an empty list: one linear layer
+        if not isinstance(hidden_sizes, list):
+            raise ValueError("hidden_sizes must be a list")
         self.hidden_sizes = tuple(
             _positive_int(size, f"hidden_sizes[{index}]")
             for index, size in enumerate(hidden_sizes)
