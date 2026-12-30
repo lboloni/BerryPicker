@@ -8,6 +8,17 @@ import pandas as pd
 GROUPS = ["training", "validation", "testing"]
 CHANGES = ["nothing", "cylinder removed", "cylinder moved", "robot moved"]
 JOINTS = ["waist", "shoulder", "elbow", "forearm_roll", "wrist_angle", "wrist_rotate", "gripper"]
+# the same robot (Lotzi, 2026-12-30): the 6 angles together within 0.01 rad, the gripper (left finger) within 5 mm
+ANGLES_TOLERANCE = 0.01
+GRIPPER_TOLERANCE = 0.005
+# the same position of the cylinder: the middles of the masks in the image of high resolution within 0.5 pixel
+POSITION_TOLERANCE = 0.5
+
+
+def same_robot(a, b):
+    """a, b: the 6 angles and the gripper."""
+    a, b = np.asarray(a), np.asarray(b)
+    return np.abs(a[:6] - b[:6]).sum() <= ANGLES_TOLERANCE and abs(a[6] - b[6]) <= GRIPPER_TOLERANCE
 
 
 def image_rows(demo, group, camera):
