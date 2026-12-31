@@ -2,16 +2,50 @@
 # used: "Encode vgg19_ptun D", then "Encode vgg19_ptun", then "Encode". run_bp001.py estimates
 # writes the measured times here. The trainings: PLAN-BP-001 §7; resnet50_ptun has 100 epochs in
 # resnet50_256, 10 times the guess of §7 for 10 epochs.
-Train vgg19_ptun: 50
+Change: 10
+Change joints: 1
+Change pixels_randproj: 2
+Change pixels_randproj A: 2
+Change pixels_randproj D: 2
+Change vgg19_ptun: 2
+Change vgg19_ptun A: 1
+Change vgg19_ptun D: 2
+Compare: 9
+Compare A: 7
+Compare D: 9
+Decode: 135
+Decode pixels_randproj: 61
+Decode pixels_randproj A: 19
+Decode pixels_randproj D: 61
+Decode vgg19_ptun: 50
+Decode vgg19_ptun A: 24
+Decode vgg19_ptun D: 50
+Encode: 33
+Encode joints: 12
+Encode pixels_randproj: 13
+Encode pixels_randproj A: 12
+Encode pixels_randproj D: 13
+Encode vgg19_ptun: 16
+Encode vgg19_ptun A: 15
+Encode vgg19_ptun D: 16
+Inside: 15
+Inside vgg19_ptun: 5
+Inside vgg19_ptun A: 5
+Inside vgg19_ptun D: 5
+Probe: 20
+Probe joints: 5
+Probe pixels_randproj: 9
+Probe pixels_randproj A: 7
+Probe pixels_randproj D: 9
+Probe vgg19_ptun: 9
+Probe vgg19_ptun A: 7
+Probe vgg19_ptun D: 9
+Train act_resnet18: 2040
 Train resnet50_ptun: 600
-Train vit_ptun: 600
 Train vae: 780
 Train vae_gan: 4920
+Train vgg19_ptun: 25
+Train vgg19_ptun A: 25
+Train vgg19_ptun D: 25
+Train vit_ptun: 600
 Train vq_vae: 900
-Train act_resnet18: 2040
-Encode: 33
-Probe: 20
-Change: 10
-Decode: 135
-Inside: 15
-Compare: 20
