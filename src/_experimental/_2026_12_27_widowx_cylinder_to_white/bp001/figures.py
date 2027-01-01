@@ -20,13 +20,12 @@ from changes import THRESHOLDS
 from pairs import CHANGES, JOINTS
 
 INK, SECONDARY, GRID = "#191919", "#666666", "#e7e7e7"
-BLUE, ORANGE, AQUA, YELLOW = "#257de0", "#f47230", "#00b894", "#f2a600"
+BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 # a color for each kind of encoder, a marker for each encoder; the references are gray
 ENCODERS = {
     "vgg19_randproj": (BLUE, "o"), "resnet50_randproj": (BLUE, "s"), "vit_randproj": (BLUE, "^"),
     "vgg19_ptun": (ORANGE, "o"), "resnet50_ptun": (ORANGE, "s"), "vit_ptun": (ORANGE, "^"),
     "vae": (AQUA, "o"), "vae_gan": (AQUA, "s"), "vq_vae": (AQUA, "^"),
-    "act_resnet18": (YELLOW, "o"), "resnet18_randproj": (YELLOW, "s"),
     "joints": ("#666666", "D"), "pixels_randproj": ("#999999", "v"), "vgg19_untrained": ("#b8b8b8", "P")}
 SETS = {"A": "wide", "B": "robot range", "C": "white area", "D": "cylinder", "E": "gripper", "F": "wrist camera"}
 CHANGE_STYLES = dict(zip(CHANGES, [("#b8b8b8", ":"), (INK, "-"), (INK, "--"), ("#8a8a8a", "-.")]))

@@ -18,8 +18,8 @@ STAGES = ["Encode", "Probe", "Change", "Decode", "Inside"]
 VIEWS_PACK = "widowx-cylinder-white-area-views"
 # in the order of PLAN-BP-001 §3
 ALL_ENCODERS = ["vgg19_ptun", "resnet50_ptun", "vit_ptun", "vae", "vae_gan", "vq_vae", "vgg19_randproj",
-                "resnet50_randproj", "vgg19_untrained", "vit_randproj", "act_resnet18", "resnet18_randproj",
-                "pixels_randproj", "joints"]
+                "resnet50_randproj", "vgg19_untrained", "vit_randproj", "pixels_randproj",
+                "joints"]
 SMOKE = {"flow_name": "BP001_smoke", "image_sets": ["A", "D"], "encoders": ["vgg19_ptun", "joints", "pixels_randproj"],
          "pairs_pack": "widowx-cylinder-white-area-pairs-smoke"}
 FULL = {"flow_name": "BP001_red_cylinder", "image_sets": list("ABCDEF"), "encoders": ALL_ENCODERS,
@@ -36,19 +36,16 @@ def run_name(encoder, image_set):
 
 
 def is_trained(values):
-    return values.get("trained", False) or values.get("act_recipe") is not None
+    return values.get("trained", False)
 
 
 def families(encoders):
     """The exp/run families which setup_flow copies into the workspace."""
-    from robot_controller.rcco_flow import recipe_families
     result = {"robot_widowx_joints"}
     for encoder in encoders:
         values = template(encoder)
         if "sp_experiment" in values:
             result.add(values["sp_experiment"])
-        if values.get("act_recipe") is not None:
-            result.update(recipe_families(values["act_recipe"]))
     return sorted(result)
 
 
@@ -118,16 +115,6 @@ def write_flow(expruns_path, settings, views, pairs, epochs, name):
                 write_run(expruns_path, family, values["sp_run"], base | (data | trained if values["trained"] else {}))
             if stage == "Train":
                 entries.append(flow_entry(title, family, values["sp_run"], 0, "exist-ok"))
-                continue
-        if "act_recipe" in values:
-            values["act_run"] = None if values["act_recipe"] is None else f"{values['act_recipe']}_{camera}"
-            if stage == "Train":
-                recipe = read_run(expruns_path, "robot_controller_training", values["act_recipe"]) | data
-                recipe["random_seed"] = seed
-                if epochs is not None:
-                    recipe["stages"][0]["epochs"] = epochs
-                write_run(expruns_path, "robot_controller_training", values["act_run"], recipe)
-                entries.append(flow_entry(title, "robot_controller_training", values["act_run"], 0, "exist-ok"))
                 continue
         values["camera"] = camera
         for field, pack, split in (("demonstrations", VIEWS_PACK, views), ("pair_set", settings["pairs_pack"], pairs)):

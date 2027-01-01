@@ -31,7 +31,7 @@ python run_bp001.py report --smoke --to <directory of the report>
 
 Without `--smoke` it is the full run. The workspace is `BP001_smoke` or `BP001_red_cylinder` in the directory of the flows, with `progress.md`, `flow.log`, the results and the executed notebooks.
 
-- The encoders are the templates in `expruns/bp001_encoder`: the smoke test has `vgg19_ptun`, `joints` and `pixels_randproj`, the full run all of PLAN-BP-001 §3. The flow writes from them one exp/run for each image set, and for the trained encoders their training run in the camera of the set, for example `sp_vae_neo_256_256px_viewD` or `trec_act_widowx_viewD`.
+- The encoders are the templates in `expruns/bp001_encoder`: the smoke test has `vgg19_ptun`, `joints` and `pixels_randproj`, the full run all of PLAN-BP-001 §3. The flow writes from them one exp/run for each image set, and for the trained encoders their training run in the camera of the set, for example `sp_vae_neo_256_256px_viewD`.
 - While the flow runs, `publish.py` commits and pushes `progress.md` to the directory of the report in Lotzi-Projects every 10 minutes if it has changed, and the figures and the report whenever a stage Compare has finished. It works in its own clone in the workspace; `git pull` brings the results here. Its messages are in `publish.log`.
 - A stage is finished when its executed notebook has run to the end. To repeat it, delete that notebook.
 

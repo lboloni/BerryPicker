@@ -40,7 +40,6 @@ Probe pixels_randproj D: 9
 Probe vgg19_ptun: 9
 Probe vgg19_ptun A: 7
 Probe vgg19_ptun D: 9
-Train act_resnet18: 2040
 Train resnet50_ptun: 600
 Train vae: 780
 Train vae_gan: 4920
