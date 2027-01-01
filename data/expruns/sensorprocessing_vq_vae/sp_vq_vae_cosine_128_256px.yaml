@@ -1,0 +1,10 @@
+# As sp_vq_vae_128_256px, against the collapse of the codebook (PLAN-BP-001-vq-vae-collapse §3 in
+# Lotzi-Projects): the nearest code by cosine distance, started from k-means, unused codes reset, no
+# weight decay on the codebook.
+latent_size: 128
+image_size: [256, 256]
+batch_size: 16
+code_distance: "cosine"
+codebook_init: "kmeans"
+dead_code_reset: true
+codebook_weight_decay: 0.0

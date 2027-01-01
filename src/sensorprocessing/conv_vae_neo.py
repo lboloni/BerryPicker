@@ -550,10 +550,18 @@ def train_autoencoder(exp, model_class, loss_class, *, epochs=None):
         "lr": float(learning_rate),
         "weight_decay": weight_decay,
     }
+    parameters = model.parameters()
+    if exp.get("codebook_weight_decay") is not None:
+        # the codebook of the VQ-VAE with a weight decay of its own
+        parameters = [
+            {"params": [p for name, p in model.named_parameters() if name != "codebook.weight"]},
+            {"params": [model.codebook.weight],
+             "weight_decay": _finite_nonnegative(exp["codebook_weight_decay"], "codebook_weight_decay")},
+        ]
     if optimizer_name == "adam":
-        optimizer = torch.optim.Adam(model.parameters(), **optimizer_arguments)
+        optimizer = torch.optim.Adam(parameters, **optimizer_arguments)
     elif optimizer_name == "adamw":
-        optimizer = torch.optim.AdamW(model.parameters(), **optimizer_arguments)
+        optimizer = torch.optim.AdamW(parameters, **optimizer_arguments)
     else:
         raise ValueError(f"Unsupported Conv-VAE-Neo optimizer: {optimizer_name}")
     training_step, validation_step = make_vae_epoch_steps(

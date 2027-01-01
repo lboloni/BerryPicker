@@ -247,12 +247,47 @@ def test_report(tmp_path):
         "state": {"Smoke test": "done"}}))
     path = tmp_path / "report" / "BP-001-latent-encoding.md"
     before = path.read_text()
-    report.write_report(results / "results.yaml", tmp_path / "report")
+    report.write_report(results / "results.yaml", path)
     after = path.read_text()
     assert "![Figure 4](figures/presence.png)" in after and "| Smoke test: VGG19" in after
     assert (tmp_path / "report/figures/presence.pdf").exists()
     strip = lambda text: report.re.sub(r"(<!-- result: (?:presence|main_table|state) -->).*?(<!-- end -->)", r"\1\2", text, flags=report.re.DOTALL)
     assert strip(before) == strip(after)
     assert after.count("Waiting for the experiments") == before.count("Waiting for the experiments") - 2
-    report.write_report(results / "results.yaml", tmp_path / "report")
+    report.write_report(results / "results.yaml", path)
     assert path.read_text() == after
+
+
+def test_appendix(tmp_path):
+    """The appendix of the VQ-VAE is filled as the report, with its own figures."""
+    shutil.copytree(REPORT, tmp_path / "report")
+    results = tmp_path / "compare"
+    results.mkdir()
+    for extension in ("pdf", "png"):
+        (results / f"presence.{extension}").write_text("graph")
+    table = {"table": "| a |\n|---|\n| 1 |", "caption": "All.", "source": "x"}
+    (results / "results.yaml").write_text(report.yaml.dump({
+        "results": {"presence": {"files": ["presence"], "caption": "Presence.", "source": "VQ-VAE run"},
+                    "main_table": table, "codebook": table},
+        "state": {"VQ-VAE run": "running, finished: A"}}))
+    path = tmp_path / "report" / "BP-001-appendix-vq-vae.md"
+    before = path.read_text()
+    report.write_report(results / "results.yaml", path, "appendix-vq-vae-figures")
+    after = path.read_text()
+    assert "![Figure A2](appendix-vq-vae-figures/presence.png)" in after and "*Table A1: All. x.*" in after
+    assert "| VQ-VAE run: `vq_vae` copied from the full run" in after and "| running, finished: A |" in after
+    assert (tmp_path / "report/appendix-vq-vae-figures/presence.pdf").exists()
+    assert after.count("Waiting for the experiments") == before.count("Waiting for the experiments") - 3
+    assert (tmp_path / "report" / "BP-001-latent-encoding.md").read_text() == (REPORT / "BP-001-latent-encoding.md").read_text()
+
+
+def test_codebook_use():
+    from codebook import codebook_use
+    a, b, c = [1.0, 0.0], [0.0, 1.0], [1.0, 1.0]
+    latents = torch.tensor([a + b, a + a, c + b, a + b])  # 2 places of 2 values
+    use = codebook_use(latents, 2)
+    assert use["images"] == 4 and use["codes used"] == 3 and use["codes used at each place"] == "2, 2"
+    assert use["different latents"] == 3
+    p = np.array([4, 3, 1]) / 8  # a, b, c over the 8 places
+    assert np.isclose(use["perplexity"], np.exp(-(p * np.log(p)).sum()))
+    assert codebook_use(torch.tensor([a + a] * 5), 2)["perplexity"] == 1.0

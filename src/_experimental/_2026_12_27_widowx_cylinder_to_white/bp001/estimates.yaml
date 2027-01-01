@@ -2,6 +2,8 @@
 # used: "Encode vgg19_ptun D", then "Encode vgg19_ptun", then "Encode". run_bp001.py estimates
 # writes the measured times here. The trainings: PLAN-BP-001 §7; resnet50_ptun has 100 epochs in
 # resnet50_256, 10 times the guess of §7 for 10 epochs.
+# The stages of vq_vae with an image set, and the same for its two variants: measured in the full run of BP-001
+# (PLAN-BP-001-vq-vae-collapse §5).
 Change: 10
 Change joints: 1
 Change pixels_randproj: 2
@@ -10,6 +12,24 @@ Change pixels_randproj D: 2
 Change vgg19_ptun: 2
 Change vgg19_ptun A: 1
 Change vgg19_ptun D: 2
+Change vq_vae A: 2
+Change vq_vae B: 2
+Change vq_vae C: 1
+Change vq_vae D: 2
+Change vq_vae E: 2
+Change vq_vae F: 2
+Change vq_vae_cosine A: 2
+Change vq_vae_cosine B: 2
+Change vq_vae_cosine C: 1
+Change vq_vae_cosine D: 2
+Change vq_vae_cosine E: 2
+Change vq_vae_cosine F: 2
+Change vq_vae_ema A: 2
+Change vq_vae_ema B: 2
+Change vq_vae_ema C: 1
+Change vq_vae_ema D: 2
+Change vq_vae_ema E: 2
+Change vq_vae_ema F: 2
 Compare: 9
 Compare A: 7
 Compare D: 9
@@ -20,6 +40,24 @@ Decode pixels_randproj D: 61
 Decode vgg19_ptun: 50
 Decode vgg19_ptun A: 24
 Decode vgg19_ptun D: 50
+Decode vq_vae A: 87
+Decode vq_vae B: 109
+Decode vq_vae C: 108
+Decode vq_vae D: 167
+Decode vq_vae E: 50
+Decode vq_vae F: 68
+Decode vq_vae_cosine A: 87
+Decode vq_vae_cosine B: 109
+Decode vq_vae_cosine C: 108
+Decode vq_vae_cosine D: 167
+Decode vq_vae_cosine E: 50
+Decode vq_vae_cosine F: 68
+Decode vq_vae_ema A: 87
+Decode vq_vae_ema B: 109
+Decode vq_vae_ema C: 108
+Decode vq_vae_ema D: 167
+Decode vq_vae_ema E: 50
+Decode vq_vae_ema F: 68
 Encode: 33
 Encode joints: 12
 Encode pixels_randproj: 13
@@ -28,10 +66,46 @@ Encode pixels_randproj D: 13
 Encode vgg19_ptun: 16
 Encode vgg19_ptun A: 15
 Encode vgg19_ptun D: 16
+Encode vq_vae A: 17
+Encode vq_vae B: 17
+Encode vq_vae C: 17
+Encode vq_vae D: 19
+Encode vq_vae E: 17
+Encode vq_vae F: 17
+Encode vq_vae_cosine A: 17
+Encode vq_vae_cosine B: 17
+Encode vq_vae_cosine C: 17
+Encode vq_vae_cosine D: 19
+Encode vq_vae_cosine E: 17
+Encode vq_vae_cosine F: 17
+Encode vq_vae_ema A: 17
+Encode vq_vae_ema B: 17
+Encode vq_vae_ema C: 17
+Encode vq_vae_ema D: 19
+Encode vq_vae_ema E: 17
+Encode vq_vae_ema F: 17
 Inside: 15
 Inside vgg19_ptun: 5
 Inside vgg19_ptun A: 5
 Inside vgg19_ptun D: 5
+Inside vq_vae A: 3
+Inside vq_vae B: 3
+Inside vq_vae C: 3
+Inside vq_vae D: 3
+Inside vq_vae E: 3
+Inside vq_vae F: 3
+Inside vq_vae_cosine A: 3
+Inside vq_vae_cosine B: 3
+Inside vq_vae_cosine C: 3
+Inside vq_vae_cosine D: 3
+Inside vq_vae_cosine E: 3
+Inside vq_vae_cosine F: 3
+Inside vq_vae_ema A: 3
+Inside vq_vae_ema B: 3
+Inside vq_vae_ema C: 3
+Inside vq_vae_ema D: 3
+Inside vq_vae_ema E: 3
+Inside vq_vae_ema F: 3
 Probe: 20
 Probe joints: 5
 Probe pixels_randproj: 9
@@ -40,6 +114,24 @@ Probe pixels_randproj D: 9
 Probe vgg19_ptun: 9
 Probe vgg19_ptun A: 7
 Probe vgg19_ptun D: 9
+Probe vq_vae A: 13
+Probe vq_vae B: 15
+Probe vq_vae C: 13
+Probe vq_vae D: 22
+Probe vq_vae E: 11
+Probe vq_vae F: 11
+Probe vq_vae_cosine A: 13
+Probe vq_vae_cosine B: 15
+Probe vq_vae_cosine C: 13
+Probe vq_vae_cosine D: 22
+Probe vq_vae_cosine E: 11
+Probe vq_vae_cosine F: 11
+Probe vq_vae_ema A: 13
+Probe vq_vae_ema B: 15
+Probe vq_vae_ema C: 13
+Probe vq_vae_ema D: 22
+Probe vq_vae_ema E: 11
+Probe vq_vae_ema F: 11
 Train resnet50_ptun: 600
 Train vae: 780
 Train vae_gan: 4920
@@ -48,3 +140,21 @@ Train vgg19_ptun A: 25
 Train vgg19_ptun D: 25
 Train vit_ptun: 600
 Train vq_vae: 900
+Train vq_vae A: 594
+Train vq_vae B: 718
+Train vq_vae C: 745
+Train vq_vae D: 771
+Train vq_vae E: 876
+Train vq_vae F: 448
+Train vq_vae_cosine A: 594
+Train vq_vae_cosine B: 718
+Train vq_vae_cosine C: 745
+Train vq_vae_cosine D: 771
+Train vq_vae_cosine E: 876
+Train vq_vae_cosine F: 448
+Train vq_vae_ema A: 594
+Train vq_vae_ema B: 718
+Train vq_vae_ema C: 745
+Train vq_vae_ema D: 771
+Train vq_vae_ema E: 876
+Train vq_vae_ema F: 448

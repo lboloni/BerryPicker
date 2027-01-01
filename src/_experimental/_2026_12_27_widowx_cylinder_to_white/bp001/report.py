@@ -33,29 +33,35 @@ def update_state(text, state):
 def figure_number(text, name):
     """The label of the result in the report, for example Figure 4."""
     place = re.search(rf"<!-- result: {re.escape(name)} -->\n(.*?)\n<!-- end -->", text, re.DOTALL)[1]
-    return re.search(r"(?:Figure|Table) \d+", place)[0]
+    return re.search(r"(?:Figure|Table) [A-Z]?\d+", place)[0]
 
 
-def make_block(entry, number):
-    """The Markdown of one result: its images, or its table, and the caption."""
+def make_block(entry, number, figures="figures"):
+    """The Markdown of one result: its images, or its table, and the caption. figures: the directory of the
+    figures, next to the report."""
     caption = f"*{number}: {entry['caption']} {entry['source']}.*"
     if "table" in entry:
         return f"{entry['table'].strip()}\n\n{caption}"
-    images = "\n\n".join(f"![{number}](figures/{name}.png)" for name in entry["files"])
-    links = ", ".join(f"[{name}.pdf](figures/{name}.pdf)" for name in entry["files"])
+    images = "\n\n".join(f"![{number}]({figures}/{name}.png)" for name in entry["files"])
+    links = ", ".join(f"[{name}.pdf]({figures}/{name}.pdf)" for name in entry["files"])
     return f"{images}\n\n{caption} PDF: {links}"
 
 
-def write_report(results_file, report_directory):
-    """results_file: results.yaml of the stage Compare, next to its figures."""
-    results_file, report_directory = pathlib.Path(results_file), pathlib.Path(report_directory)
+def write_report(results_file, report, figures="figures"):
+    """results_file: results.yaml of the stage Compare, next to its figures; report: the file of the report;
+    figures: the directory of its figures, next to it."""
+    results_file, report = pathlib.Path(results_file), pathlib.Path(report)
     results = yaml.safe_load(results_file.read_text())
-    report, = report_directory.glob("BP-001-*.md")
     text = report.read_text()
-    blocks = {name: make_block(entry, figure_number(text, name)) for name, entry in results["results"].items()}
+    blocks = {name: make_block(entry, figure_number(text, name), figures) for name, entry in results["results"].items()}
+    (report.parent / figures).mkdir(exist_ok=True)
     for entry in results["results"].values():
         for name in entry.get("files", []):
             for extension in ("pdf", "png"):
-                shutil.copy2(results_file.parent / f"{name}.{extension}", report_directory / "figures")
-    report.write_text(update_state(fill_report(text, blocks), results["state"]))
+                target = report.parent / figures / f"{name}.{extension}"
+                shutil.copy2(results_file.parent / f"{name}.{extension}", f"{target}.part")
+                pathlib.Path(f"{target}.part").replace(target)  # nobody reads half a file
+    part = report.with_name(report.name + ".part")
+    part.write_text(update_state(fill_report(text, blocks), results["state"]))
+    part.replace(report)
     return list(blocks)

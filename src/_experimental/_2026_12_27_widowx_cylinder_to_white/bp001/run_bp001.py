@@ -19,12 +19,22 @@ BP001_run, with the table of the steps in its steps.md:
 The script --ros runs its arguments in the ROS environment of the simulator, for example in the humble
 container; it is machine-local, so it is not here. all continues after an interruption: finished steps
 are skipped.
+
+The run of the VQ-VAE without collapse, the steps 5 to 7 of PLAN-BP-001-vq-vae-collapse §9, in the
+background, in the workspace BP001_vq_vae_collapse, with the table of the steps in its steps.md; the
+progress and the appendix are written into the current checkout of Lotzi-Projects:
+
+    python run_bp001.py estimate --vq
+    python run_bp001.py start --vq                      continues after an interruption
+    python run_bp001.py status --vq
+    python run_bp001.py stop --vq
 """
 
 import argparse
 import json
 import pathlib
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -77,23 +87,24 @@ def in_background(directory, name, command):
     return process
 
 
-def start_flow(workspace, settings, smoke):
+def start_flow(workspace, settings):
     workspace.mkdir(parents=True, exist_ok=True)
-    (workspace / "parameters.yaml").write_text(yaml.dump({**settings, "smoke": smoke}))
+    (workspace / "parameters.yaml").write_text(yaml.dump(settings))
     return in_background(workspace, "flow", [
         sys.executable, "-m", "papermill", str(HERE / "Flow_BP001.ipynb"), str(workspace / "Flow_BP001.ipynb"),
         "-f", str(workspace / "parameters.yaml"), "-k", "berrypicker", "--cwd", str(HERE)])
 
 
-def start_publish(directory):
+def start_publish(directory, here=False):
     if process_of(directory, "publish") is None:
-        in_background(directory, "publish", [sys.executable, str(HERE / "publish.py"), str(directory)])
+        in_background(directory, "publish", [sys.executable, str(HERE / "publish.py"), *(["--here"] if here else []),
+                                             str(directory)])
 
 
-def start(workspace, settings, smoke):
+def start(workspace, settings):
     if process_of(workspace):
         raise RuntimeError(f"The flow is already running in {workspace}")
-    start_flow(workspace, settings, smoke)
+    start_flow(workspace, settings)
     start_publish(workspace)
     print(f"Started in {workspace}")
 
@@ -136,13 +147,9 @@ def write_estimates(workspace):
     bp001_flow.ESTIMATES.write_text(comments + yaml.dump(estimates | measured))
 
 
-def fill_report(workspace, directory):
+def fill_report(workspace, report_file, figures="figures"):
     """From the last finished Compare."""
-    p = json.loads((workspace / "progress.json").read_text())
-    finished = [s["name"].split(" ")[1] for s in p["stages"] if s["name"].startswith("Compare") and s["state"] == "done"]
-    files = [f for f in (workspace / "results" / "bp001_compare").glob("*/results.yaml") if f.parent.name.endswith(finished[-1])]
-    results_file = max(files, key=lambda f: len(f.parent.name))
-    print("Filled in:", ", ".join(report.write_report(results_file, directory)))
+    print("Filled in:", ", ".join(report.write_report(publish.last_compare(workspace), report_file, figures)))
 
 
 # --- the whole run after "start": the steps 10 to 15 of PLAN-BP-001 §11 ---
@@ -249,10 +256,10 @@ def demopack(run_dir, recording, name):
     return f"{output.strip().splitlines()[-1]}; {check_pack(recording, pack)} images of D, as the labels give"
 
 
-def flow(run_dir, settings, smoke):
+def flow(run_dir, settings):
     workspace = pathlib.Path(Config()["flows_path"]).expanduser() / settings["flow_name"]
     (run_dir / "workspace").write_text(str(workspace))
-    if start_flow(workspace, settings, smoke).wait():
+    if start_flow(workspace, settings).wait():
         raise RuntimeError(f"The flow failed, see {workspace / 'flow.log'}")
     p = json.loads((workspace / "progress.json").read_text())
     return f"{p['done']} of {len(p['stages'])} stages, {format_duration(p['used'])}; workspace {workspace}"
@@ -298,14 +305,14 @@ def run_all(run_dir, recording, ros):
     run_step(steps, 11, lambda: demopack(run_dir, recording, SMOKE_PACK))
 
     def smoke():
-        result = flow(run_dir, bp001_flow.SMOKE, True)
+        result = flow(run_dir, bp001_flow.SMOKE)
         write_estimates(pathlib.Path(Config()["flows_path"]).expanduser() / bp001_flow.SMOKE["flow_name"])
         return result + "; measured times written into estimates.yaml"
     run_step(steps, 12, smoke)
     run_step(steps, 13, lambda: record(run_dir, recording, ros))
     run_step(steps, 14, lambda: labels(run_dir, recording, "contact_sheet_labels_full") + "; "
              + demopack(run_dir, recording, FULL_PACK))
-    run_step(steps, 15, lambda: flow(run_dir, bp001_flow.FULL, False))
+    run_step(steps, 15, lambda: flow(run_dir, bp001_flow.FULL))
 
 
 def start_all(run_dir, recording, ros):
@@ -337,10 +344,75 @@ def stop_all(run_dir):
     stop_gazebo()
 
 
+# --- the run of the VQ-VAE without collapse: the steps 5 to 7 of PLAN-BP-001-vq-vae-collapse §9 ---
+
+def copy_baseline(workspace):
+    """The VQ-VAE of the full run, which is not trained again: its results and executed notebooks, and the use of
+    its codebook, which its Encode did not measure yet."""
+    import torch
+    from codebook import codebook_table
+    baseline = workspace.parent / bp001_flow.FULL["flow_name"]
+    sp_run = bp001_flow.template("vq_vae")["sp_template"]
+    places = yaml.safe_load((baseline / "expruns" / "sensorprocessing_vq_vae" / "_defaults_sensorprocessing_vq_vae.yaml")
+                            .read_text())["num_codes_per_image"]
+    notebooks = workspace / "executed-notebooks"
+    notebooks.mkdir(parents=True, exist_ok=True)
+    names = []
+    for s in bp001_flow.VQ["image_sets"]:
+        for directory in (f"results/sensorprocessing_vq_vae/{sp_run}_view{s}", f"results/bp001_encoder/vq_vae_view{s}"):
+            shutil.copytree(baseline / directory, workspace / directory, dirs_exist_ok=True)
+        names += [f"Train_VQVAE_sensorprocessing_vq_vae_{sp_run}_view{s}.ipynb"] + [
+            f"{stage}_bp001_encoder_vq_vae_view{s}.ipynb" for stage in bp001_flow.STAGES]
+        results = workspace / "results" / "bp001_encoder" / f"vq_vae_view{s}"
+        codebook_table({name: torch.load(results / f"{file}.pt", weights_only=False)["latents"]
+                        for name, file in (("pair set", "latents"), ("demonstrations", "latents_demonstrations"))},
+                       places).to_csv(results / "codebook.csv", index=False)
+    for name in names:
+        shutil.copy2(baseline / "executed-notebooks" / name, notebooks / name)
+    unfinished = [name for name in names if bp001_flow.notebook_time(notebooks / name) is None]
+    if unfinished:
+        raise RuntimeError(f"Not finished in {baseline}: {', '.join(unfinished)}")
+    return (f"{len(names)} stages of vq_vae from {baseline}, all finished; codebook.csv of the image sets "
+            f"{', '.join(bp001_flow.VQ['image_sets'])}")
+
+
+def run_vq(workspace):
+    steps = Steps(workspace / "steps.md")
+    run_step(steps, 5, lambda: copy_baseline(workspace))
+    run_step(steps, 6, lambda: flow(workspace, bp001_flow.VQ))
+
+    def end():
+        write_estimates(workspace)
+        return "measured times written into estimates.yaml"
+    run_step(steps, 7, end)
+
+
+def start_vq(workspace):
+    """In the background, with the writer into the current checkout."""
+    if process_of(workspace, "run"):
+        raise RuntimeError(f"The run is already running in {workspace}")
+    in_background(workspace, "run", [sys.executable, __file__, "run-vq", "--run-dir", workspace])
+    start_publish(workspace, here=True)
+    print(f"Started in {workspace}")
+
+
+def status_vq(workspace):
+    print(publish.progress_here(workspace))
+    print("The run is running." if process_of(workspace, "run") else "The run is not running. start --vq continues it.")
+
+
+def stop_vq(workspace):
+    for name in ("run", "flow", "publish"):
+        if process_of(workspace, name):
+            stop(workspace, name)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["estimate", "start", "status", "stop", "estimates", "report", "all", "run-all"])
+    parser.add_argument("command", choices=["estimate", "start", "status", "stop", "estimates", "report", "all", "run-all",
+                                            "run-vq"])
     parser.add_argument("--smoke", action="store_true")
+    parser.add_argument("--vq", action="store_true", help="the run of the VQ-VAE without collapse")
     parser.add_argument("--all", action="store_true", help="status and stop of the whole run")
     parser.add_argument("--recording", type=pathlib.Path)
     parser.add_argument("--ros", type=pathlib.Path)
@@ -349,7 +421,7 @@ def main():
     parser.add_argument("--encoders", nargs="+")
     parser.add_argument("--to", type=pathlib.Path)
     args = parser.parse_args()
-    settings = dict(bp001_flow.SMOKE if args.smoke else bp001_flow.FULL)
+    settings = dict(bp001_flow.SMOKE if args.smoke else bp001_flow.VQ if args.vq else bp001_flow.FULL)
     settings["image_sets"] = args.image_sets or settings["image_sets"]
     settings["encoders"] = args.encoders or settings["encoders"]
     workspace = pathlib.Path(Config()["flows_path"]).expanduser() / settings["flow_name"]
@@ -362,18 +434,28 @@ def main():
         status_all(run_dir)
     elif args.command == "stop" and args.all:
         stop_all(run_dir)
+    elif args.command == "run-vq":
+        run_vq(run_dir)
+    elif args.command == "start" and args.vq:
+        start_vq(workspace)
+    elif args.command == "status" and args.vq:
+        status_vq(workspace)
+    elif args.command == "stop" and args.vq:
+        stop_vq(workspace)
     elif args.command == "estimate":
         estimate(settings)
     elif args.command == "start":
-        start(workspace, settings, args.smoke)
+        start(workspace, settings)
     elif args.command == "status":
         status(workspace)
     elif args.command == "stop":
         stop(workspace)
     elif args.command == "estimates":
         write_estimates(workspace)
+    elif args.vq:
+        fill_report(workspace, args.to / publish.APPENDIX, publish.APPENDIX_FIGURES)
     else:
-        fill_report(workspace, args.to)
+        fill_report(workspace, args.to / publish.REPORT_FILE)
 
 
 if __name__ == "__main__":

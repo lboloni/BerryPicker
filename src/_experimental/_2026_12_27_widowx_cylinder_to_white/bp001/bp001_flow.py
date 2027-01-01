@@ -21,9 +21,13 @@ ALL_ENCODERS = ["vgg19_ptun", "resnet50_ptun", "vit_ptun", "vae", "vae_gan", "vq
                 "resnet50_randproj", "vgg19_untrained", "vit_randproj", "pixels_randproj",
                 "joints"]
 SMOKE = {"flow_name": "BP001_smoke", "image_sets": ["A", "D"], "encoders": ["vgg19_ptun", "joints", "pixels_randproj"],
-         "pairs_pack": "widowx-cylinder-white-area-pairs-smoke"}
+         "pairs_pack": "widowx-cylinder-white-area-pairs-smoke", "flow_part": "Smoke test"}
 FULL = {"flow_name": "BP001_red_cylinder", "image_sets": list("ABCDEF"), "encoders": ALL_ENCODERS,
-        "pairs_pack": "widowx-cylinder-white-area-pairs"}
+        "pairs_pack": "widowx-cylinder-white-area-pairs", "flow_part": "Full run"}
+# PLAN-BP-001-vq-vae-collapse: the VQ-VAE of the full run, copied from its workspace (run_bp001.copy_baseline), and
+# two variants
+VQ = {"flow_name": "BP001_vq_vae_collapse", "image_sets": list("ABCDEF"), "encoders": ["vq_vae", "vq_vae_ema", "vq_vae_cosine"],
+      "pairs_pack": "widowx-cylinder-white-area-pairs", "flow_part": "VQ-VAE run"}
 GROUPS = ("training", "validation", "testing")
 
 
@@ -85,7 +89,7 @@ def read_run(expruns_path, experiment, run):
 
 def write_flow(expruns_path, settings, views, pairs, epochs, name):
     """The exp/runs and the entries of the flow. views, pairs: the split of the two demopacks;
-    name: "Smoke test" or "Full run"."""
+    name: the flow_part of the settings."""
     for family in FAMILIES:
         shutil.copytree(TEMPLATES / family, pathlib.Path(expruns_path, family), dirs_exist_ok=True)
     image_sets, encoders = settings["image_sets"], settings["encoders"]
@@ -126,7 +130,11 @@ def write_flow(expruns_path, settings, views, pairs, epochs, name):
 
 def finished_time(entry, notebooks_path):
     """The seconds of a stage which has run to its end; otherwise None."""
-    path = executed_notebook_path(entry, notebooks_path)
+    return notebook_time(executed_notebook_path(entry, notebooks_path))
+
+
+def notebook_time(path):
+    """The seconds of an executed notebook which has run to its end; otherwise None."""
     if not path.exists():
         return None
     papermill = json.loads(path.read_text())["metadata"].get("papermill", {})

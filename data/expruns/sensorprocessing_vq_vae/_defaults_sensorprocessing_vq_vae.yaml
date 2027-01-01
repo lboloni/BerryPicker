@@ -16,6 +16,16 @@ num_codes_per_image: 8
 codebook_size: 256
 commitment_weight: 0.25
 
+# against the collapse of the codebook (sensorprocessing/vq_vae.py); these values keep the original model
+code_distance: "euclidean"      # or "cosine"
+codebook_update: "loss"         # or "ema"
+ema_decay: 0.99
+codebook_init: "normal"         # or "kmeans"
+kmeans_batches: 10
+kmeans_iterations: 20
+dead_code_reset: false
+codebook_weight_decay: null     # null: the weight_decay of the network
+
 optimizer: "adam"
 learning_rate: 0.001
 weight_decay: 0.0001

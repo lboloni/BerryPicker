@@ -47,6 +47,19 @@ python run_bp001.py stop --all
 
 `<script>` runs its arguments in the ROS environment of the simulator, for example `distrobox enter humble -- bash -c 'source <ros setup>; exec "$@"' bash "$@"`; it is machine-local. The workspace is `BP001_run`: `steps.md` with the table of the steps, `run.log`, `gazebo.log`, and `design/` with the contact sheets of the labels. `publish.py` pushes `progress.md` of the report, the steps and below them the stages of the flow which runs, and the contact sheets.
 
+## The VQ-VAE without collapse
+
+PLAN-BP-001-vq-vae-collapse in Lotzi-Projects: `vq_vae` of the full run, copied from `BP001_red_cylinder`, and its variants `vq_vae_ema` and `vq_vae_cosine` (`sp_vq_vae_ema_128_256px`, `sp_vq_vae_cosine_128_256px`), image sets A to F. The steps 5 to 7 of its §9: the copy, the flow, the measured times.
+
+```bash
+python run_bp001.py estimate --vq
+python run_bp001.py start --vq      # in the background; continues after an interruption
+python run_bp001.py status --vq
+python run_bp001.py stop --vq
+```
+
+The workspace is `BP001_vq_vae_collapse`, with `steps.md`. `publish.py --here` writes `progress-vq-vae.md` and the appendix `BP-001-appendix-vq-vae.md` with its figures in `appendix-vq-vae-figures/` into the current checkout of Lotzi-Projects, not into a clone; it commits only these files and pushes `main`.
+
 ## Tests
 
 `python -m pytest test_bp001.py test_bp001_flow.py`: the measurements on invented latents with known answers, the crops, the labels, the report; the stages, the progress report, the runner and the pushes. `python invented_graphs.py <directory>` draws the graphs from the invented latents.

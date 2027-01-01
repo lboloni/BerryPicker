@@ -25,7 +25,7 @@ BLUE, ORANGE, AQUA = "#257de0", "#f47230", "#00b894"
 ENCODERS = {
     "vgg19_randproj": (BLUE, "o"), "resnet50_randproj": (BLUE, "s"), "vit_randproj": (BLUE, "^"),
     "vgg19_ptun": (ORANGE, "o"), "resnet50_ptun": (ORANGE, "s"), "vit_ptun": (ORANGE, "^"),
-    "vae": (AQUA, "o"), "vae_gan": (AQUA, "s"), "vq_vae": (AQUA, "^"),
+    "vae": (AQUA, "o"), "vae_gan": (AQUA, "s"), "vq_vae": (AQUA, "^"), "vq_vae_ema": (AQUA, "D"), "vq_vae_cosine": (AQUA, "X"),
     "joints": ("#666666", "D"), "pixels_randproj": ("#999999", "v"), "vgg19_untrained": ("#b8b8b8", "P")}
 SETS = {"A": "wide", "B": "robot range", "C": "white area", "D": "cylinder", "E": "gripper", "F": "wrist camera"}
 CHANGE_STYLES = dict(zip(CHANGES, [("#b8b8b8", ":"), (INK, "-"), (INK, "--"), ("#8a8a8a", "-.")]))

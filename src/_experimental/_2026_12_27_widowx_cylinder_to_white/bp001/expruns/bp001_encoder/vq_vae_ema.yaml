@@ -1,0 +1,8 @@
+name: vq_vae_ema
+kind: sp
+stages: [Encode, Probe, Change, Decode, Inside]
+sp_experiment: sensorprocessing_vq_vae
+sp_template: sp_vq_vae_ema_128_256px
+trained: true
+sp_values: {}
+has_decoder: true

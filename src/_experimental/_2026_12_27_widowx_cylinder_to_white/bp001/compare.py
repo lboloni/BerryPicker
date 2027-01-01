@@ -8,6 +8,7 @@ import numpy as np
 import torch
 import yaml
 
+import bp001_flow
 from encoders import load_images
 from exp_run_config import Config
 import figures
@@ -62,6 +63,14 @@ def decode_table(results, image_set):
         t = results[image_set, encoder]["decode_metrics"]
         lines.append([f"`{encoder}`"] + [_cell(t[t.metric == name], digits) for name, _, digits in DECODE_COLUMNS])
     return _markdown(["Encoder", *(column[1] for column in DECODE_COLUMNS)], lines)
+
+
+def codebook_table(results):
+    """The use of the codebook (codebook.py), for the encoders which have it."""
+    lines = [[s, f"`{e}`", *(str(v) if not isinstance(v, float) else f"{v:.1f}" for v in row)]
+             for s in figures.sets_of(results) for e in figures.encoders_of(results, s, "codebook")
+             for row in results[s, e]["codebook"].itertuples(index=False)]
+    return _markdown(["Image set", "Encoder", *results[next(k for k, r in results.items() if "codebook" in r)]["codebook"].columns], lines)
 
 
 def main_table(results):
@@ -128,7 +137,8 @@ def compare(exp):
     missing = [s for s in figures.SETS if s not in sets]
     source = (f"{exp['flow_part']}, {today}; testing images {counts}, from {demos} demonstrations"
               + (f"; not run yet: image sets {', '.join(missing)}" if missing else "")
-              + ("; the encoders which are not shown" if len(exp["encoders"]) < len(figures.ENCODERS) else ""))
+              + ("; the encoders which are not shown" if exp["flow_part"] != "VQ-VAE run"
+                 and len(exp["encoders"]) < len(bp001_flow.ALL_ENCODERS) else ""))
     entries = {}
 
     def add(name, caption, *files):
@@ -141,6 +151,11 @@ def compare(exp):
     entries["main_table"] = {"table": table, "source": source, "caption": (
         "All metrics. –: no value: no probe where the label does not change within the set (the fingers in A, B, C "
         "and E, their position in E, the position of the cylinder in D), no fingers in F, no decoded images of `joints`.")}
+    if any("codebook" in r for r in results.values()):
+        entries["codebook"] = {"table": codebook_table(results), "source": source, "caption": (
+            "The use of the codebook: the codes used, in all and at each of the places of the latent, the perplexity "
+            "of their use (the number of codes when they are used equally, 1 when one is used), and the number of "
+            "different latents, in the pair set and in the demonstrations.")}
     counts = label_counts(tables)
     entries["label_counts"] = {"table": counts, "source": source, "caption": (
         "The number of images in each class of the cylinder, for each image set, all demonstrations. D has one image "
@@ -184,8 +199,9 @@ def compare(exp):
     labels = ("Labels of the pair set for the smoke test" if exp["flow_part"] == "Smoke test"
               else "Labels of the pair set, 2000 situations")
     pair_set = "Pair set for the smoke test" if exp["flow_part"] == "Smoke test" else "Pair set, 2000 situations"
-    result = {"results": entries, "state": {
-        exp["flow_part"]: state, labels: f"done, {today}", pair_set: f"done, {today}"
-        + ("" if situations is None else f": {situations} situations")}}
+    result = {"results": entries, "state": {exp["flow_part"]: state}}
+    if exp["flow_part"] in ("Smoke test", "Full run"):
+        result["state"] |= {labels: f"done, {today}", pair_set: f"done, {today}"
+                            + ("" if situations is None else f": {situations} situations")}
     (out / "results.yaml").write_text(yaml.dump(result, sort_keys=False, allow_unicode=True, width=1000))
     return result
